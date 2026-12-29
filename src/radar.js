@@ -1,3 +1,4 @@
+import {paw} from './paw.js'
 // A player-oriented plan of the room. Keep north at the top of the
 // player's view so that a left-hand opening is always a left strafe.
 const {sin,cos,PI,min,max,hypot}=Math
@@ -44,6 +45,14 @@ export function radar(g,el,fov){
  for(const b of g.shots){
   c.fillStyle=b.back||b.reflected?'#67fff5':'#ffb330'
   c.beginPath();c.arc(b.x,b.z,(b.disc?7:4.7)/s,0,2*PI);c.fill()
+ }
+ if(g.jesse){
+  const {x,z,mark}=g.jesse
+  if(mark){
+   c.beginPath();c.arc(mark.x,mark.z,mark.r,0,2*PI)
+   c.fillStyle='#f73590aa';c.fill();c.strokeStyle='#ff98da';c.lineWidth=2/s;c.stroke()
+  }
+  c.save();c.translate(x,z);c.rotate(p.a);paw(c,0,0,10.5/s);c.restore()
  }
  if(e.hp){
   c.save();c.translate(e.x,e.z);c.rotate(p.a+PI/4)

@@ -13,7 +13,7 @@ import {acts} from './src/skits.js'
 
 const silent={play(){},song(){},finish(){}}
 const idle=()=>({fire:false,x:0,y:0,turn:0,mx:0,my:0})
-test('nine distinct rivals, nine arenas, Jesse only appears in a movie',()=>{
+test('nine distinct rivals, nine arenas, Jesse is never a selectable enemy',()=>{
  assert.equal(new Set(names).size,9)
  assert.equal(new Set(tour.map(d=>d.wall)).size,9)
  assert.ok(!names.includes('jesse')&&acts.jesse)
@@ -515,4 +515,142 @@ test('late decodes never start a previous score, failed downloads fall back, pha
  await ready('score-yehuda')
  assert.equal(started[2][1],13+2*1.065)
  score.stop()
+})
+
+function yarivFight(){
+ const g=new Run(8,silent)
+ g.hurt(g.boss.max/2)
+ g.continueFight()
+ // Isolate Jesse's contribution to damage and counters.
+ g.boss.takeOff=false;g.boss.perch=true;g.boss.cd=99
+ return g
+}
+function untilJesse(g,mode){
+ for(let frame=0;frame<500&&g.jesse.mode!==mode;frame++)g.step(1/60,idle())
+ assert.equal(g.jesse.mode,mode)
+}
+test('Jesse joins only after Continue in the final fight, with no damageable body',()=>{
+ for(const [i,data] of tour.entries()){
+  const g=new Run(i,silent)
+  g.hurt(g.boss.max/2-1)
+  assert.ok(!g.jesse&&!g.cutIn)
+  g.hurt(1);g.step(1/60,idle())
+  assert.ok(!g.jesse&&g.cutIn)
+  g.continueFight()
+  assert.equal(!!g.jesse,data.id==='yariv')
+  if(g.jesse){
+   assert.ok(!('hp' in g.jesse))
+   assert.ok(![...g.room.solids,...g.shots,...g.zones].includes(g.jesse))
+   assert.equal(g.boss.type,'yariv')
+  }
+ }
+})
+test('a bark precedes every pounce, which can hit once per landing',()=>{
+ const g=yarivFight(),sounds=[]
+ g.events={...silent,play:s=>sounds.push(s)}
+ for(let i=1;i<=3;i++){
+  untilJesse(g,'warn')
+  assert.equal(sounds.filter(s=>s==='jesse').length,i)
+  untilJesse(g,'pounce')
+  assert.equal(g.hp,100-12*(i-1))
+  untilJesse(g,'rest')
+  assert.equal(g.hp,100-12*i)
+  assert.ok(!g.jesse.mark)
+  assert.equal(g.banner,'MANDATORY CUDDLE!')
+ }
+})
+test('Jesse commits to the paw print and can be sidestepped or jumped',()=>{
+ for(const jump of [false,true]){
+  const g=yarivFight()
+  untilJesse(g,'warn')
+  const target={...g.jesse.mark}
+  if(jump)untilJesse(g,'pounce')
+  for(let i=0;i<26;i++)g.step(1/60,{...idle(),x:jump?0:-1,doJump:jump&&i===0})
+  assert.deepEqual(g.jesse.mark,target)
+  untilJesse(g,'rest')
+  assert.ok(dist(g.jesse,target)<.001)
+  assert.equal(g.hp,100)
+  assert.equal(g.p.a,0)
+ }
+})
+test('bullets, shotgun pellets and power shots pass through Jesse to Yariv',()=>{
+ for(const gun of [0,1])for(const streak of [0,7]){
+  const g=yarivFight()
+  untilJesse(g,'pounce')
+  Object.assign(g.jesse,{x:0,y:0,z:1.7})
+  const before=structuredClone(g.jesse),hp=g.boss.hp
+  g.gun=gun;g.streak=streak
+  assert.ok(g.onTarget())
+  g.shoot()
+  assert.ok(g.boss.hp<hp)
+  assert.deepEqual(g.jesse,before)
+  g.boss.x=3;g.fire=g.hitstop=0
+  const after=g.boss.hp
+  assert.ok(!g.onTarget())
+  g.shoot()
+  assert.equal(g.boss.hp,after)
+  assert.deepEqual(g.jesse,before)
+ }
+})
+test('a shield or dash absorbs a cuddle without triggering a counter',()=>{
+ for(const defense of ['shield','rush']){
+  const g=yarivFight(),hp=g.boss.hp
+  untilJesse(g,'pounce')
+  while(g.jesse.t<.9)g.step(1/60,idle())
+  if(defense==='shield'){g.charge=10;g.ability()}
+  else g.step(1/60,{...idle(),doDash:true})
+  untilJesse(g,'rest')
+  assert.ok(dist(g.p,g.jesse)<1.6)
+  assert.equal(g.hp,100)
+  assert.equal(g.boss.hp,hp)
+  assert.equal(g.parries,0)
+  assert.equal(g.perfects,0)
+  assert.ok(!('hp' in g.jesse))
+ }
+})
+test('KO of Yariv cancels a pending pounce and a fresh round starts solo',()=>{
+ const g=yarivFight()
+ untilJesse(g,'pounce')
+ for(let i=0;i<12;i++)g.step(1/60,idle())
+ g.hurt(g.boss.hp)
+ assert.equal(g.result,'win')
+ assert.equal(g.jesse.mode,'sit')
+ assert.ok(!g.jesse.mark)
+ for(let i=0;i<70;i++)g.step(1/60,idle())
+ assert.equal(g.hp,100)
+ assert.equal(g.jesse.y,0)
+ assert.ok(!new Run(8,silent).jesse)
+ const loss=yarivFight()
+ loss.hp=12
+ untilJesse(loss,'sit')
+ assert.equal(loss.result,'lose')
+ assert.ok(!loss.jesse.mark&&loss.boss.hp>0)
+})
+test('the first pounce has the stage to itself and Yariv remains vulnerable',()=>{
+ const g=new Run(8,silent)
+ g.windup()
+ g.later(.2,()=>assert.fail('stale handover'))
+ g.hurt(g.boss.max/2);g.continueFight()
+ assert.equal(g.boss.wind,0)
+ assert.equal(g.zones.length+g.shots.length,0)
+ untilJesse(g,'warn')
+ assert.equal(g.boss.y,0)
+ const before=g.boss.hp
+ g.shoot()
+ assert.ok(g.boss.hp<before)
+ untilJesse(g,'rest')
+ assert.ok(g.boss.flight)
+ assert.equal(g.hp,88)
+})
+test('Jesse can flank a post and reach a player up on an island',()=>{
+ const g=new Run(8,silent)
+ Object.assign(g.boss,{x:-6.38,z:-6.64,y:4.8})
+ Object.assign(g.p,{x:10,z:10,y:2.4})
+ g.hurt(g.boss.max/2);g.continueFight()
+ g.boss.takeOff=false;g.boss.perch=true;g.boss.cd=99
+ untilJesse(g,'warn')
+ assert.equal(g.jesse.mark.y,2.4)
+ untilJesse(g,'rest')
+ assert.equal(g.jesse.y,2.4)
+ assert.equal(g.hp,88)
 })

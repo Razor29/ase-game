@@ -2,7 +2,7 @@
 
 [Play the solo campaign](https://razor29.github.io/ase-game/)
 
-Gal promoted himself while Yariv was at the airport. Get through nine one-on-one fights to reach Jesse’s performance review. Jesse never enters combat.
+Gal promoted himself while Yariv was at the airport. Beat nine bosses to reach Jesse’s performance review. Halfway through the final fight, Yariv calls in Jesse. Listen for her bark and move off the pink paw print or jump over her pounce. A mandatory cuddle costs 12 HP. Jesse is invulnerable and your shots pass through her. Keep aiming at Yariv to win.
 
 **Aim with the mouse, click or hold F to shoot, press Space to jump and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the fight and timer pause for the boss’s joke. Click or tap Continue, or press Enter, to start phase two. In campaign mode, defeating a boss saves the next fight in this browser. Retry as often as you like.
 

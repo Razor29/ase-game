@@ -311,3 +311,18 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
  .slash p{font-size:3.86vmin}
  #advance{top:77%;font-size:4.6vmin}
 }
+
+.slash .duo{position:relative;margin-right:3vw}
+.slash .duo img:last-child{position:absolute;bottom:-2%;right:-4%;width:59%;margin:0;filter:drop-shadow(.4vmin .45vmin 0 #1e0824)}
+#pounce{--alert:#c40955;left:50%;bottom:19%;transform:translateX(-50%) skew(-6deg);background:#11091ff5;box-shadow:0 .16em #05071db0;text-transform:uppercase;white-space:nowrap;color:white;font:1.18em Display;letter-spacing:.06em}
+#pounce.clear{--alert:#007558}
+#pounce img{position:absolute;width:3em;height:3em;right:97%;bottom:0;background:#140b25;border:.15em solid var(--alert);border-radius:50%}
+#pounce b,#pounce span{display:inline-block;padding:.32em .75em}
+#pounce b{background:var(--alert);padding-left:1em}
+#pounce i{display:block;height:.2em;background:#ff89c3;transform-origin:left}
+#pounce.clear i{background:#62ffe6}
+@media(orientation:portrait){
+ #pounce{bottom:32vh;font-size:3.6vw}
+ .slash .duo img:last-child{bottom:-15%;width:72%}
+}
+@media(max-height:540px) and (orientation:landscape){#pounce{bottom:20%;font-size:2.8vmin}}

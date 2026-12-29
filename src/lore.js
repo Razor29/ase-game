@@ -53,7 +53,8 @@ export const tour = [
   tip:'Dodge the calendar invites and the attacks Yariv delegates to his team.',
   ko:'Yariv finally turned off his phone. Jesse has taken over performance reviews.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
-  moves:['sync','handover','pto','sync'],enrage:'All eight direct reports joined.'}
+  moves:['sync','handover','pto','sync'],enrage:'“I’m on leave. Please escalate to my dog.”',
+  phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}
 ]
 export const names=tour.map(t=>t.id)
 export const moveNames={

@@ -1,5 +1,6 @@
 import {jump,fall,startVault,vault} from './air.js'
 import {floorAt} from './layout.js'
+import {callJesse,stepJesse,settleJesse} from './jesse.js'
 import {volleyPath} from './ballistics.js'
 import {isJam,soundcheck,downbeat} from './jam.js'
 import {react} from './banter.js'
@@ -48,6 +49,7 @@ export class Run{
  finish(won){
   this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time;this.slow=won?1.04:.63
   this.queued=[];this.shots=[];this.zones=[];this.boss.wind=0;this.popTime=0
+  if(this.jesse)settleJesse(this.jesse)
   this.audio(won?'blam':'hurt',1,.8)
   if(won){
    this.burst(this.boss,this.data.icon,22,this.boss.y+1.03);this.burst(this.boss,null,28)
@@ -85,6 +87,7 @@ export class Run{
   this.cutIn=false
   this.press=this.jumpBuffer=0
   this.protection=max(.54,this.protection)
+  if(this.data.id==='yariv')callJesse(this)
  }
  perfect(){
   if(this.focus||this.result)return
@@ -357,6 +360,11 @@ export class Run{
 
  think(dt){
   const e=this.boss
+  if(e.takeOff&&e.summon>0){
+   e.summon=max(0,e.summon-dt)
+   if(e.flight)vault(this,dt)
+   return
+  }
   if(e.takeOff){e.takeOff=false;startVault(this,true)}
   // A raised aisle can separate two fighters even a few metres apart.
   // Wait out the current attack, then find a new line of sight.
@@ -420,6 +428,7 @@ export class Run{
    return b.ttl>0
   })
   if(this.result){
+   if(this.jesse)stepJesse(this,dt)
    // A midair knockout must actually land on the floor below.
    if(e.flight){
     e.y=max(floorAt(this.room,e.x,e.z,0,e.y),e.y-7.5*dt)
@@ -463,6 +472,7 @@ export class Run{
   this.think(dt)
   if(this.result||this.cutIn||this.hitstop)return
   if(input.fire||this.press)this.shoot()
+  if(!this.result&&!this.cutIn&&!this.hitstop&&this.jesse)stepJesse(this,dt)
   if(!this.result&&!this.cutIn&&!this.hitstop)this.projectiles(dt)
  }
 }

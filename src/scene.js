@@ -2,6 +2,8 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {structure} from './structure.js'
 import {floorAt} from './layout.js'
+import {pounceProgress} from './jesse.js'
+import {paw} from './paw.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
@@ -355,6 +357,7 @@ export function setup(g){
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
  combatMaps(canvas,maps);laneMaps(canvas,maps)
+ if(g.data.id==='yariv')maps.paw=canvas(256,256,c=>paw(c,128,128,127))
  if(['yehuda','yariv'].includes(g.data.id)){
   maps.certificate=canvas(640,480,c=>certificate(c,false))
   maps.approved=canvas(640,480,c=>certificate(c,true))
@@ -430,6 +433,42 @@ function stamp(r){
   }
  })
 }
+function drawJesse(g,put){
+ const {jesse:j,p,time}=g,{mark,mode,from,to,t}=j
+ const running=mode==='run',leaping=mode==='pounce',bow=mode==='warn'
+ const left=(to.x-from.x)*cos(p.a)+(to.z-from.z)*sin(p.a)<0
+ const key=running?'run-jesse'+(floor(time*15)%8)+(left?'L':''):
+  bow?'jesse1':leaping?t<.69?'jesse2':'jesse3':
+  mode==='sit'||t<.38?'jesse4':floor(time*5)%2?'jesse0':'jesse5'
+ const size=running?1.43:leaping?1.13:1.15
+ const d=Math.hypot(j.x-p.x,j.z-p.z)
+ // Fade on approach to keep the sightline through her to Yariv clear.
+ const alpha=min(1,max(0,(d-.48)/1.05))
+ const bob=running?.04*abs(sin(time*13)):bow?.036*abs(sin(t*PI*3)):.014*sin(time*7)
+ const o=put(j,key,j.y+size*(running?.37:.44)+bob,size,{ground:true,alpha,rot:leaping?.19*j.side*sin(t*PI):0})
+ if(bow)o.s.scale.y*=1-.12*t
+ if(leaping)o.s.scale.x*=1+.07*sin(PI*t)
+ const gy=floorAt(g.room,j.x,j.z)
+ o.sh.position.y=gy+.021;o.sh.material.opacity=.74/(1+max(0,j.y-gy))
+ if(!o.paw){
+  o.paw=flat(o,maps.paw,white,.88)
+  o.timer=flat(o,maps.ring,0xffb8eb,1)
+  o.paw.renderOrder=1;o.timer.renderOrder=2
+  o.tag=billboard(o,comic('JESSE'));o.tag.scale.set(.93,.31,1)
+ }
+ o.tag.visible=!leaping&&alpha>.68&&d>2
+ o.tag.position.y=j.y+1.24+bob
+ o.paw.visible=o.timer.visible=!!mark
+ if(mark){
+  o.paw.position.set(mark.x-j.x,mark.y+.047,mark.z-j.z)
+  o.paw.rotation.z=p.a
+  o.paw.scale.setScalar(mark.r*2)
+  o.timer.position.copy(o.paw.position);o.timer.position.y+=.01
+  o.timer.scale.setScalar(mark.r*(2.25+.7*pounceProgress(j)))
+  o.paw.material.opacity=.77+.19*sin(time*17)
+ }
+}
+
 export function render(g){
  const {p,time:t,boss:e}=g
  const shake=g.shake*(Math.random()-.5),win=g.result==='win',end=win?1.04-g.slow:0
@@ -630,6 +669,7 @@ export function render(g){
   model.flash.visible=true;model.flash.position.set(barrelX,1.04,barrelZ)
   model.flash.scale.setScalar(e.muzzle?.57:.16+.085*beat)
  }else if(model.sight){model.sight.visible=model.flash.visible=false}
+ if(g.jesse)drawJesse(g,put)
  for(let b of g.shots){
   if(b.wave){
    const wave=put(b,b.icon,b.y+.055*sin(t*12),1.44,{rot:.125*sin(b.age*8),ground:true})

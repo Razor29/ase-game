@@ -1,3 +1,28 @@
+import {paw} from './paw.js'
+// A pair of paw prints on the visor. Keep the centre clear for aiming.
+function cuddle(c,age){
+ for(const side of [-1,1]){
+  const t=(age-(side>0?.072:0))/.52
+  if(t<0||t>=1)continue
+  c.save();c.globalAlpha=.88*Math.min(1,(1-t)*2.7)
+  c.translate(640+side*320,346+side*38+t*t*74)
+  c.scale(1280/innerWidth,720/innerHeight)
+  const r=Math.min(innerWidth,innerHeight)*(.075+.04*(1-t)**7)
+  c.rotate(side*.32)
+  paw(c,0,0,r)
+  c.fillStyle='#ff8ac0'
+  for(let i=0;i<3;i++){
+   c.save()
+   c.translate((i-1)*r*(1+1.19*t),-r*(1.29+t*1.5+(i%2)*.47))
+   c.scale(r*.25,r*.25)
+   c.beginPath();c.moveTo(0,1)
+   c.bezierCurveTo(-2,-.27,-.54,-1.56,0,-.59)
+   c.bezierCurveTo(.54,-1.56,2,-.27,0,1)
+   c.fill();c.restore()
+  }
+  c.restore()
+ }
+}
 // Split from the side where the rim made contact. Only the peripheral
 // shards persist, so the next flight stays visible through the centre.
 export function drawImpact(g,canvas,stamp){
@@ -11,10 +36,12 @@ export function drawImpact(g,canvas,stamp){
   stamp.style.transform='translate(-50%,-50%) rotate(-13deg) scale('+(.9+.5*t**8)+')'
   stamp.style.opacity=Math.min(.95,3*t)
  }
- canvas.hidden=!g.impact&&!g.stinger
+ const j=g.jesse,hug=j?.mode==='rest'&&j.hug&&j.t*j.duration<.6
+ canvas.hidden=!g.impact&&!g.stinger&&!hug
  if(canvas.hidden)return
  const c=canvas.getContext('2d'),k=g.impact/.45,t=1-k
  c.clearRect(0,0,1280,720)
+ if(hug)cuddle(c,j.t*j.duration)
  if(g.stinger){
   // Two concentric wedges indicate the world angle of the last hit,
   // including a hit that came from outside the camera frustum.

@@ -1,5 +1,6 @@
 import {Score} from './score.js'
 import {MouseLook} from './mouse.js'
+import {inPounce,pounceProgress} from './jesse.js'
 import {tour,names} from './lore.js'
 import {acts,reels} from './skits.js'
 import {Run,angle,delta,inside} from './combat.js'
@@ -226,7 +227,7 @@ function finish(won){
   if(!quick){checkpoint=level+1;store('round',checkpoint)}
  }
  play(won?'upgrade':'crash',.75)
- const next=level<8?button('Next • '+title(names[level+1]),'nextboss'):quick?button('Level select','choose'):button('Meet Jesse','review')
+ const next=level<8?button('Next • '+title(names[level+1]),'nextboss'):quick?button('Level select','choose'):button('Jesse’s review','review')
  view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n)+'</div><div>'+
  label(('Level '+num(level)+' / 09')+'   •   '+d.room)+
  '<h2>'+n+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
@@ -258,7 +259,8 @@ function go(resume=false){
  reel=null;menu.hidden=true;hud.hidden=false;screen='game';playing=true
  if(!resume){
   let d=game.data
-  el('reveal').innerHTML=art(d.id)+'<div><b>'+d.id+' &nbsp; / &nbsp; PHASE 2</b><h3 id="joke">'+d.enrage+'</h3><p id="punchline">'+d.line+'</p></div>'
+  const portrait=d.id==='yariv'?'<span class="duo">'+art('yariv')+art('jesse')+'</span>':art(d.id)
+  el('reveal').innerHTML=portrait+'<div><b>'+d.id+' &nbsp; / &nbsp; PHASE 2</b><h3 id="joke">'+d.enrage+'</h3><p id="punchline">'+(d.phaseTip||d.line)+'</p></div>'
  }
  el('stage').innerHTML=('Level '+num(level)+' / 09')+'<span>'+game.data.room+'</span>'
  if(!resume){el('lastHP').style.transition='none';scale(el('lastHP'),1)}
@@ -450,6 +452,7 @@ function updateHUD(){
   el('rage').hidden=!intermission;hud.classList.toggle('intermission',intermission)
   if(intermission)showJoke()
  }
+ if(g.jesse)put(el('stage').firstElementChild,'Dodge Jesse  /  Hit Yariv')
  if(e.type==='gal')put(el('stage').firstElementChild,'Week '+e.week+'  /  '+(e.reserve?'On base':'In office'))
  const hp=Math.ceil(100*e.hp/e.max),telegraph=e.wind>0,insideZone=g.zones.some(z=>inside(z,g.p))
  put(el('bossName'),data.id+(data.id==='gal'?'  •  '+(e.reserve?'MILUIM':'OFFICE'):'')+'   /   '+hp+'%')
@@ -521,7 +524,15 @@ function updateHUD(){
  let tip=g.introTime?'Blue pads launch   •   Gold tokens double damage':!g.rounds&&g.time<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
   g.reload?'Reloading…':returning?'Fire to return!':facing(g)&&!g.onTarget()?facing(g)?.block.solid?'Jump to climb   /   Dash to flank':'Break cover for supplies':
   g.time<6&&!telegraph?(touch?'Jump over shots   /   Dash to counter':'Space   •   Jump      /      Shift   •   Dash'):''
- put(el('hint'),g.result||telegraph||g.popTime?'':tip)
+ const pounce=el('pounce')
+ pounce.hidden=!g.jesse?.mark
+ if(!pounce.hidden){
+  const clear=!inPounce(g)
+  pounce.classList.toggle('clear',clear)
+  put(pounce.querySelector('span'),clear?'Clear!':'Pounce • Dodge!')
+  scale(pounce.querySelector('i'),pounceProgress(g.jesse))
+ }
+ put(el('hint'),g.result||telegraph||g.popTime||!pounce.hidden?'':tip)
  put(el('hp'),g.hp+' HP');put(el('gunname'),burst?'Rapid '+Math.ceil(g.boost)+'s':g.gun?'Panini':'CC-9000');put(el('ammo'),g.ammo+' / '+g.cap)
  put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
  put(el('skill').children[1],g.shield?seconds(g.shield):round(g.charge*10)+'%')
