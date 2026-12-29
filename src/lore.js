@@ -53,7 +53,7 @@ export const tour = [
   tip:'Dodge the invites and reply-all volleys. Yariv also delegates attacks to his team.',
   ko:'Yariv left the meeting. Jesse made you the host.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
-  moves:['sync','handover','replyAll','monologue'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
+  moves:['sync','handover','replyAll','fetch'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
   phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}
 ]
 // Not on the org chart. Unlocked by finishing the saga.
@@ -62,7 +62,7 @@ export const secret={id:'amir',title:'Autonomous Machine for Imaginary Results',
  tip:'It copies everyone’s attacks. When it hallucinates, only three of the seven shots are real.',
  ko:'A.M.I.R. has reached its usage limit. It resets when the hair does.',
  loss:'Great question! You lost. Would you like me to do that again?',
- moves:['hallucinate','copy','monologue','copy'],enrage:'It found the archive.',
+ moves:['hallucinate','copy','paperJam','copy'],enrage:'It found the archive.',
  phaseTip:'It copies faster now. Solid shots hurt. See-through ones are made up.'}
 export const roster=[...tour,secret]
 export const names=tour.map(t=>t.id)
@@ -71,6 +71,6 @@ export const moveNames={
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
  carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
- sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',monologue:'Circular monologue',horizon:'The edge',
+ sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',fetch:'Fetch!',paperJam:'Paper jam',horizon:'The edge',
  hallucinate:'Hallucination',copy:'Training data'
 }

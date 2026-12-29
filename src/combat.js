@@ -22,7 +22,7 @@ const clamp=(x,a,b)=>max(a,min(b,x))
 // Bearings, relative to the aim, that each volley will leave on.
 const lines={saucers:[{a:-.54},{a:0},{a:.54}],ruler:[{a:0}],discs:[{a:0}],return:[{a:0}],combo:[{a:0}],eggs:[-2,-1,0,1,2].map(i=>({a:i*.39})),
  prompt:[{a:-.44},{a:.44}],steak:[{a:-.44},{a:0},{a:.44}],serve:[{a:0}],rally:[{a:0}],papers:[{a:0}],
- riff:[{a:0}],solo:[{a:0}],hallucinate:[-3,-2,-1,0,1,2,3].map(i=>({a:i*.27}))}
+ riff:[{a:0}],solo:[{a:0}],paperJam:Array.from({length:11},(_,i)=>({a:(i/10-.5)*2.1})),hallucinate:[-3,-2,-1,0,1,2,3].map(i=>({a:i*.27}))}
 const point=(p,a,d)=>({x:p.x+sin(a)*d,z:p.z-cos(a)*d})
 export function inside(zone,p){
  if((p.y||0)>(zone.y||0)+(zone.id==='stamp'?5:zone.id==='scan'||zone.id==='cross'?1.23:.48))return false
@@ -342,10 +342,6 @@ export class Run{
    case 'scan':case 'carpet':case 'clinch':case 'upgrade':case 'smash':
     lane(a,id==='carpet'?2.52:1.53);break
    case 'cross':lane(a,1.24);lane(a+1.57,1.24);break
-   case 'monologue':
-    // One way through, and it is marked from the start.
-    e.gap=(index%4<2?-1:1)*(e.turn>0?1.7:1.15);e.wind=e.delay*=1.25
-    e.preview=[{gap:e.gap}];break
    default:e.preview=lines[id]?.slice()||null
   }
   this.audio('rack',.43,hot?1.56:1.34)
@@ -358,7 +354,7 @@ export class Run{
   return {x,z,y:floorAt(room,p.x,p.z,.29,p.y+.02)}
  }
  track(e){
-  if(e.zones.length||e.locked||e.move==='monologue'&&e.wind<e.delay*.62)return
+  if(e.zones.length||e.locked)return
   if(e.wind>e.delay*.3){
    const {p}=this
    e.aim=angle(e,p);e.target={x:p.x,z:p.z,y:floorAt(this.room,p.x,p.z,.29,p.y+.02)}
@@ -371,7 +367,7 @@ export class Run{
   const e=this.boss,base=origin.y??e.y,aim=e.target
   const distance=aim?dist(aim,origin):0
   // Release at half pace so the throw reads, then get up to speed.
-  if(!properties.exact)speed*=clamp(1+(distance-5)*.068,1,1.72)*(properties.wave?1.24:properties.tracer?1.3:1.5)
+  speed*=clamp(1+(distance-5)*.068,1,1.72)*(properties.wave?1.24:properties.tracer?1.3:1.5)
   speed*=this.tune.shotSpeed
   if(properties.swing)properties.speed=speed
   const s={x:origin.x,z:origin.z,icon,vx:sin(a)*speed,vz:-cos(a)*speed,age:0,damage:13,bounce:0,...properties,owner:e,closest:9,
@@ -555,11 +551,22 @@ export class Run{
      this.audio('chirp',.2,1.08+.2*i)
      fan(5,'envelope',.33,3.9,k=>k===2?{homing:1.25,until:1.25,hp:1}:{},.23*i*e.turn)
     },false);break
-   case 'monologue':{
-    const walls=hot?2:1
-    e.recover=.7+.75*(walls-1)
-    repeat(walls,.8,i=>this.wall(e,(i?-1:1)*e.gap),false)
-    this.audio('call');break
+   case 'fetch':
+    // Jesse's tennis balls. They land where it says, then keep going.
+    e.recover=hot?1.32:1.02
+    repeat(hot?4:3,.3,i=>{
+     e.strike=.21;this.audio('ping',.4,.9+.12*i)
+     this.lob(e,i?around(i,3,1.35):e.target,'tennis',{skip:true,damage:12,size:.4})
+    });break
+   case 'paperJam':{
+    // One long sweep across the room. When it is angry, it prints the back too.
+    const n=11,pages=hot?n*2:n
+    e.recover=pages*.075+.5
+    repeat(pages,.075,i=>{
+     const back=i>=n,k=(back?2*n-1.5-i:i)/(n-1)-.5
+     e.strike=.1;if(i%2===0)this.audio('rack',.24,1.5+.03*i)
+     this.launch(e,a+k*2.1*e.turn,'page',4,{damage:11,size:.5})
+    },false);break
    }
    case 'hallucinate':{
     // Seven confident answers. Three of them are true.
@@ -586,15 +593,6 @@ export class Run{
  chick(o){
   if(this.result)return
   this.launch(o,angle(o,this.p),'s3',2.75,{homing:1.55,until:1.7,hp:1,y:.4,damage:10,size:.62,chick:true})
- }
- // Nine hundred words with one breath in the middle.
- wall(e,gap){
-  const a=e.aim,speed=4.5
-  for(let i=-6;i<=6;i++){
-   const side=i*.96
-   if(abs(side-gap)<1.2)continue
-   this.launch(point(e,a+PI/2,side),a,'wall',speed,{exact:true,wall:i+6,y:.95,damage:16})
-  }
  }
 
  think(dt){

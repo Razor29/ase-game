@@ -28,7 +28,7 @@ export function sendBack(g,s){
  g.burst(s,null,8,s.y,0x40ffff);g.audio('ping',.64,1.4)
  g.parries++;g.hit=.13;g.hitstop=.032
  flair(g,.45+.2*s.returns,200*s.returns)
- g.pop(s.paper?'SIGNED BY THE COW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
+ g.pop(s.paper?'SIGNED BY THE COW!':s.fetch?'GOOD THROW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
 }
 // Anything small enough to shoot out of the air ends here.
 export function popShot(g,s,quiet=false){
@@ -81,12 +81,17 @@ function lobStep(g,s,dt){
  if(t<1)return true
  g.fx.push({shock:true,small:s.r,x:s.x,z:s.z,y:s.ty,life:.3,ttl:.3})
  g.burst({x:s.tx,z:s.tz},null,9,s.ty+.25,s.puddle?0x7fe4ff:0xffb354)
- g.audio(s.puddle?'bottle':'crash',.34,s.puddle?.8:1.6)
+ g.audio(s.puddle?'bottle':s.skip?'ping':'crash',.34,s.puddle?.8:1.6)
  const d=hypot(p.x-s.tx,p.z-s.tz)
  if(d<s.r&&abs(p.y-s.ty)<.85)hits(g,s)
  else if(d<s.r+.55&&abs(p.y-s.ty)<.85)graze(g,s)
  if(g.result||g.cutIn)return false
  if(s.puddle)g.hazards.push({x:s.tx,z:s.tz,y:s.ty,r:s.r*1.04,ttl:3.4,life:3.4})
+ // Half a step towards you, never a full turn: step in and it goes past.
+ if(s.skip)g.as(owner(g,s),()=>{
+  const from={x:s.tx,z:s.tz,y:s.ty},a=atan2(s.tx-s.sx,s.sz-s.tz),off=atan2(p.x-s.tx,s.tz-p.z)-a
+  g.launch(from,a+max(-.5,min(.5,atan2(sin(off),cos(off)))),'tennis',3.3,{ball:true,fetch:true,bounce:1,damage:10,size:.4,brief:2.8})
+ })
  if(s.crumbs)g.as(owner(g,s),()=>{
   for(let i=0;i<s.crumbs;i++)g.launch({x:s.tx,z:s.tz,y:s.ty},i*2*PI/s.crumbs+s.tx,'s11',2.3,{y:.42,damage:8,size:.4,brief:1.5})
  })

@@ -8,7 +8,7 @@ const {sin,cos,hypot,abs,min,max,atan2,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
 const swing=a=>atan2(sin(a),cos(a))
 // How close a shot has to pass to count as a hit.
-export const reachOf=s=>s.disc?.59:s.wave?.6:s.wall!==undefined?.5:s.size?.2+s.size*.26:.34
+export const reachOf=s=>s.disc?.59:s.wave?.6:s.size?.2+s.size*.26:.34
 // Pure motion. No damage, no sound, nothing gets broken.
 export function glide(p,s,dt){
  s.age+=dt
@@ -35,7 +35,7 @@ export function glide(p,s,dt){
  }
 }
 export function drift(s,dt){
- const pace=s.back||s.tracer||s.wall!==undefined?1:min(1,.45+3.4*s.age)
+ const pace=s.back||s.tracer?1:min(1,.45+3.4*s.age)
  s.x+=s.vx*dt*pace;s.z+=s.vz*dt*pace
 }
 // Off the walls while it has bounces left. False when it is finished.

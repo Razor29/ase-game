@@ -69,7 +69,7 @@ Everyone arrives from wherever they really were. Click to skip the entrance; it 
 - Dash through an attack at the last second to slow time and counter. Press Q when charged to clear incoming shots.
 - Sidestep Michael’s punch so he crashes into cover. Shoot Sean’s eggs before they hatch. Yaron will return your return, so win the rally.
 - [Yehuda](https://razor29.github.io/ase-game/?boss=yehuda) throws תעודות כשרות. Shoot a certificate back for 72 damage.
-- When Yariv’s monologue arrives as a wall of text, find the gap. When Jesse barks, move off the pink paw print. She is invulnerable and a mandatory cuddle costs 12 HP.
+- Yariv throws Jesse’s tennis balls. Leave the circles, then shoot the bounce back at him. When Jesse barks, move off the pink paw print. She is invulnerable and a mandatory cuddle costs 12 HP.
 - A.M.I.R. calls in its secret weapon when it is nearly finished. Do not be fooled by the shadow. Shoot his chairs out of the air and jump when he stomps.
 - When A.M.I.R. hallucinates, only three of the seven shots are real. The real ones are solid.
 

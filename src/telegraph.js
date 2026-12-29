@@ -36,13 +36,17 @@ export function telegraphMaps(canvas,maps){
   c.fillStyle='#fffdf0';c.fillRect(0,0,w,h);c.fillStyle='#40507a'
   c.fillRect(10,12,50,8);for(let y=32;y<116;y+=12)c.fillRect(10,y,y%24?74:58,4)
  })
- // A wall of text, literally. One texture, sliced across the tiles.
- maps.words=canvas(1024,256,(c,w,h)=>{
-  c.fillStyle='#0e1230';c.fillRect(0,0,w,h)
-  c.font='25px Code';c.fillStyle='#fff2c4'
-  const lines=['as I said, and I will say it again, what I said is what I meant to say about','the thing itself, which is of course the thing, and those who know what I mean','know what I mean, and the rest will get a summary, which is longer than this,','so to be brief, let us go back to the beginning, where I was about to explain','why there is nothing to explain, in nine parts, of which this is still the','first, and before anybody asks, yes, there are slides, there are always slides','and with that I would like to conclude the introduction to the introduction,']
-  lines.forEach((l,i)=>c.fillText(l,6,31+i*34,w-12))
-  c.fillStyle='#ff3553';c.fillRect(0,0,w,7);c.fillRect(0,h-7,w,7)
+ maps.page=canvas(128,128,c=>{
+  c.fillStyle='#fffdf0';c.strokeStyle='#26304f';c.lineWidth=5;c.fillRect(18,5,92,118);c.strokeRect(18,5,92,118)
+  c.fillStyle='#ff4a63';c.fillRect(30,18,44,9);c.fillStyle='#7f8bb0'
+  for(let y=38;y<110;y+=13)c.fillRect(30,y,y%2?66:50,6)
+ })
+ maps.tennis=canvas(128,128,c=>{
+  c.beginPath();c.arc(64,64,57,0,2*PI);c.fillStyle='#d6f02c';c.fill()
+  c.save();c.clip();c.beginPath();c.arc(46,46,62,0,2*PI);c.lineWidth=0;c.fillStyle='#ecff62';c.fill()
+  c.strokeStyle='#fbffe6';c.lineWidth=9
+  for(const x of [-14,142]){c.beginPath();c.arc(x,64,52,0,2*PI);c.stroke()}
+  c.restore();c.beginPath();c.arc(64,64,57,0,2*PI);c.strokeStyle='#4b5a10';c.lineWidth=6;c.stroke()
  })
 }
 const basic=(o)=>new T.MeshBasicMaterial({transparent:true,depthWrite:false,...o})
@@ -55,30 +59,21 @@ function plane(root,map,color,opacity=1,extra={}){
 export function aimLines(maps){
  const root=new T.Group();root.lanes=[]
  root.sync=(g,e,time)=>{
-  const list=e.wind>0&&e.preview||[],lanes=[]
-  for(const line of list){
-   if(line.gap===undefined)lanes.push({a:line.a||0,w:.34,side:0,bend:e.move==='saucers'&&line.a})
-   else for(const s of [-1,1]){
-    // Both sides of the wall, with the way through marked in green.
-    const inner=line.gap+s*1.05,outer=s*6.2,w=max(.2,abs(outer-inner))
-    lanes.push({a:0,w,side:(inner+outer)/2,wide:true})
-    if(s>0)lanes.push({a:0,w:1.9,side:line.gap,safe:true})
-   }
-  }
+  const lanes=(e.wind>0&&e.preview||[]).map(l=>({a:l.a||0,bend:e.move==='saucers'&&l.a}))
   while(root.lanes.length<lanes.length)root.lanes.push(plane(root,maps.ribbon,0xffffff,.8,{side:T.DoubleSide}))
   const beat=1-(e.wind/e.delay||0),reach=e.target?hypot(e.target.x-e.x,e.target.z-e.z)+3.4:9
   root.lanes.forEach((m,i)=>{
    const l=lanes[i];m.visible=!!l
    if(!l)return
    const a=e.aim+l.a,rise=(e.target?.y||0)-e.y,len=reach*min(1,.25+beat*2.4)
-   const cx=e.x+sin(a)*(len/2+.4)+cos(a)*l.side,cz=e.z-cos(a)*(len/2+.4)+sin(a)*l.side
+   const cx=e.x+sin(a)*(len/2+.4),cz=e.z-cos(a)*(len/2+.4)
    m.position.set(cx,e.y+.06+rise*min(1,len/2/reach),cz)
    m.rotation.set(Math.atan2(rise,reach),-a,0,'YXZ')
-   m.scale.set(l.w,1,len)
+   m.scale.set(.34,1,len)
    // A lane that curves cannot be judged from a straight line, so it stays white.
-   const off=abs((g.p.x-e.x)*cos(a)+(g.p.z-e.z)*sin(a)-l.side),clear=off>l.w/2+.2
-   m.material.color.setHex(l.safe?tones.safe:!e.locked?0xffa22e:l.bend?0xffffff:clear?tones.safe:tones.dodge)
-   m.material.opacity=l.safe?.55+.25*sin(time*9):(e.locked?.95:.4+.3*beat)*(l.wide?.42:1)
+   const off=abs((g.p.x-e.x)*cos(a)+(g.p.z-e.z)*sin(a)),clear=off>.37
+   m.material.color.setHex(!e.locked?0xffa22e:l.bend?0xffffff:clear?tones.safe:tones.dodge)
+   m.material.opacity=e.locked?.95:.4+.3*beat
   })
  }
  return root
@@ -110,19 +105,6 @@ export function shockRing(maps){
   const k=s.doomed?tones.jump:tones.safe
   wall.material.color.setHex(k);floor.material.color.setHex(k)
   wall.material.opacity=(s.doomed?.42:.2)+.14*sin(time*30)
- }
- return root
-}
-export function wallTile(s,maps){
- const root=new T.Group(),geo=new T.BoxGeometry(.97,1.75,.07),uv=geo.attributes.uv
- for(let i=0;i<uv.count;i++)uv.setX(i,(s.wall+uv.getX(i))/13)
- const tile=new T.Mesh(geo,new T.MeshBasicMaterial({map:maps.words}))
- const edge=plane(root,maps.ribbon,tones.dodge,.8);edge.scale.set(1,1,1.6)
- root.add(tile)
- root.sync=(s,time)=>{
-  root.position.set(s.x,s.y-.95,s.z);root.rotation.y=-atan2(s.vx,-s.vz)
-  const up=min(1,s.age*5);tile.scale.y=up;tile.position.y=.02+.875*up+.03*sin(time*8+s.wall)
-  edge.position.set(0,.05,-.9);edge.material.color.setHex(s.doomed?tones.dodge:tones.safe)
  }
  return root
 }

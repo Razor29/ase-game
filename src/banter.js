@@ -45,11 +45,12 @@ const replies={
  },
  amir:{
   hallucinate:['Great question!','You’re absolutely\nright to dodge.'],
+  paperJam:['Tray two\nis empty now.','Have you tried\nturning me off?'],
   sync:['I’ve summarised\nyour defeat.','I made that up.']
  },
  yariv:{
   sync:['I can see your\ncalendar is free.','Who gave you\ndecline rights?'],
-  monologue:['Those who understand,\nunderstand.','You skipped\nthe important part.'],
+  fetch:['Good catch.\nWrong dog.','Jesse would have\ncaught that.'],
   replyAll:['Please stop\nreplying all.','I said REPLY\nTO ME ONLY.']
  }
 }

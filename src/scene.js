@@ -17,7 +17,7 @@ import {ordnance} from './ordnance.js'
 import {newActions,actionPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
 import {names} from './lore.js'
-import {telegraphMaps,aimLines,landing,shockRing,wallTile,toneOf,tones} from './telegraph.js'
+import {telegraphMaps,aimLines,landing,shockRing,toneOf,tones} from './telegraph.js'
 const {min,max,cos,sin,floor,PI}=Math
 const white=0xffffff
 const loader=new T.TextureLoader(),maps={},rendered=new Map(),labels=new Map()
@@ -703,6 +703,16 @@ export function render(g){
   else action=e.recover||g.shots.some(b=>b.disc&&b.owner===e)?7:0
  }else if(newActions.includes(e.type)){
   k='act-'+e.type;action=actionPose(e,beat)
+  if(e.move==='fetch'&&!win){
+   // Into the bag, out with the ball, and point.
+   if(e.wind){
+    action=beat<.22?0:1
+    if(beat>.4){
+     const toy=e.toy??={};toy.x=e.x+cos(e.aim)*.62;toy.z=e.z+sin(e.aim)*.62
+     put(toy,'tennis',e.y+.2+.62*abs(sin((beat-.4)*13)),.3).s.renderOrder=3
+    }
+   }else if(e.strike||e.recover){k='yariv';action=e.strike||e.recover>.45?4:0}
+  }
  }
  if(e.flight&&!win){
   k='run-'+e.type+(e.reserve?6:2)+(e.dir<0?'L':'')
@@ -793,8 +803,8 @@ export function render(g){
  for(let b of g.shots){
   if(b.gone)continue
   const fate=foresee(g,b)
-  // Walls and shockwaves are big enough to say it themselves.
-  if(fate?.path&&b.wall===undefined){
+  // Shockwaves are big enough to say it themselves.
+  if(fate?.path){
    b.road??={}
    let o=rendered.get(b.road)
    if(!o){o=shotPath(maps);scene.add(o);rendered.set(b.road,o)}
@@ -802,7 +812,6 @@ export function render(g){
   }
   b.doomed=!!fate?.hit
   if(b.ring){model3d(b,()=>shockRing(maps));continue}
-  if(b.wall!==undefined){model3d(b,()=>wallTile(b,maps));continue}
   const ground=floorAt(g.room,b.x,b.z,0,b.y)
   if(b.wave){
    const wave=put(b,b.icon,b.y+.055*sin(t*12),1.44,{rot:.125*sin(b.age*8),ground:true})

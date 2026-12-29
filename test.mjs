@@ -8,7 +8,7 @@ import {Run,inside,angle,delta,dist} from './src/combat.js'
 import {tour,names,moveNames,roster} from './src/lore.js'
 import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
-import {trickShot} from './src/volley.js'
+import {trickShot,sendBack} from './src/volley.js'
 import {cue,stage} from './src/sasson.js'
 import {foresee} from './src/foresight.js'
 import {arrivals,beats} from './src/arrivals.js'
@@ -1038,4 +1038,31 @@ test('the opening crawl: the logo waits for the blue line, and the end is the en
  // Filling backwards would park a giant logo on top of the first line.
  assert.ok(/\bforwards\b/.test(logo)&&!/\bboth\b/.test(logo),logo)
  assert.match(css,/@keyframes crawl\{[^@]*translateY\(calc\(-100% - \d+vh\)\)/)
+})
+// ---- What replaced the wall of text
+const perform=(level,id,hot=false)=>{
+ const g=new Run(level,silent),e=g.boss,shots=new Set()
+ wait(g,.4);e.cycle=e.data.moves.indexOf(id);e.enraged=hot;e.cd=0
+ assert.ok(e.data.moves.includes(id));if(g.jesse)g.jesse=null
+ return {g,e,shots,run(t,input=idle()){for(let i=0;i<t*60;i++){g.step(1/60,input);g.shots.forEach(s=>shots.add(s))}}}
+}
+test('nobody monologues',()=>{for(const d of roster)assert.ok(!d.moves.includes('monologue'));assert.ok(!moveNames.monologue)})
+test('Fetch: marked landings, then a bounce that can be shot back',()=>{
+ const {g,shots,run}=perform(8,'fetch');let hits=0;g.damage=()=>hits++
+ run(4);const all=[...shots],lobs=all.filter(s=>s.skip),balls=all.filter(s=>s.fetch)
+ assert.equal(lobs.length,3);assert.equal(balls.length,3);assert.ok(balls.every(s=>s.ball&&!s.lob&&s.icon==='tennis'))
+ assert.ok(hits>0,'standing still is not a plan')
+ const h=g.boss.hp;g.shots=[];g.boss.target={x:0,z:3,y:0}
+ const s=g.launch({x:g.boss.x,z:g.boss.z+1.6,y:0},angle(g.boss,g.p),'tennis',3,{ball:true,fetch:true});sendBack(g,s);wait(g,1.5)
+ assert.ok(g.boss.hp<h,'it goes back')
+})
+test('Paper jam: one page per line on the floor, and room to stand between them',()=>{
+ for(const hot of [false,true]){
+  const {g,shots,run}=perform(9,'paperJam',hot);g.damage=()=>{}
+  run(3.5);const pages=[...shots].filter(s=>s.icon==='page');assert.equal(pages.length,hot?22:11)
+  const turns=pages.slice(0,11).map(s=>delta(angle({x:0,z:0},{x:s.vx,z:s.vz})-Math.PI)).sort((a,b)=>a-b)
+  for(let i=1;i<11;i++)assert.ok(Math.abs(delta(turns[i]-turns[i-1])-.21)<.01)
+ }
+ // Four steps away, the space between two pages is wider than you are.
+ assert.ok(4*.21>2*(.2+.5*.26))
 })
