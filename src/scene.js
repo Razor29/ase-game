@@ -5,6 +5,7 @@ import {floorAt} from './layout.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
+import {certificate,fanPapers,flyingPaper} from './certificates.js'
 import {ordnance} from './ordnance.js'
 import {newActions,actionPose,motion,setupProps,combatMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
@@ -354,6 +355,10 @@ export function setup(g){
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
  combatMaps(canvas,maps);laneMaps(canvas,maps)
+ if(['yehuda','yariv'].includes(g.data.id)){
+  maps.certificate=canvas(640,480,c=>certificate(c,false))
+  maps.approved=canvas(640,480,c=>certificate(c,true))
+ }
  structure(g,{scene,mat,maps,surface,canvas,machines,shadows})
  setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows})
 }
@@ -434,8 +439,10 @@ export function render(g){
  const approach=inFly*inFly*(3-2*inFly)
  const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil
  if(abs(cam.fov-fov)>.015){cam.fov=fov;cam.updateProjectionMatrix()}
- cam.position.set(p.x,p.y+.865-.075*sin(PI*g.land/.205)+sin(g.bob*2)*.019*g.walk+shake*.27-.082*kick-.044*surge-.036*sin(PI*g.stinger/.49),p.z)
- cam.rotation.set(p.pitch+g.recoil*(g.gun?.033:.012)+shake*.23,-p.a,shake*.43+g.roll+.114*kick*g.thump,'YXZ')
+ // Keep the camera's center ray on the ballistics ray even during hits,
+ // jumps and sustained fire. The weapon model handles recoil and bob.
+ cam.position.set(p.x,p.y+.865,p.z)
+ cam.rotation.set(p.pitch,-p.a,shake*.28+g.roll+.073*kick*g.thump,'YXZ')
  if(approach){
   cam.position.x-=1.55*approach
   cam.position.y+=4.48*approach
@@ -605,6 +612,7 @@ export function render(g){
   model.wipe.material.opacity=min(1,e.change*4)
  }else if(model.wipe)model.wipe.visible=false
  scanner(g,model,beat,maps)
+ if(e.move==='papers'||model.copies)fanPapers(model,e,beat,maps)
  if(e.reserve&&(e.wind||e.muzzle)&&!g.result){
   if(!model.sight){
    model.sight=new T.Mesh(new T.BoxGeometry(.014,.014,1),new T.MeshBasicMaterial({color:0xff3530,transparent:true,depthWrite:false}))
@@ -628,10 +636,10 @@ export function render(g){
    wave.s.scale.y*=.46;wave.s.renderOrder=3
    continue
   }
-  if(b.disc||b.tracer){
+  if(b.paper||b.disc||b.tracer){
    let o=rendered.get(b)
-   if(!o){o=ordnance(b,maps,shadows);scene.add(o);rendered.set(b,o)}
-   wanted.add(b);o.sync(b);continue
+   if(!o){o=b.paper?flyingPaper(maps,shadows):ordnance(b,maps,shadows);scene.add(o);rendered.set(b,o)}
+   wanted.add(b);o.sync(b,cam);continue
   }
   const reflectable=b.ball||b.hatch||b.back
   const diameter=b.ball?.34:b.hatch?.52:b.icon===11?.65:b.gold?.37:.5

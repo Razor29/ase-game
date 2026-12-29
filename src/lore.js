@@ -32,10 +32,10 @@ export const tour = [
   moves:['riff','fill','solo','encore'],enrage:'Creative differences with himself.'},
  {id:'yehuda',title:'Steakholder Review',room:'Border control • Ribeye',wall:5,color:'#90e6ff',base:'#203750',icon:5,emblem:'gag6',
   line:'“The steak has papers. Where did the cow spend the summer of 2019?”',
-  tip:'Jump or dodge the scanner beams to avoid a full steak inspection.',
+  tip:'Shoot the kosher certificates back at Yehuda. Jump the scanner beams and dodge the steaks.',
   ko:'Yehuda cleared the cow. The grill has been called in for a second interview.',
   loss:'Nice certificate. Now bring the original, signed by the cow.',
-  moves:['scan','steak','cross','audit'],enrage:'He brought a backup generator.'},
+  moves:['papers','scan','steak','cross'],enrage:'He needs the original. In triplicate.'},
  {id:'tal',title:'Platinum by Birth',room:'Seat 1A • Private airspace',wall:6,color:'#ffe29a',base:'#553348',icon:9,emblem:'gag4',
   line:'“What do you mean, shared server? I’ll buy the other half.”',
   tip:'Stay off the red carpet. Watch for champagne charges between pours.',
@@ -59,7 +59,7 @@ export const names=tour.map(t=>t.id)
 export const moveNames={
  burst:'M16 • Miluim',sweep:'Covering fire',stamp:'Leave denied',saucers:'Alien offsite',soda:'Soda on tap',ruler:'Flat Earth',discs:'Parallel worlds',return:'Triple orbit',
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
- riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',audit:'Show your papers',
+ riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
  carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
  sync:'Recurring invite',handover:'614-page handover',pto:'Paid time off'
 }

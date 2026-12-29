@@ -79,7 +79,7 @@ export function laneMaps(canvas,maps){
 // Laser anchored to the scanner rather than the actor's center.
 export function scanner(g,model,beat,maps){
  const e=g.boss
- const active=!g.result&&e.type==='yehuda'&&(e.wind&&beat>.77||e.strike)
+ const active=!g.result&&e.type==='yehuda'&&e.move!=='papers'&&(e.wind&&beat>.77||e.strike)
  if(!active){if(model.ray)model.ray.visible=model.source.visible=false;return}
  if(!model.ray){
   model.ray=beam(model,.017,.017,1,0xff3022)

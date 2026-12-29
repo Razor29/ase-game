@@ -1,5 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {statSync} from 'node:fs'
+import {MouseLook} from './src/mouse.js'
+import {Score,trackFor} from './src/score.js'
 import {alignedDisc} from './src/frisbee.js'
 import {Run,inside,angle,delta,dist} from './src/combat.js'
 import {tour,names,moveNames} from './src/lore.js'
@@ -404,4 +407,112 @@ test('all nine bosses reposition vertically on phase two and return to ground co
   }
   assert.ok(peak>2.6&&perched&&g.boss.y===0,g.data.id)
  }
+})
+
+test('discard mouse warps and non-finite reports, never replay an oversized frame',()=>{
+ const mouse=new MouseLook(),input=idle()
+ mouse.move(-254,-172)
+ mouse.move(24,-14)
+ mouse.move(1840,-1250)
+ mouse.move(NaN,19)
+ mouse.flush(input,1)
+ assert.equal(input.mx,24*.00238)
+ assert.equal(input.my,-14*.00165)
+ mouse.move(110,120);mouse.move(210,140);mouse.move(97,28)
+ const bounded=idle()
+ mouse.flush(bounded,1.7)
+ assert.ok(Math.hypot(bounded.mx,bounded.my)<=.450001)
+ const next=idle()
+ mouse.flush(next,1.7)
+ assert.deepEqual(next,idle())
+ mouse.move(16,17);mouse.reset();mouse.flush(next,1)
+ assert.deepEqual(next,idle())
+})
+test('a fast click consumes the latest aim once, even if there is no frame between events',()=>{
+ const g=new Run(5,silent),aim={...idle(),mx:.27,my:-.24}
+ g.p.a=-.27;g.p.pitch=-.24
+ g.trigger(aim)
+ assert.equal(g.rounds,1)
+ assert.ok(g.boss.hp<g.boss.max)
+ g.step(1/60,aim)
+ assert.equal(g.p.a,0);assert.equal(g.p.pitch,0)
+})
+test('mouse moves during hit stop are visible immediately and do not accumulate',()=>{
+ const g=new Run(1,silent)
+ g.hitstop=.048
+ for(let i=1;i<=3;i++){
+  g.step(1/60,{...idle(),mx:.025,my:-.012})
+  assert.equal(g.p.a,.025*i);assert.equal(g.p.pitch,.012*i)
+ }
+ assert.equal(g.time,0)
+ const aim=g.p.a
+ g.step(1/60,idle())
+ assert.equal(g.p.a,aim)
+})
+test('Yehuda warns in Hebrew, throws real copies and accepts a signed return',()=>{
+ const g=new Run(5,silent)
+ g.windup()
+ assert.equal(g.boss.label,'תעודות כשרות')
+ for(let i=0;i<60;i++)g.step(1/60,idle())
+ assert.equal(g.shots.length,0)
+ for(let i=0;i<38;i++)g.step(1/60,idle())
+ assert.equal(g.shots.filter(s=>s.paper).length,3)
+ const target=trickShot(g)
+ assert.equal(target.copy,0)
+ g.trigger()
+ assert.equal(target.back,true);assert.equal(g.parries,1)
+ for(let i=0;i<48;i++)g.step(1/60,idle())
+ assert.equal(g.boss.hp,g.boss.max-72)
+ assert.equal(g.hp,100)
+})
+test('the five phase-two certificates target a fixed position and a miss can be dodged',()=>{
+ for(const dodge of [true,false]){
+  const g=new Run(5,silent)
+  g.boss.enraged=true;g.windup()
+  for(let i=0;i<90;i++)g.step(1/60,{...idle(),doJump:dodge&&i===89})
+  assert.equal(g.shots.filter(s=>s.paper).length,5)
+  for(let i=0;i<35;i++)g.step(1/60,idle())
+  assert.equal(g.hp,dodge?100:85)
+  assert.equal(!!g.paperStamp,!dodge)
+ }
+})
+test('a permanent wall between the inspection aisles cannot stall the fight',()=>{
+ const g=new Run(5,silent)
+ Object.assign(g.p,{x:9,z:-1})
+ Object.assign(g.boss,{x:5,z:-1,cd:3})
+ for(let i=0;i<230;i++)g.step(1/60,idle())
+ assert.ok(!blocked(g.room,g.boss,g.p)?.block.solid)
+})
+test('each level has its own music asset',()=>{
+ const tracks=new Set(tour.map(d=>trackFor(d.id)))
+ assert.equal(tracks.size,9)
+ for(const name of tracks)assert.ok(statSync(new URL('./assets/'+name+'.mp3',import.meta.url)).size>300000)
+})
+test('late decodes never start a previous score, failed downloads fall back, phase two speeds up',async()=>{
+ const pending=new Map(),started=[]
+ const ctx={
+  currentTime:0,
+  createBufferSource:()=>({playbackRate:{},connect(){return this},start(time,offset){started.push([this.buffer.name,offset,this.playbackRate.value,this.loop])},stop(){}}),
+  createGain:()=>({gain:{linearRampToValueAtTime(){},cancelScheduledValues(){},setTargetAtTime(){}}})
+ }
+ const score=new Score(ctx,{},name=>new Promise(resolve=>pending.set(name,resolve)))
+ const ready=async name=>{pending.get(name)({name,duration:26});await Promise.resolve()}
+ const round={}
+ score.play('daniel',false,.5,{})
+ score.play('yehuda',false,.5,round)
+ await ready('score-daniel')
+ assert.equal(started.length,0)
+ pending.get('score-yehuda')(null)
+ await Promise.resolve()
+ await ready('standup')
+ assert.deepEqual(started[0],['standup',0,1,true])
+ score.stop()
+ score.play('yehuda',true,.5,round)
+ await ready('score-yehuda')
+ assert.deepEqual(started[1],['score-yehuda',13,1.065,true])
+ ctx.currentTime=2;score.stop()
+ score.play('yehuda',true,.5,round)
+ await ready('score-yehuda')
+ assert.equal(started[2][1],13+2*1.065)
+ score.stop()
 })

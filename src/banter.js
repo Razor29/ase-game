@@ -27,6 +27,8 @@ const replies={
   encore:['How do you like\nyour toast?','Tough crowd.']
  },
  yehuda:{
+  papers:['That was just\\nthe cover letter.','You missed a page.\\nAll 613 of them.'],
+  signed:['The cow signed it?!\\nWho witnessed it?','The cow signed it?!\\nWho witnessed it?'],
   scan:['State the cow’s\nmaiden name.','Where was this\nsteak last Shabbat?'],
   cross:['Two signatures.\nBoth from the cow.','I see a gap in\nthe marinade.'],
   steak:['Now show me\nthe cow’s ID.','Who inspected\nthe inspector?']
@@ -48,7 +50,7 @@ const replies={
 export function react(g,id,hit){
  const entry=replies[g.data.id]?.[id]
  if(!entry||g.result||g.cutIn||g.said.has(id))return
- if(id!=='refund'&&g.time<g.talkAfter)return
+ if(id!=='refund'&&id!=='signed'&&g.time<g.talkAfter)return
  g.said.add(id)
  g.banter=entry[hit?0:1];g.talk=1.69;g.talkAfter=g.time+3.65
 }

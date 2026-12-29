@@ -138,6 +138,8 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
 #warning b,#warning span{font:1.12em Display;display:inline-block;padding:.25em .7em}
 #warning span{background:#0b101fe0;color:#ffecbd}
 #warning i{height:3px;background:#ffde58}
+#warning b:lang(he),#denied:lang(he){font-family:Hebrew,sans-serif;letter-spacing:0;font-weight:bold;direction:rtl}
+#denied:lang(he){white-space:nowrap;padding:.08em .23em}
 #hint{bottom:20%;background:#080d24eb;color:#fff0b5;font-size:1.42em;letter-spacing:.04em;padding:.21em .69em}
 #pop{bottom:28%;text-shadow:.074em .084em #170825,-.04em -.04em #190313;font:1.78em Impactful;text-transform:uppercase;color:#ffe24a;-webkit-text-stroke:.037em #271434}
 #behind{top:38%;font:1.84em Impactful;color:#ffe056;text-shadow:1px 2px #050719;text-transform:uppercase}

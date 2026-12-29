@@ -1,3 +1,5 @@
+import {Score} from './score.js'
+import {MouseLook} from './mouse.js'
 import {tour,names} from './lore.js'
 import {acts,reels} from './skits.js'
 import {Run,angle,delta,inside} from './combat.js'
@@ -10,48 +12,74 @@ import {setup,render,ready,drawReel,halfFov,speechPosition} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
 let menu=el('menu'),hud=el('hud'),content=el('content'),world=el('world')
 let screen='home',game,playing=false,level=0,quick=false,reel=null
-const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
-if(touch)hud.classList.add('touch')
+const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches
+let touch=touchOnly
+hud.classList.toggle('touch',touch)
+// A laptop can have both a touchscreen and a mouse. Use the device that
+// actually chose Fight or Resume rather than the number of touch points.
+document.addEventListener('pointerdown',e=>{
+ if(playing||!e.pointerType)return
+ touch=touchOnly||e.pointerType!=='mouse'
+ hud.classList.toggle('touch',touch)
+},true)
 const title=n=>n[0].toUpperCase()+n.slice(1)
 const memory=new Map()
-let ctx,muted=false,music,beat=0,sounds={},read=(key,d)=>{if(memory.has(key))return memory.get(key);try{return JSON.parse(localStorage.getItem('ase-'+key))??d}catch{return d}}
+let ctx,fxBus,muted=false,score,scoreOwner,sounds={},read=(key,d)=>{if(memory.has(key))return memory.get(key);try{return JSON.parse(localStorage.getItem('ase-'+key))??d}catch{return d}}
 function store(key,val){memory.set(key,val);try{localStorage.setItem('ase-'+key,JSON.stringify(val))}catch{}}
 
 let records=read('duels',{}),checkpoint=read('round',0),sensitivity=read('sensitivity',1)
 muted=read('mute',false)
+let musicLevel=read('music',80)
+const musicLabel=()=>muted?'Sound off':'Music '+musicLevel+'%'
 function art(n){return '<img class="figure" src="gifs/'+n+'.gif" alt="'+title(n)+'">'}
 function button(label,cmd,cl='btn'){return '<button class="'+cl+'" data-cmd="'+cmd+'">'+label+'</button>'}
 function label(t){return '<div class="kicker">'+t+'</div>'}
 function volumeIcon(){el('audio').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';el('audio').title=muted?'Unmute':'Mute'}
 volumeIcon()
-const loadedAudio=new Map()
-async function loadSound(name){
+const loading=new Map()
+function loadSound(name){
+ if(sounds[name])return Promise.resolve(sounds[name])
+ if(!loading.has(name))loading.set(name,fetchSound(name).finally(()=>loading.delete(name)))
+ return loading.get(name)
+}
+async function fetchSound(name){
  for(let attempt=0;attempt<3;attempt++){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7500)
   try{
-   const r=await fetch('assets/'+name+'.mp3',{cache:attempt?'reload':'default'})
+   const r=await fetch('assets/'+name+'.mp3',{signal:controller.signal,cache:attempt?'reload':'default'})
    if(!r.ok)throw new Error('Audio response '+r.status)
-   sounds[name]=await ctx.decodeAudioData(await r.arrayBuffer())
-   return
+   const buffer=await ctx.decodeAudioData(await r.arrayBuffer())
+   sounds[name]=buffer
+   return buffer
   }catch{
-   if(attempt<2)await new Promise(r=>setTimeout(r,450*(attempt+1)))
-  }
+   if(attempt<2)await new Promise(r=>setTimeout(r,350*(attempt+1)))
+  }finally{clearTimeout(timeout)}
  }
 }
 function soundOn(){
- if(!ctx){
+ if(!ctx||ctx.state==='closed'){
   try{ctx=new AudioContext()}catch{return}
-  for(let n of ['pew','standup','jesse','overage','upgrade','toast','crash','blam','rack','orbit','royal','riff','kit','crashkit','paddle','hen','perfect','bottle']){
-   loadedAudio.set(n,loadSound(n))
-  }
+  const mix=ctx.createDynamicsCompressor()
+  mix.threshold.value=-6;mix.knee.value=6;mix.ratio.value=8
+  mix.attack.value=.003;mix.release.value=.14;mix.connect(ctx.destination)
+  fxBus=ctx.createGain();fxBus.gain.value=.72;fxBus.connect(mix)
+  score=new Score(ctx,mix,loadSound)
+  loadSound('standup')
+  for(const n of ['pew','jesse','upgrade','toast','crash','blam','rack','orbit','royal','riff','kit','crashkit','paddle','hen','perfect','bottle'])loadSound(n)
  }
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
+}
+function wakeSound(){
+ if(!playing||muted)return
+ if(!ctx||ctx.state!=='running'){soundOn();song()}
+ else if(!score.current&&!loading.size)song()
 }
 function tone(f,q,d,type='triangle',vol=.12){
  if(!ctx||muted)return
  let osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
  osc.type=type;osc.frequency.value=f;osc.frequency.exponentialRampToValueAtTime(q,t+d)
  gain.gain.value=vol;gain.gain.exponentialRampToValueAtTime(.0001,t+d)
- osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+d+.01)
+ osc.connect(gain).connect(fxBus);osc.start(t);osc.stop(t+d+.01)
 }
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
@@ -80,19 +108,23 @@ function play(n,level=.65,rate=1,loop=false){
  if(n==='hurt')return tone(115,42,.27,'sawtooth',.18)
  if(!sounds[n])return
  const b=ctx.createBufferSource(),gain=ctx.createGain();b.buffer=sounds[n];b.loop=loop;b.playbackRate.value=rate
- gain.gain.value=level;b.connect(gain).connect(ctx.destination);b.start()
+ gain.gain.value=level;b.connect(gain).connect(fxBus);b.start()
  return b
 }
-function stop(){if(music){music.stop();music=null}}
-function song(i){
- if(beat===i&&music)return
- stop();beat=i
- if(muted||!ctx||!playing)return
- const n=i?'overage':'standup'
- if(sounds[n])music=play(n,game?.data.id==='daniel'?.073:i?.178:.205,1,true)
- else loadedAudio.get(n)?.then(()=>{if(playing&&beat===i&&sounds[n])song(i)})
+function stop(){score?.stop()}
+function song(){
+ if(!ctx||muted||!musicLevel){stop();return}
+ if(playing)score.play(game.data.id,game.boss.enraged,.0065*musicLevel,scoreOwner)
+ else if(screen==='intro')score.play(tour[level].id,false,.0039*musicLevel,scoreOwner)
 }
-el('audio').onclick=()=>{soundOn();muted=!muted;store('mute',muted);volumeIcon();if(muted)stop();else{tone(350,770,.16);song(beat)}}
+function toggleSound(){
+ soundOn();muted=!muted;store('mute',muted);volumeIcon()
+ if(!muted)tone(350,770,.16)
+ song()
+ const musicButton=content.querySelector('[data-cmd=music]')
+ if(musicButton)put(musicButton,musicLabel())
+}
+el('audio').onclick=toggleSound
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
 if(!document.fullscreenEnabled)el('full').hidden=true
 for(let i=0;i<38;i++){let d=document.createElement('i');d.style.cssText='left:'+(17+Math.random()*83)+'%;animation-duration:'+(3+Math.random()*6)+'s;animation-delay:-'+Math.random()*9+'s';el('sparks').append(d)}
@@ -184,6 +216,8 @@ function intro(i,one=false){
  '<h2>'+d.id+'</h2><h3>'+d.title+'</h3><p class="tip">'+d.tip+'</p><div class="row">'+button('Fight '+d.id,'go')+nav('Back',quick?'choose':'home')+'</div></div>'+
  '<div class="instructions">'+guide()+'</div></section>','Jump over shots. Land an airborne hit for 50% more damage.',records[d.id]?'Best   '+seconds(records[d.id]):'')
  cue(d.id)
+ scoreOwner={}
+ song()
 }
 function finish(won){
  const d=game.data,n=d.id,t=game.endTime,best=records[n]
@@ -208,17 +242,19 @@ function review(){
 function pause(){
  if(!playing||game.result)return
  view('pause','<div class="paused">'+label('Round paused  /  '+game.data.room)+'<h2>Beat <span>'+game.data.id+'</span></h2>'+
- '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav('Retry','retry')+nav('Level select','choose')+nav('Menu')+'</div></div>','Blue pads launch you. Gold pickups double damage for 6 seconds.')
+ '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav(musicLabel(),'music')+nav('Retry','retry')+nav('Level select','choose')+nav('Menu')+'</div></div>','Blue pads launch you. Gold pickups double damage for 6 seconds.')
 }
 function go(resume=false){
  if(!resume)try{
-  game=new Run(level,{play,song,finish})
-  if(screen==='intro'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)game.introTime=.86
+  if(screen!=='intro')scoreOwner={}
+  game=new Run(level,{play,finish})
+  if(touch&&screen==='intro'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)game.introTime=.86
   setup(game);render(game)
  }catch(err){
   console.error(err);view('error','<div><h2>Renderer offline</h2><p class="tip">Enable WebGL 2 in your browser and reload the page.</p>'+button('Menu','home')+'</div>');return
  }
- if(!touch&&world.requestPointerLock)try{world.requestPointerLock()?.catch(()=>{})}catch{}
+ resetInput()
+ if(!touch)captureMouse()
  reel=null;menu.hidden=true;hud.hidden=false;screen='game';playing=true
  if(!resume){
   let d=game.data
@@ -226,7 +262,7 @@ function go(resume=false){
  }
  el('stage').innerHTML=('Level '+num(level)+' / 09')+'<span>'+game.data.room+'</span>'
  if(!resume){el('lastHP').style.transition='none';scale(el('lastHP'),1)}
- song(+game.boss.enraged);updateHUD();prev=performance.now()
+ song();updateHUD();prev=performance.now()
 }
 function cmd(s){
  if(!s)return
@@ -245,8 +281,18 @@ function cmd(s){
  case 'review':review();break
  case 'go':case 'retry':go();break
  case 'resume':go(true);break
+ case 'music':{
+  if(muted)toggleSound()
+  else{
+   const volumes=[0,25,50,80,100]
+   musicLevel=volumes[(volumes.indexOf(musicLevel)+1)%volumes.length]
+   store('music',musicLevel)
+   put(content.querySelector('[data-cmd=music]'),musicLabel())
+  }
+  break
+ }
  case 'sensitivity':{
-  const options=[.7,1,1.35,1.7]
+  const options=[.35,.5,.7,1,1.35,1.7]
   sensitivity=options[(options.indexOf(sensitivity)+1)%options.length]
   store('sensitivity',sensitivity)
   put(content.querySelector('[data-cmd=sensitivity]'),'Sensitivity '+round(sensitivity*100)+'%')
@@ -257,8 +303,25 @@ function cmd(s){
 }
 content.addEventListener('click',e=>cmd(e.target.closest('[data-cmd]')?.dataset.cmd))
 const held={},input={x:0,y:0,mx:0,my:0,turn:0,fire:false,doDash:false}
+const mouse=new MouseLook()
+let lockPending=false,locked=false
+function captureMouse(){
+ if(!world.requestPointerLock||document.pointerLockElement||lockPending)return
+ lockPending=true
+ const retry=err=>{
+  if(playing&&!touch&&err?.name==='NotSupportedError'){
+   try{world.requestPointerLock()?.catch(()=>{lockPending=false});return}catch{}
+  }
+  lockPending=false
+ }
+ try{world.requestPointerLock({unadjustedMovement:true})?.catch(retry)}catch(err){retry(err)}
+}
+function fireNow(){
+ mouse.flush(input,sensitivity)
+ game.trigger(input)
+}
 let pressing=false,stick=null,look=null,joyX=0,joyY=0
-function resetInput(){Object.keys(held).forEach(k=>delete held[k]);pressing=false;stick=look=null;joyX=joyY=0;input.mx=input.my=0;input.doDash=input.doJump=false;el('stick').firstChild.style.transform=''}
+function resetInput(){mouse.reset();Object.keys(held).forEach(k=>delete held[k]);pressing=false;stick=look=null;joyX=joyY=0;input.mx=input.my=0;input.doDash=input.doJump=false;el('stick').firstChild.style.transform=''}
 
 // Release the mouse while the punchline is up. Only a fresh Continue
 // action can return to play, including after a tab switch or a long hold.
@@ -300,12 +363,13 @@ document.addEventListener('keydown',e=>{
  }
  if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
  if(e.repeat)return
+ wakeSound()
  held[e.code]=true
  switch(e.code){
  case 'Escape':case 'KeyP':pause();break
  case 'ShiftLeft':case 'ShiftRight':input.doDash=true;break
  case 'Space':case 'KeyJ':input.doJump=true;break
- case 'KeyF':game.trigger();break
+ case 'KeyF':fireNow();break
  case 'KeyQ':game.ability();break
  case 'KeyE':game.swap();break
  case 'KeyR':game.refill();break
@@ -313,17 +377,26 @@ document.addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('keyup',e=>delete held[e.code])
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing&&!touch)pause()})
+document.addEventListener('pointerlockerror',()=>{lockPending=false})
+document.addEventListener('pointerlockchange',()=>{
+ const previous=locked
+ lockPending=false;locked=document.pointerLockElement===world
+ mouse.reset();input.mx=input.my=0
+ if(locked&&(!playing||touch))document.exitPointerLock()
+ else if(previous&&!locked&&playing&&!touch)pause()
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('blur',()=>pause())
 if('serviceWorker' in navigator&&!location.hostname.startsWith('127.0.0.1'))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})
 world.oncontextmenu=e=>e.preventDefault()
+document.addEventListener('pointerdown',wakeSound,true)
 world.onpointerdown=e=>{
  if(!playing)return
- if(e.pointerType==='mouse'){
+ if(e.pointerType==='mouse'&&!touchOnly){
   if(e.button===2)game.swap()
-  if(e.button===0){pressing=true;game.trigger()}
-  if(!document.pointerLockElement)try{world.requestPointerLock?.()?.catch(()=>{})}catch{}
+  if(e.button===0){pressing=true;fireNow()}
+  if(touch){touch=false;hud.classList.remove('touch')}
+  captureMouse()
  }else{
   if(e.clientX<innerWidth*.42&&stick==null){stick=e.pointerId;moveStick(e)}
   else look=e.pointerId
@@ -340,7 +413,12 @@ document.addEventListener('pointerdown',e=>{lastTouch[e.pointerId]=[e.clientX,e.
 document.addEventListener('pointermove',e=>{
  if(!playing)return
  if(e.pointerType==='mouse'){
-  if(document.pointerLockElement||pressing){input.mx+=e.movementX*.00238*sensitivity;input.my+=e.movementY*.00165*sensitivity}
+  if(touch||lockPending&&!document.pointerLockElement)return
+  // Process each hardware report once. If capture was denied, keep aiming
+  // available even with the fire button up.
+  const reports=e.getCoalescedEvents?.()
+  if(reports?.length)for(const sample of reports)mouse.move(sample.movementX,sample.movementY)
+  else mouse.move(e.movementX,e.movementY)
  }else if(stick===e.pointerId)moveStick(e)
  else if(look===e.pointerId){
   const prev=lastTouch[e.pointerId];if(!prev)return
@@ -355,7 +433,7 @@ function release(e){
 }
 document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
 el('stick').onpointerdown=e=>{stick=e.pointerId;e.target.setPointerCapture(stick);moveStick(e)}
-el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;game.trigger()}
+el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;fireNow()}
 el('jump').onpointerdown=()=>input.doJump=true
 el('dash').onpointerdown=()=>input.doDash=true
 el('power').onpointerdown=()=>game.ability()
@@ -412,6 +490,9 @@ function updateHUD(){
   if(['ruler','discs','return'].includes(e.move))avoid='Shoot it back!'
   if(['serve','rally'].includes(e.move))avoid='Shoot it back!'
   if(['eggs','prompt'].includes(e.move))avoid='Shoot the eggs!'
+  if(e.move==='papers')avoid='Shoot the papers back!'
+  const language=e.move==='papers'?'he':'en'
+  if(warning.firstChild.lang!==language)warning.firstChild.lang=language
   if(e.reserve||e.move==='riff'||e.move==='solo')avoid='Jump or strafe'
   if(e.move==='fill'||e.move==='encore')avoid=insideZone?'Keep moving':'Clear!'
   put(warning.children[1],avoid);warning.classList.toggle('clear',avoid==='Clear!')
@@ -454,6 +535,7 @@ function loop(now){
  let dt=min(.1,max(.0001,(now-prev)/1000));prev=now
  if(reel)runReel(dt)
  if(!playing)return
+ mouse.flush(input,sensitivity)
  input.x=Number(!!held.KeyD)-Number(!!held.KeyA)+joyX
  input.y=Number(!!(held.KeyW||held.ArrowUp))-Number(!!(held.KeyS||held.ArrowDown))+joyY
  input.turn=Number(!!held.ArrowRight)-Number(!!held.ArrowLeft)
@@ -461,7 +543,7 @@ function loop(now){
  while(playing&&dt>0){let slice=min(dt,.02);game.step(slice,input);dt-=slice}
  if(playing){if(!game.cutIn||el('rage').hidden)render(game);updateHUD()}
 }
-Promise.all([ready,document.fonts.load('32px Impactful'),document.fonts.load('24px Display')]).then(([ok])=>{
+Promise.all([ready,document.fonts.load('32px Impactful'),document.fonts.load('24px Display'),document.fonts.load('48px Hebrew','כשרות')]).then(([ok])=>{
  if(!ok)throw new Error('Texture missing')
  const params=new URLSearchParams(location.search),spotlight=params.get('cam')
  if(reels.includes(spotlight))gallery(reels.indexOf(spotlight))

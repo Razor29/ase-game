@@ -3,6 +3,10 @@
 export function drawImpact(g,canvas,stamp){
  stamp.hidden=!g.denied
  if(g.denied){
+  const label=g.paperStamp?'פג תוקף':'DENIED'
+  if(stamp.textContent!==label){
+   stamp.textContent=label;stamp.lang=g.paperStamp?'he':'en'
+  }
   const t=g.denied/.57
   stamp.style.transform='translate(-50%,-50%) rotate(-13deg) scale('+(.9+.5*t**8)+')'
   stamp.style.opacity=Math.min(.95,3*t)

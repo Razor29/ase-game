@@ -4,7 +4,7 @@ import {volleyPath} from './ballistics.js'
 import {isJam,soundcheck,downbeat} from './jam.js'
 import {react} from './banter.js'
 import {footwork,charge,readMovement} from './footwork.js'
-import {arena,slide,smash,supplies,facing} from './arena.js'
+import {arena,slide,smash,supplies,facing,blocked} from './arena.js'
 import {trickShot,sendBack,volley} from './volley.js'
 import {toss,alignedDisc,reflect} from './frisbee.js'
 import {tour,moveNames} from './lore.js'
@@ -134,8 +134,14 @@ export class Run{
   if(obstacle&&obstacle.range<d)return false
   return abs(delta(angle(p,e)-p.a))<atan2(this.gun?.79:.49,d)+.012&&h<.81&&h>-.85
  }
- trigger(){
+ look(input){
+  this.p.a+=input.mx||0
+  this.p.pitch=clamp(this.p.pitch-(input.my||0),-1.27,1.17)
+  input.mx=input.my=0
+ }
+ trigger(input){
   if(this.result||this.cutIn)return
+  if(input)this.look(input)
   this.introTime=0;this.press=.145;this.shoot()
  }
  shoot(){
@@ -246,7 +252,7 @@ export class Run{
    if(zones.some(z=>inside(z,p))){
     const hp=this.hp
     this.damage(id==='stamp'?22:20,['scan','cross'].includes(id))
-    if(id==='stamp'&&this.hp<hp){this.denied=.57;this.hitstop=.05}
+    if(id==='stamp'&&this.hp<hp){this.denied=.57;this.paperStamp=false;this.hitstop=.05}
    }
    if(this.result)return
   }
@@ -304,7 +310,24 @@ export class Run{
     this.audio('scan',.37)
     if(hot)this.later(.22,()=>fan(3,5,.69,3.38,{freeze:true}))
     break
-   case 'steak':case 'audit':
+   case 'papers':{
+    // Deal from the scanner towards the original warning position. The
+    // spacing stays dodgeable up close and on the far side of the room.
+    const hand={x:e.x+.37*cos(a)+.18*sin(a),z:e.z+.37*sin(a)-.18*cos(a),y:e.y}
+    const center=angle(hand,e.target),distance=max(2,dist(hand,e.target))
+    const copies=hot?[0,1,-1,2,-2]:[0,1,-1]
+    e.recover=hot?1.16:.94
+    repeat(copies.length,.145,i=>{
+     const side=copies[i]*e.turn
+     e.strike=.12
+     this.audio('rack',.38,1.22+i*.135)
+     if(!i)this.audio('royal',.39,1.32)
+     this.launch(hand,center+atan2(side*1.66,distance),'certificate',hot?4.05:3.57,
+      {paper:true,copy:side,y:.91,damage:15})
+    })
+    break
+   }
+   case 'steak':
     e.recover=.99
     repeat(3,.26,i=>{
      this.audio('scan',.22,1+.18*i);e.strike=.22
@@ -335,7 +358,11 @@ export class Run{
  think(dt){
   const e=this.boss
   if(e.takeOff){e.takeOff=false;startVault(this,true)}
-  if(!e.perch&&!e.flight&&!e.wind&&!e.rush&&!e.change&&!e.recover&&!this.queued.length&&dist(this.p,e)>11.75){
+  // A raised aisle can separate two fighters even a few metres apart.
+  // Wait out the current attack, then find a new line of sight.
+  const behindWall=!e.flight&&!e.perch&&blocked(this.room,e,this.p)?.block.solid
+  e.obscured=behindWall?(e.obscured||0)+dt:0
+  if(!e.perch&&!e.flight&&!e.wind&&!e.rush&&!e.change&&!e.recover&&!this.queued.length&&(dist(this.p,e)>11.75||e.obscured>1.9)){
    startVault(this,false)
   }
   if(e.flight){vault(this,dt);return}
@@ -373,6 +400,9 @@ export class Run{
    if(input.mx||input.my||input.fire||input.x||input.y||input.turn||input.doDash||this.jumpBuffer||this.rounds)this.introTime=0
    else{this.introTime=max(0,this.introTime-dt);return}
   }
+  // Hit stop freezes combat, never the mouse. Don't turn a flick into
+  // a sudden camera jump when the impact animation finishes.
+  if(!this.result)this.look(input)
   if(this.hitstop>0){this.hitstop=max(0,this.hitstop-dt);return}
   if(this.focus&&!this.result){
    this.focus=max(0,this.focus-dt)
@@ -403,10 +433,8 @@ export class Run{
   if(this.reload){this.reload=max(0,this.reload-dt);if(!this.reload)this.ammo=this.cap}
   const x=clamp(input.x,-1,1),y=clamp(input.y,-1,1)
   const px=p.x,pz=p.z
-  p.a+=(input.mx||0)+dt*(input.turn||0)*2.5
-  p.pitch=clamp(p.pitch-(input.my||0),-1.27,1.17)
+  p.a+=dt*(input.turn||0)*2.5
   jump(this,dt)
-  input.mx=input.my=0
   if(input.doDash&&!this.dash){
    this.dash=1.12;this.rush=.235;this.stuck=0;this.audio('dash')
    this.dir=p.a+atan2(x||(!y?1:0),y)

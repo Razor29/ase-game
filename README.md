@@ -20,13 +20,15 @@ Gal promoted himself while Yariv was at the airport. Get through nine one-on-one
 | Swap weapons | E, 1, 2 or right click | Swap |
 | Reload | Automatic or R | Automatic |
 | Pause | Esc, P or Ⅱ | Ⅱ |
+| Music volume | Pause → Music | Pause → Music |
+| Mute all sound | V or speaker icon | Speaker icon |
 | Aim | Mouse or left/right arrow keys | Swipe or drag Fire |
 
 ## High ground
 
 Each boss has a different layout. Explore the side ramps, vault onto intact cover and step on blue launch pads to reach the upper decks. Airborne hits deal 50% extra damage. Collect a gold token to double damage for six seconds and refill your weapon and dash. The two damage bonuses do not stack.
 
-Jump over low shots and drum beats. Gal’s stamp comes from above, so move out of its circle. Watch the radar when a boss takes the high ground in phase two and aim up to keep hitting them. The opening flyover ends immediately on movement or fire.
+Jump over low shots and drum beats. Gal’s stamp comes from above, so move out of its circle. Watch the radar when a boss takes the high ground in phase two and aim up to keep hitting them. On touchscreens, movement or fire ends the opening flyover. Mouse players start with the crosshair ready.
 
 ## Winning a duel
 
@@ -35,8 +37,13 @@ Jump over low shots and drum beats. Gal’s stamp comes from above, so move out 
 - Use the side lanes to flank. Cover stops projectiles. Shoot a case or dash through it when the boss is close and the blast deals 36 damage. Pick up the drop for a reload, a fresh dash and either up to 24 HP or four seconds of rapid fire.
 - Dash through an incoming attack at the last second to slow time and counter. Both guns also build shield charge on hit. Press Q when charged to clear incoming shots and counter attacks.
 - Shoot Sean’s eggs before they hatch and volley Yaron’s ping-pong balls back at him. Sidestep Michael’s punch so he crashes into cover.
+- [Yehuda](https://razor29.github.io/ase-game/?boss=yehuda) throws תעודות כשרות. Shoot a certificate back or dash through it to return it for 72 damage. He sends three copies at first and five in phase two.
 
 Gal alternates office weeks and miluim. Move out of the stamp circle and strafe across his M16 burst once he raises the rifle. Shoot Elad’s Earth disc on either pass to return it for 86 damage. Dashing or shielding through it works too. In [Daniel’s Jam Session](https://razor29.github.io/ase-game/?boss=daniel), strafe across guitar waves, keep moving for the four drum hits, and watch for toast on the encore.
+
+## Soundtrack
+
+Each boss has a different theme. The music picks up after the halftime joke. Pause and select Music to cycle through volume settings independently of the sound effects. Your browser remembers the setting.
 
 ## Office Cam
 

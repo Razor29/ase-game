@@ -1,4 +1,5 @@
 import {floorAt} from './layout.js'
+import {blocked} from './arena.js'
 const {max,min,hypot,abs,sin,PI}=Math
 export function jump(g,dt){
  const p=g.p
@@ -53,7 +54,8 @@ export function startVault(g,retreat){
    const radius=i<24?4:i<48?6.3:8.1
    const a=i*PI/12,x=p.x+Math.cos(a)*radius,z=p.z+sin(a)*radius
    if(abs(x)>room.x-.42||abs(z)>room.z-.42||floorAt(room,x,z,.53))continue
-   const score=hypot(x-e.x,z-e.z)+2*(radius-4)
+   const cover=blocked(room,{x,z},p)
+   const score=hypot(x-e.x,z-e.z)+2*(radius-4)+(cover?.block.solid?36:0)
    if(score<best){best=score;to={x,z,y:0}}
   }
  }
@@ -63,7 +65,10 @@ export function startVault(g,retreat){
  }
  e.route=null;e.wind=0;e.rush=0;e.speed=0;e.recover=0;e.change=0;e.strike=0;e.muzzle=0;e.pulse=0;e.release=0
  if(retreat){g.zones=[];g.shots=[];g.queued=[]}
- e.flight={from:{x:e.x,y:e.y,z:e.z},to,t:0,duration:retreat?.95:.81,retreat}
+ // Keep short cover hops readable at running speed. The long arena
+ // traversal and the scripted phase change keep their own timings.
+ const hop=e.obscured>1.9?min(1.55,max(.81,hypot(to.x-e.x,to.z-e.z)/4.35)):.81
+ e.flight={from:{x:e.x,y:e.y,z:e.z},to,t:0,duration:retreat?.95:hop,retreat}
  g.audio('launch')
 }
 export function vault(g,dt){
