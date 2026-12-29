@@ -164,7 +164,7 @@ function rig(heavy){
  return {root,wheel,feed,slide,arm,lcd,flash}
 }
 function display(o,g,heavy){
- const text=g.reload?'LOAD':g.unlimited()?'∞':String(g.ammo).padStart(2,'0')
+ const text=g.reload?'LOAD':String(g.ammo).padStart(2,'0')
  let key=text+':'+g.charge
  if(key===o.last)return
  o.last=key
@@ -189,7 +189,7 @@ function init(){
  })
 }
 export function viewWeapon(renderer,g,aspect){
- if(g.phase==='dinner')return
+ if(g.result)return
  if(!view)init()
  const t=g.time,dt=min(.08,max(0,t-lastTime)),p=g.p
  if(owner!==g){
@@ -198,10 +198,10 @@ export function viewWeapon(renderer,g,aspect){
  }
  lastTime=t
  if(eye.aspect!==aspect){eye.aspect=aspect;eye.updateProjectionMatrix()}
- let heavy=!!(g.gun||g.active&&g.hero==='daniel'),age=t-g.shotAt,change=t-g.swapAt
+ let heavy=!!(g.gun),age=t-g.shotAt,change=t-g.swapAt
  if(change>.075||g.recoil)shown=+heavy
  gear[0].root.visible=!shown;gear[1].root.visible=!!shown
- let o=gear[shown],size=min(1,aspect*1.1),reloading=g.reload/(g.has(5)?.52:1.04),drop=sin(PI*reloading)
+ let o=gear[shown],size=min(1,aspect*1.1),reloading=g.reload/1.04,drop=sin(PI*reloading)
  const swap=change<.18?sin(change/.18*PI):0
  const kick=sin(min(PI,age*(heavy?19:36)))*exp(-age*(heavy?10:14))
  let spring=sin(age*32)*exp(-age*8),w=g.walk,b=g.bob
@@ -211,7 +211,7 @@ export function viewWeapon(renderer,g,aspect){
  const roll=-drop*.84+.045*sin(b)*w+sway*1.8+spring*.084
  o.root.scale.setScalar(.94*size)
  o.root.rotation.set(.082+kick*(heavy?.27:.13)-drop*.06+lift,.171+drop*.36+sway,roll,'YXZ')
- o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014)*size*min(1,aspect*1.12),-.166*size-(1-size)*.155-(g.watching&&age>.3?.197:0)-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.044*(g.rush>0)+.002*spring,(-.483+kick*(heavy?.058:.031))*max(.82,size))
+ o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014)*size*min(1,aspect*1.12),-.166*size-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.044*(g.rush>0)+.002*spring,(-.483+kick*(heavy?.058:.031))*max(.82,size))
  o.slide.position.z=kick*.047+drop*.055
  o.feed.position.set(-drop*.045,-pow(drop,3)*.19,.016*drop)
  o.arm.position.z=(heavy&&age<.43?max(0,sin((age-.11)*10))*.089:0)+drop*.047

@@ -1,37 +1,34 @@
-# Out of Office
+# Out of Office · Boss Rush
 
-[Play ASE Arcade](https://razor29.github.io/ase-game/)
+[Play the solo campaign](https://razor29.github.io/ase-game/)
 
-It’s 17:42. A sentient copier has printed nine rogue engineers. Yariv is on vacation. You have four floors to clear before Jesse’s dinner at 18:00.
+Gal promoted himself while Yariv was at the airport. Get through nine one-on-one fights to reach Jesse’s performance review. Jesse never enters combat.
 
-Choose an engineer and follow the yellow route on your map. Walk over glowing items to collect them. Every floor has a secret, a group chat decision and a boss fight. Completing a run unlocks Overtime, a survival mode with new office rules each wave. Jesse is safe throughout.
+**Hold Space to shoot and use A / D to dodge.** Aim tracks the boss automatically. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
 
-## Office Cam
-
-Look for pink exclamation marks. Walk up or press F to trigger a gag. Signing Gal’s early leave form sends three machines home. Drawing a curve on Elad’s whiteboard unleashes a shockwave. Recruiting all four teammates on a floor restores full health and awards 2,000 points.
-
-You can also choose Office Cam from the menu to watch all ten sketches and save a GIF. Try [Gal’s promotion](https://razor29.github.io/ase-game/?cam=gal) or [Elad’s lecture](https://razor29.github.io/ase-game/?cam=elad). Switching cameras leaves your campaign save alone. The GIF downloads need a connection.
-
-The CC-9000 charges Reply All after ten hits. The Panini fires six toasties in a spread and adds three charges on a hit. When the meter fills, the next hit zaps visible enemies within range and clears incoming shots.
+**Pick a boss** starts a standalone fight and leaves your campaign checkpoint alone. You can link to [Gal’s promotion](https://razor29.github.io/ase-game/?boss=gal), [Elad’s observatory](https://razor29.github.io/ase-game/?boss=elad) or [Yehuda’s inspection](https://razor29.github.io/ase-game/?boss=yehuda) directly.
 
 ## Controls
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Move | WASD | Left stick |
-| Aim | Mouse or arrow keys | Swipe or drag Fire |
-| Shoot | Left click or Space | Hold Fire |
-| Recruit, interact, skip | F | Tap the prompt |
-| Swap weapon | E or right click | ⇄ |
-| Special | Q | Q |
+| Shoot | Hold left click or Space | Hold Fire |
 | Dash | Shift | Dash |
-| Map | M or Tab | Tap the map |
-| Pause | Esc or P | Ⅱ |
+| Shield | Q when charged | Shield |
+| Swap weapons | E, 1, 2 or right click | Swap |
+| Reload | Automatic or R | Automatic |
+| Pause | Esc, P or Ⅱ | Ⅱ |
+| Aim with auto aim off | Mouse or arrow keys | Swipe or drag Fire |
 
-Play in a WebGL 2 browser. Landscape works best on phones. Checkpoints, sound settings and best scores are saved in your browser. Open **The Crew** to save the animated GIFs.
+Use the CC-9000 at range. Switch to the Panini up close. Both guns build shield charge on hit. The shield clears incoming shots and counters attacks for a short time. Switch off auto aim in Pause for manual headshots.
+
+## Office Cam
+
+Watch all ten animated sketches from the menu and download the GIFs. [Open Office Cam](https://razor29.github.io/ase-game/?cam=gal). The GIF downloads need a connection.
 
 ## Development
 
-The root folder contains the ready-to-serve build for GitHub Pages. To preview it, run `python3 -m http.server 8000` in this directory. After editing the JavaScript in `src/`, the assets, HTML or CSS, use `npm ci` and `npm run build` to refresh the bundle and offline cache manifest.
+Serve the repository root with `python3 -m http.server 8000`. Use a WebGL 2 browser and try landscape on phones. Run `npm ci`, `node --test test.mjs` and `npm run build` after changes to refresh the bundle and offline manifest for GitHub Pages.
 
-This is an unofficial office parody. All conversations and incidents in the game are fictional. Graphics and sound were created for the game. See [NOTICE.txt](NOTICE.txt) for third-party licenses.
+This is an unofficial office parody. The dialogue and situations are fictional. See [NOTICE.txt](NOTICE.txt) for third-party licenses.

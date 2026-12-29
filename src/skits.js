@@ -12,67 +12,6 @@ export const acts={
  yaron:['Call it ping-pong','I’m here for serious table tennis training.','We’re going to settle this at Lux.',8,'DISCIPLINARY HEARING','MATCH POINT'],
  daniel:['Ship hotfix','I need to squeeze in one tiny feature.','It’s on fire. That’s the hot part.',1,'TOAST IN PRODUCTION','DEPLOYED']
 }
-export const rooms=[['gal','yariv'],['elad','sean'],['yehuda','michael'],['tal','yaron']]
-export function offices(g,actor){
- g.rooms=[];g.souvenirs=0
- if(!g.endless&&g.level===3)g.finale={h:'jesse',x:9.5,z:1.05,actor:actor('jesse',[8.61,1.42],0),start:0,clock:0,activated:-1,age:0}
- if(g.endless)return
- let seats=rooms[g.level].map((h,i)=>[h,i?16.5:2.5,1.04])
- if(!g.level)seats.push(['daniel',9.5,6.05])
- for(let [h,x,z] of seats){
-  let a=actor(h,[x-.87,z+.39],g.staff.length)
-  a.room={h,x,z,actor:a,start:-1,activated:-1,clock:0,age:0}
-  a.action=acts[h][0]
-  if(h==='daniel'){
-   // Daniel's extra station is an unattended build until his colleague arrives.
-   a.room.auto=true
-  }else g.staff.push(a)
-  g.rooms.push(a.room)
- }
-}
-// Time slows briefly when you first turn to watch a skit. You can walk or shoot out of it.
-export function watch(g,dt,input){
- g.watching=null
- let p=g.p,closest=6
- for(let s of g.rooms){
-  let dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz)
-  const forward=(dx*Math.sin(p.a)-dz*Math.cos(p.a))/Math.max(.001,d)
-  if(s.start>=0)s.clock=g.time-s.start
-  if(s.activated>=0)s.age=g.time-s.activated
-  if(d>=closest||forward<.73||dz>=0||!g.see(p,{x:s.x,z:s.z+.11}))continue
-  closest=d
-  if(s.start<0){s.start=g.time;s.clock=0}
-  if(s.activated<0||s.age<1.7)g.watching=s
- }
- let scene=g.watching
- if(scene&&scene.activated<0&&!input.fire&&scene.clock<4.5&&g.time-g.shotAt>.33&&g.phase==='fetch'){
-  g.protection=Math.max(g.protection,.14)
-  g.freeze=Math.max(g.freeze,.05)
- }
-}
-export function act(g,s){
- if(!s||s.activated>=0)return
- s.activated=g.time;s.age=0
- const who=s.h
- g.souvenirs++;g.score+=750
- g.audio('rack',.68,1.8);g.protection=Math.max(1.7,g.protection)
- if(who==='gal'){
-  // Gal signs the nearest three machines out of work before the shift ends.
-  let dist=a=>Math.hypot(a.x-s.x,a.z-s.z)
-  for(const m of g.enemies.filter(e=>!e.boss).sort((a,b)=>dist(a)-dist(b)).slice(0,3)){
-   g.hurt(m,m.hp);g.score+=120
-  }
-  g.shots.length=0
- }
- if(who==='daniel'){g.toast=12;g.ammo=g.cap;g.reload=0}
- if(who==='tal'||who==='michael'){g.hp=g.maxhp}
- if(who==='yehuda'||who==='yariv'){g.skill=0}
- if(who==='yaron'||who==='sean')g.charge=10
- g.speak([who,acts[who][2]],true)
- g.popTime=0
- g.burst({x:s.x,z:s.z+.51},'gag'+acts[who][3],7)
- film(g,s)
-}
 export function sceneFrame(s){
  const t=s.clock%4.5
  if(s.h==='elad')return s.activated>=0?5:t<.33?0:t<.88?1:t<1.29?2:t<1.62?3:t<1.89?2:t<2.45?3:t<2.9?4:5
@@ -150,9 +89,9 @@ export function board(c,s,art){
   write('YARIV   ✈   OFFLINE',606,145,43,navy)
   write('ACTING TEAM LEAD',607,192,37,navy)
   write('GAL',610,289,102,'#6942ae',300,'Impactful')
-  if(v>2.05||on)seal(on?'ALL GO HOME':'APPROVED BY GAL',626,249,on?428:505)
+  if(v>2.05||on)seal(on?'LEAVE DENIED':'APPROVED BY GAL',626,249,on?428:505)
   if(on||v>2.8)icon(3,833,158+12*Math.sin(7*t),129,.18)
-  text=on?'Even the machines got the afternoon off.':'First order of business. Promote Gal.'
+  text=on?'Gal has rejected your request to appeal to Gal.':'First order of business. Promote Gal.'
  }else if(h==='sean'){
   icon(0,776,209+Math.sin(t*8)*20,234+15*Math.sin(19*t))
   write('COST PER EGG',453,149,46,sun,330)
@@ -203,28 +142,3 @@ export function board(c,s,art){
 }
 
 export const reels=['gal','elad','michael','yehuda','tal','yariv','sean','daniel','yaron','jesse']
-export function film(g,s,preview=false){
- if(!s||g.cut)return
- g.cut={s,t:0,hit:s.h==='elad'?3.2:2.58,preview,done:false}
- s.clock=0;s.age=0;s.activated=-1
-}
-export function advance(g,dt,skip=false){
- const cut=g.cut
- if(!cut)return
- cut.t+=dt
- const {t,hit,s,preview}=cut
- s.clock=Math.min(t,4.36)
- if(t>=hit&&!cut.done){
-  cut.done=true;s.activated=g.time
-  g.audio(s.h==='jesse'?'jesse':s.h==='gal'||s.h==='michael'?'blam':'rack',.55,s.h==='gal'?1.44:1.12)
- }
- if(cut.done)s.age=t-hit
- if(skip||t>=hit+2.48){
-  if(preview){g.events.next();return}
-  s.activated=g.time-1.55;s.age=1.55
-  g.cut=null;g.contact=null;g.watching=null
-  if(s.h==='jesse'){g.done=true;g.events.finish(true);return}
-  g.shots=g.shots.filter(b=>Math.hypot(b.x-g.p.x,b.z-g.p.z)>1.28)
-  g.protection=Math.max(g.protection,1.45)
- }
-}

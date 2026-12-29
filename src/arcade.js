@@ -1,19 +1,19 @@
-import {names,crew,levels,perks,bosses,pings,overtime} from './lore.js'
-import {film,acts,reels,rooms} from './skits.js'
-import {badge} from './crew.js'
-import {Run,angle,dist,delta} from './combat.js'
-import {setup,render,ready} from './scene.js'
+import {tour,names} from './lore.js'
+import {acts,reels} from './skits.js'
+import {Run,angle,delta,inside} from './combat.js'
+import {setup,render,ready,drawReel} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
 let menu=el('menu'),hud=el('hud'),content=el('content'),world=el('world')
-let screen='home',selection='tal',game,mode=1,start=0,playing=false,unlocked=0,save,lastRun,high=0,busy=false
+let screen='home',game,playing=false,level=0,quick=false,reel=null
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)hud.classList.add('touch')
-const str=n=>Math.floor(n).toLocaleString('en-US'),title=n=>n[0].toUpperCase()+n.slice(1)
+const title=n=>n[0].toUpperCase()+n.slice(1)
 const memory=new Map()
 let ctx,muted=false,music,beat=0,sounds={},read=(key,d)=>{if(memory.has(key))return memory.get(key);try{return JSON.parse(localStorage.getItem('ase-'+key))??d}catch{return d}}
 function store(key,val){memory.set(key,val);try{localStorage.setItem('ase-'+key,JSON.stringify(val))}catch{}}
-high=read('best',0);muted=read('mute',false);unlocked=read('open',0);save=read('run',null);selection=save?.hero||'tal'
-function icon(k){return '<i class="loot" style="background-position:'+((k%4)*100/3)+'% '+floor(k/4)*100/3+'%"></i>'}
+
+let records=read('duels',{}),checkpoint=read('round',0),manual=read('manual',false)
+muted=read('mute',false)
 function art(n){return '<img class="figure" src="gifs/'+n+'.gif" alt="'+title(n)+'">'}
 function button(label,cmd,cl='btn'){return '<button class="'+cl+'" data-cmd="'+cmd+'">'+label+'</button>'}
 function label(t){return '<div class="kicker">'+t+'</div>'}
@@ -39,6 +39,7 @@ function tone(f,q,d,type='triangle',vol=.12){
 }
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
+ if(n==='warn')return tone(338*rate,190*rate,.34,'triangle',.21)
  if(n==='dash')return tone(130,990,.18,'sine',.22)
  if(n==='pew'&&level>=.3){tone(176,39,.137,'sine',.33);tone(720,110,.06,'triangle',.17)}
  if(n==='toast'&&level===.7&&rate<1.2){tone(115,31,.255,'sine',.46);tone(268,52,.124,'triangle',.29)}
@@ -62,165 +63,146 @@ el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.ex
 if(!document.fullscreenEnabled)el('full').hidden=true
 for(let i=0;i<38;i++){let d=document.createElement('i');d.style.cssText='left:'+(17+Math.random()*83)+'%;animation-duration:'+(3+Math.random()*6)+'s;animation-delay:-'+Math.random()*9+'s';el('sparks').append(d)}
 function view(key,html,foot,stamp){
- screen=key;playing=false;el('cam').hidden=true;stop();resetInput()
+ screen=key;playing=false;reel=null;stop();resetInput()
  if(document.pointerLockElement)document.exitPointerLock()
  menu.hidden=false;hud.hidden=true;menu.className=key
- content.innerHTML=html;el('foot').textContent=foot||'ASE  /  TEL AVIV';el('stamp').textContent=stamp||'HIGH SCORE   '+str(high)
+ content.innerHTML=html;el('foot').textContent=foot||'ASE  /  TEL AVIV';el('stamp').textContent=stamp||'BOSS RUSH'
  content.getAnimations().forEach(a=>{a.cancel();a.play()})
 }
+
+const num=i=>String(i+1).padStart(2,'0')
+const nav=(label,cmd='home')=>button(label,cmd,'link')
+const seconds=time=>time.toFixed(1)+'s'
+const download=(h)=>'<a class="link" download="ASE-'+h+'.gif" href="clips/'+h+'.gif">Save GIF</a>'
+const count=()=>names.filter(n=>records[n]).length
+
 function home(){
- save=read('run',null)
- view('home','<section class="hero"><h1>OUT OF<b>OFFICE</b></h1><p>The team went rogue.<br>Feed Jesse by <b>18:00.</b></p>'+
- button(save?'Continue':'Start game',save?'continue':'choose')+'<div class="actions">'+
- (save?button('New run','choose','link'):'')+button('The crew','crew','link')+button('Office cam','reels','link gold')+button('How to play','how','link')+(hasOvertime()?button('Overtime','endless','link gold'):'')+'</div></section>',
- 'TEL AVIV   /   17:42',high?'BEST   '+str(high):'ASE   //   VOL. 01')
+ const more=checkpoint>0&&checkpoint<9
+ view('home','<section class="hero"><h1>OUT OF<b>OFFICE</b></h1><div class="ribbon">BOSS RUSH</div>'+
+ '<p>Take down all nine coworkers.<br>One boss per arena.</p>'+
+ button(more?'Continue • '+num(checkpoint):checkpoint===9?'Play again':'Start game',more?'continue':'start')+
+ '<div class="actions">'+(more?nav('Restart','start'):'')+nav('Pick a boss','choose')+nav('Office Cam','reels')+'</div></section>',
+ 'ASE   /   TEL AVIV',count()?count()+' / 9   DEFEATED':'SOLO   //   01 – 09')
 }
-const dog=['Chief Bark Officer','Executive immunity','Invincible. Immune to meeting invites.','Yariv’s dog. The only member of management whose deadlines are non-negotiable. Has never once asked you to circle back.']
-function choose(gallery=false){
- if(selection==='jesse'&&!gallery)selection='tal'
- let team=gallery?[...names,'jesse']:names,info=crew[selection]||dog
- view(gallery?'crew':'selecting','<div class="wrap">'+label(gallery?'Employee directory  /  10 files':'01  /  02    •    Select your engineer')+'<h2>'+(gallery?'Meet the <span>crew</span>':'Pick your <span>problem</span>')+'</h2><section class="select"><div class="grid">'+team.map(n=>'<button class="'+(selection===n?'active':'')+'" data-cmd="pick-'+n+'"><div class="face" style="background-image:url(assets/'+n+'.webp)"></div><span>'+n+'</span></button>').join('')+'</div><div class="bio">'+art(selection)+'<div>'+label(info[0])+'<h3>'+selection+'</h3><p>'+info[3]+'</p><div class="skill"><b>'+info[1]+'</b><p>'+info[2]+'</p></div>'+
- (gallery?(selection==='jesse'?button('Pet Jesse','pet'):button('Play as '+selection,'mission')):button('Next','mission'))+
- '</div></div></section><div class="actions">'+button('‹ Main menu','home','link small')+(gallery?'<a class="link small" download href="gifs/'+selection+'.gif">SAVE GIF ↓</a>':'')+'</div></div>',gallery?'CHOOSE A PORTRAIT':'YOUR COPY WILL STILL TRY TO KILL YOU')
+function choose(){
+ view('choose','<section class="pick"><div class="hline"><h2>Pick a <span>boss</span></h2>'+nav('‹ Menu')+'</div><div class="rivals">'+tour.map((d,i)=>
+ '<button class="rival" data-cmd="duel-'+i+'" style="--color:'+d.color+';--arena:url(assets/arena'+floor(d.wall/3)+'.webp);--pos:'+d.wall%3*50+'%">'+art(d.id)+
+ '<div><small>'+(records[d.id]?'✓ '+seconds(records[d.id]):'0'+(i+1))+'</small><h3>'+d.id+'</h3><p>'+d.title+'</p></div></button>').join('')+
+ '</div></section>','Single fight   /   Campaign stays saved',count()+' of 9 beaten')
 }
-const modes=['Intern','Engineer','On call']
-const hasOvertime=()=>read('cleared',false)
-function mission(){
- if(start>unlocked)start=0
- view('mission','<section class="wrap">'+label('02  /  02    •    '+selection+'    /    '+crew[selection][1])+'<h2>Clock <span>in</span></h2><div class="levels">'+levels.map((l,i)=>'<button data-cmd="level-'+i+'" class="tile '+(i===start?'active':'')+'" '+(i>unlocked?'disabled':'')+'><span>0'+(i+1)+'  /  '+l.time+'</span><strong>'+l.title+'</strong><span>'+(i>unlocked?'LOCKED':l.room)+'</span></button>').join('')+'</div><div class="actions">'+modes.map((m,i)=>button(m,'mode-'+i,'link '+(i===mode?'active':''))).join('')+'</div><p class="note">'+['Extra health, generous aim assist and softer hits.','The regular shift. Dash when copies wind up.','Tougher copies, faster projectiles. Nobody answers Slack.'][mode]+'</p><div class="row">'+button('‹ Back','choose','link')+(hasOvertime()?button('Overtime','endless','link gold'):'')+button('Start shift','brief')+'</div></section>','Unlock floors as you play')
+function film(){
+ return '<div class="film"><canvas width="960" height="416" id="reel"></canvas><i id="progress"></i><p id="caption"></p></div>'
 }
-function brief(){
- let l=levels[lastRun.level]
- if(lastRun.endless){
-  view('briefing','<div class="wrap brief"><div>'+label('18:01  /  SURVIVAL   •   '+selection)+'<h2>Over<span>time</span></h2><p class="copy summary">Jesse’s asleep. Somebody left the copier on. Every wave prints another boss, more machines and a new office rule.</p><p class="note">Stay alive. No checkpoints. Your campaign save is safe.</p><div class="row left">'+button('Clock back in','go')+button('Change player','choose','link')+'</div></div>'+art('jesse')+'</div>',modes[lastRun.mode]+'   //   '+lastRun.hero,'OVERTIME BEST   '+str(read('ot',0)))
-  return
+function cue(h){
+ reel={h,hit:h==='elad'?3.2:2.58,time:0,ctx:el('reel').getContext('2d'),frame:-1}
+ runReel(0)
+}
+function runReel(dt){
+ let r=reel,t=r.time+=dt
+ if(t>r.hit+3.13){r.time=t=0;r.impact=false}
+ if(floor(t*16)===r.frame)return
+ r.frame=floor(t*16)
+ if(t>=r.hit&&!r.impact){
+  r.impact=true;play(r.h==='jesse'?'jesse':r.h==='gal'||r.h==='michael'?'blam':'rack',.43,1.13)
  }
- view('briefing','<div class="wrap brief"><div>'+label('0'+(lastRun.level+1)+' / 04   •   '+l.room+'   /   '+l.time)+'<h2>'+l.title+'</h2><p class="copy summary">'+l.story+'</p><p class="note">'+l.brief+'</p><div class="row left">'+button('Go in','go')+button('Controls','controls','link')+'</div></div>'+art(l.cast[0])+'</div>',modes[lastRun.mode]+'   //   '+lastRun.hero,touch?'Slide to move  /  swipe to aim':'WASD move   /   F recruit   /   Q skill   /   Shift dash')
+ drawReel(r.ctx,r.h,t)
+ el('caption').textContent='“'+acts[r.h][r.impact?2:1]+'”'
+ el('progress').style.transform='scaleX('+t/(r.hit+3.13)+')'
 }
-function how(back='home'){
- const rows=touch?[['Move','Left stick'],['Turn','Swipe right half'],['Shoot','Hold FIRE and drag'],['Swap weapon','⇄'],['Special','Q'],['Evade','DASH'],['Map','Tap map'],['Pause','Ⅱ']]:[['Move','W A S D'],['Aim','Mouse / ← →'],['Fire','Click / Space'],['Swap weapon','E / Right click'],['Hero skill','Q'],['Dash','Shift'],['Reload','R'],['Floor map','M / Tab'],['Sound','V'],['Pause','Esc / P']]
- view('help','<div class="wrap">'+label('Employee onboarding')+'<h2>How to <span>play</span></h2><p class="copy summary">Yellow marks items. Pink ! marks skits. Approach teammates or '+(touch?'tap Recruit':'press F')+' to get backup. Land ten automatic hits to unleash Reply All. Recycle red copies to open the lift.</p><section class="controls">'+rows.map(r=>'<div>'+r[0]+'<kbd>'+r[1]+'</kbd></div>').join('')+'</section>'+button('Got it',back)+'</div>','Vertical aim is assisted  •  weapons reload automatically')
+function gallery(i){
+ const h=reels[(i+reels.length)%reels.length]
+ view('gallery','<section class="cinema"><div class="hline"><h2>'+h+' <span>/ Office Cam</span></h2>'+nav('‹ Menu')+'</div>'+film()+
+ '<div class="row">'+nav('‹ Prev','prev')+download(h)+(h==='jesse'?button('Pet Jesse','pet'):button('Fight '+h,'duel-'+names.indexOf(h)))+nav('Next ›','next')+'</div></section>',
+ 'OFFICE CAM   /   '+acts[h][4],num(reels.indexOf(h))+' / 10')
+ cue(h)
 }
-function vote(){
- const l=pings[game.level]
- tone(560,1040,.26,'sine',.28)
- view('vote','<div class="wrap poll">'+label('ASE  /  GROUP CHAT   •   4 NEW MESSAGES')+'<h2>'+l.subject+'</h2><div class="thread">'+l.log.map(([name,line])=>'<div class="msg"><i style="background-image:url(assets/'+name+'.webp)"></i><b>'+name+'</b><span>'+line+'</span></div>').join('')+'</div><div class="answers">'+l.choice.map(([txt,desc],i)=>button('<b>'+(i+1)+' &nbsp; '+txt+'</b><span>'+desc+'</span>','reply-'+i,'reply')).join('')+'</div></div>', 'Choose a reply to resume', 'LOCAL GAME   /   FICTIONAL CHAT')
+function guide(){
+ return '<div class="keys">'+(touch?'<b>Hold Fire</b> to shoot &nbsp; <b>Stick</b> to move &nbsp; <b>Dash</b> to dodge':
+ '<b>Hold Space</b> or click to fire &nbsp; <b>WASD</b> move &nbsp; <b>Shift</b> dash')+
+ '</div><p class="fine">'+(manual?(touch?'Drag to aim':'Mouse to aim'):'Auto aim on')+' &nbsp; / &nbsp; '+(touch?'Swap for shotgun &nbsp; / &nbsp; Shield when full':'E swap gun &nbsp; / &nbsp; Q shield when full')+'</p>'
 }
-function finish(win){
- let g=game,l=g.data
- if(g.endless){
-  const best=max(read('ot',0),g.score);store('ot',best);play('crash')
-  view('lost','<div class="wrap brief"><div>'+label('Overtime  //  '+g.hero)+'<h2>Clocked <span>out.</span></h2><p class="copy summary">HR found your timesheet. You’ve been awarded one complimentary AAA battery.</p><p class="note">Wave '+g.wave+'   /   '+g.kill+' recycled   /   '+str(g.score)+' points</p><div class="row left">'+button('Try again','go')+button('Menu','home','link')+'</div></div>'+art('yariv')+'</div>', 'Overtime','OVERTIME BEST   '+str(best))
-  return
+function intro(i,one=false){
+ level=i;quick=one
+ let d=tour[level]
+ view('intro','<section class="brief"><div class="reelwrap">'+film()+'</div><div class="info">'+label((quick?'Single fight':'Boss '+num(level)+' / 09')+'  •  '+d.room)+
+ '<h2>'+d.id+'</h2><h3>'+d.title+'</h3><p class="tip">'+d.tip+'</p><div class="row">'+button('Fight '+d.id,'go')+nav('Back',quick?'choose':'home')+'</div></div>'+
+ '<div class="instructions">'+guide()+'</div></section>','Shoot '+d.id+' until the red bar is empty.',records[d.id]?'Best   '+seconds(records[d.id]):'')
+ cue(d.id)
+}
+function finish(won){
+ const d=game.data,n=d.id,t=game.endTime,best=records[n]
+ if(won){
+  if(!best||best>t){records[n]=t;store('duels',records)}
+  if(!quick){checkpoint=level+1;store('round',checkpoint)}
  }
- let bonus=win?round(g.hp*4+max(0,145-g.time)*7):0
- if(win)g.score+=bonus
- high=max(high,g.score);store('best',high)
- let final=win&&g.level===3,head=win?(final?'Jesse <span>fed!</span>':'Floor <span>clear</span>'):'You got <span>CC’d.</span>'
- if(win){unlocked=max(unlocked,min(3,g.level+1));store('open',unlocked)}
- let tally='<div class="stats">'+[['Recycled',g.kill],['Time',floor(g.time/60)+':'+String(floor(g.time%60)).padStart(2,'0')],['Office cam',g.souvenirs+' / '+(g.level===0?3:2)],['Score',str(g.score)]].map(([k,v])=>'<div><span class="meta">'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>'
- if(final){store('cleared',true);store('run',null);play('jesse',1)}
- else if(win){play('upgrade');store('run',{...lastRun,upgrading:true,score:g.score})}
- else play('crash')
- view(win?'clear':'lost','<div class="wrap brief"><div>'+label(final?'18:00   /   Deadline met':'Floor 0'+(g.level+1)+'    /    '+l.title)+'<h2>'+head+'</h2><p class="copy summary">'+(win?l.end:'Your work has been redistributed to a toaster. HR would like the stapler back. Jesse is fine.')+'</p>'+tally+
- '<div class="row left">'+button(final?'Overtime unlocked':win?'Pick a perk':'Retry floor',final?'endless':win?'perks':'go')+button('Menu','home','link')+'</div>'+(final?'<div class="actions">'+button('Pet Jesse','pet','link')+'</div>':'')+'</div>'+art(final?'jesse':win?lastRun.hero:g.boss?.type&&crew[g.boss.type]?g.boss.type:'sean')+'</div>',win?'+ '+str(bonus)+'   TIME & HEALTH BONUS':'Tip   /   Use Q early and often. Dash through projectiles.')
+ play(won?'upgrade':'crash',.75)
+ const next=quick?button('Pick a boss','choose'):level===8?button('Meet Jesse','review'):button('Next • '+title(names[level+1]),'nextboss')
+ view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n)+'</div><div>'+
+ label((quick?'Single fight':'Boss '+num(level)+' / 09')+'   •   '+d.room)+
+ '<h2>'+n+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
+ '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters':d.tip)+'</p>'+
+ '<div class="row">'+(won?next:button('Retry','retry'))+nav(won?'Rematch':'See intro',won?'retry':'intro')+nav('Menu')+'</div></div></section>',
+ won?'Rival defeated':'Move sideways to dodge',count()+' / 9   DEFEATED')
 }
-function upgrade(){
- let run=read('run',null)
- if(!run?.upgrading)return home()
- view('perks','<section class="wrap">'+label('Benefits enrollment   /   choose one permanent perk')+'<h2>Expense <span>it</span></h2><div class="cards">'+perks.slice(run.level*3,run.level*3+3).map(([t,k,d,j],i)=>'<button class="tile" data-cmd="perk-'+(i+run.level*3)+'">'+icon(k)+'<strong>'+t+'</strong><p class="copy">'+d+'</p><p class="note">'+j+'</p></button>').join('')+'</div></section>', 'Next   /   '+levels[run.level+1].title)
+function review(){
+ view('review','<section class="cinema"><div class="hline"><h2>9 bosses <span>down!</span></h2>'+button('Pet Jesse','pet')+'</div>'+film()+'<div class="row">'+nav('Main menu')+nav('Fight again','start')+download('jesse')+'</div></section>',
+ 'Jesse   /   Canine Resources','Campaign complete')
+ cue('jesse');play('jesse',.83)
 }
 function pause(){
- if(screen==='films'){home();return}
- if(!playing)return
- view('pause','<div class="wrap">'+label('BREAK   /   '+game.data.title)+'<h2>On <span>mute</span></h2><p class="copy summary">“Sorry, I was talking for ten minutes.”</p><p class="note">'+task()+'</p><div class="row left">'+button('Resume','resume')+button('Controls','help','link')+'</div><div class="actions">'+button('Restart floor','go','link')+button('Main menu','home','link')+'</div></div>', game.endless?'Overtime   /   No checkpoints':'Progress is saved at the start of each floor.')
+ if(!playing||game.result)return
+ view('pause','<div class="paused">'+label('Round paused  /  '+game.data.room)+'<h2>Beat <span>'+game.data.id+'</span></h2>'+
+ '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Auto aim '+(manual?'off':'on'),'aim')+nav('Retry','retry')+nav('Menu')+'</div></div>','Reload is automatic. Shield blocks attacks and clears shots.')
 }
 function go(resume=false){
- if(busy)return
- if(!touch&&world.requestPointerLock){try{let req=world.requestPointerLock();req?.catch(()=>{})}catch{}}
- if(!resume){
-  try{
-   game=new Run(lastRun,{finish,play,song,vote});setup(game);render(game);if(!game.endless)store('run',lastRun)
-  }catch(err){console.error(err);view('error','<div>'+label('Graphics unavailable')+'<h2>Renderer offline</h2><p class="note">Enable WebGL 2 in your browser and reload the page.</p>'+button('Back','home')+'</div>');return}
+ if(!resume)try{
+  game=new Run(level,{play,song,finish},manual);setup(game);render(game)
+ }catch(err){
+  console.error(err);view('error','<div><h2>Renderer offline</h2><p class="tip">Enable WebGL 2 in your browser and reload the page.</p>'+button('Menu','home')+'</div>');return
  }
- menu.hidden=true;hud.hidden=false;playing=true;screen='game';prev=performance.now()
- el('map').classList.remove('big');song(game.boss?1:0)
- hud.style.setProperty('--tone',game.data.color);el('who').textContent=game.hero
- el('portrait').style.backgroundImage='url(assets/'+game.hero+'.webp)'
- el('stage').textContent=game.endless?'18:01    /    OVERTIME':'0'+(game.level+1)+'   /   '+game.data.time+'   '+game.data.room
- el('ability').textContent='Q  '+crew[game.hero][1]
- updateHUD()
+ if(!touch&&manual&&world.requestPointerLock)try{world.requestPointerLock()?.catch(()=>{})}catch{}
+ reel=null;menu.hidden=true;hud.hidden=false;screen='game';playing=true
+ if(!resume){
+  let d=game.data
+  el('rage').innerHTML='<div class="slash">'+art(d.id)+'<div><b>'+d.id+' &nbsp; / &nbsp; PHASE 2</b><h3>'+d.enrage+'</h3><p>'+d.line+'</p></div></div>'
+ }
+ el('stage').innerHTML=(quick?'DUEL':num(level)+' / 09')+'<span>'+game.data.room+'</span>'
+ song(+game.boss.enraged);updateHUD();prev=performance.now()
 }
 function cmd(s){
- if(!s||busy)return
+ if(!s)return
  soundOn();tone(275,640,.092,'square',.037)
  let [a,v]=s.split('-')
  switch(a){
-  case 'reels':showReel(0);break
- case 'continue':lastRun=read('run',null);if(lastRun){selection=lastRun.hero;mode=lastRun.mode;start=lastRun.level}if(lastRun?.upgrading)upgrade();else if(lastRun)brief();else home();break
-  case 'choose':start=0;choose();break
-  case 'crew':choose(true);break
-  case 'pet':play('jesse',1);el('foot').textContent='JESSE LIKES THIS   +1 GOOD HUMAN';break
-  case 'pick':selection=v;choose(screen==='crew');break
-  case 'mission':mission();break
-  case 'mode':mode=+v;mission();break
-  case 'level':if(+v<=unlocked)start=+v;mission();break
-  case 'endless':if(!hasOvertime())return;if(selection==='jesse')selection='tal';lastRun={hero:selection,level:start,mode,score:0,mods:[],endless:true};brief();break
-  case 'reply':if(screen==='vote'){game.decide(+v);go(true)}break
-  case 'brief':lastRun={hero:selection,level:start,mode,score:0,mods:[]};brief();break
-  case 'controls':how('return');break
-  case 'return':brief();break
-  case 'how':how();break
-  case 'help':how('pause');break
-  case 'pause':playing=true;pause();break
-  case 'go':go();break
-  case 'resume':go(true);break
-  case 'perks':upgrade();break
-  case 'perk':{
-   let run=read('run',null);if(!run?.upgrading)return home()
-   lastRun={...run,level:run.level+1,mods:[...run.mods,+v],upgrading:false}
-   store('run',lastRun);brief();break}
-  default:home()
+ case 'start':intro(0);break
+ case 'continue':intro(checkpoint);break
+ case 'choose':choose();break
+ case 'reels':gallery(0);break
+ case 'next':case 'prev':gallery(reels.indexOf(reel.h)+(a==='next'?1:-1));break
+ case 'pet':play('jesse',.9);el('foot').textContent='JESSE APPROVES   /   +1 GOOD HUMAN';break
+ case 'duel':intro(+v,true);break
+ case 'nextboss':intro(level+1);break
+ case 'intro':intro(level,quick);break
+ case 'review':review();break
+ case 'go':case 'retry':go();break
+ case 'resume':go(true);break
+ case 'aim':manual=!manual;store('manual',manual);game.manual=manual;game.p.pitch=0;playing=true;pause();break
+ default:home()
  }
 }
 content.addEventListener('click',e=>cmd(e.target.closest('[data-cmd]')?.dataset.cmd))
 const held={},input={x:0,y:0,mx:0,my:0,turn:0,fire:false,doDash:false}
 let pressing=false,stick=null,look=null,joyX=0,joyY=0
 function resetInput(){Object.keys(held).forEach(k=>delete held[k]);pressing=false;stick=look=null;joyX=joyY=0;input.mx=input.my=0;input.doDash=false;el('stick').firstChild.style.transform=''}
-let reelIndex=0
-function showReel(idx){
- reelIndex=(idx+reels.length)%reels.length
- let h=reels[reelIndex],level=h==='jesse'?3:max(0,rooms.findIndex(r=>r.includes(h)))
- resetInput()
- game=new Run({hero:'michael',level,score:0,mode:1,mods:[]},{play,song,next:()=>showReel(reelIndex+1)})
- const s=h==='jesse'?game.finale:game.rooms.find(q=>q.h===h)
- el('saveCam').href='clips/'+h+'.gif'
- el('saveCam').download='ASE-'+h+'.gif'
- film(game,s,true);setup(game)
- screen='films';playing=true;menu.hidden=true;prev=performance.now()
- render(game);updateHUD();song(0)
-}
-el('closeCam').onclick=home
-el('nextCam').onclick=()=>game.cut?.preview?showReel(reelIndex+1):game.call()
-el('prevCam').onclick=()=>showReel(reelIndex-1)
-function mapToggle(){el('map').classList.toggle('big')}
-el('map').onclick=mapToggle;el('pause').onclick=pause
+
+el('pause').onclick=pause
 document.addEventListener('keydown',e=>{
  if(e.code==='KeyV'&&!e.repeat){el('audio').click();return}
- if(playing&&game?.cut){
-  e.preventDefault()
-  if(e.repeat)return
-  if(game.cut.preview){
-   if(e.code==='Escape')home()
-   else if(e.code==='ArrowLeft')showReel(reelIndex-1)
-   else if(['ArrowRight','KeyF','Enter','Space'].includes(e.code))showReel(reelIndex+1)
-  }else if(['KeyF','Space','Enter','Escape'].includes(e.code))game.call()
-  return
- }
  if(!playing){
-  if(screen==='vote'){if(!e.repeat&&['Digit1','Digit2'].includes(e.code))cmd('reply-'+(Number(e.key)-1));return}
-  if(e.code==='Escape'&&!e.repeat){if(screen==='pause')cmd('resume');else if(screen==='help')content.querySelector('.btn').click();else home()}
-  else if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat)content.querySelector('.btn,.cards button')?.click()
+  if(e.repeat)return
+  if(e.code==='Escape'){if(screen==='pause')cmd('resume');else home()}
+  else if(screen==='gallery'&&['ArrowLeft','ArrowRight'].includes(e.code))cmd(e.code==='ArrowLeft'?'prev':'next')
+  else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')content.querySelector('.btn,.rival')?.click()
   return
  }
  if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
@@ -229,11 +211,9 @@ document.addEventListener('keydown',e=>{
  switch(e.code){
  case 'Escape':case 'KeyP':pause();break
  case 'ShiftLeft':case 'ShiftRight':input.doDash=true;break
- case 'KeyF':game.call();break
  case 'KeyQ':game.ability();break
  case 'KeyE':game.swap();break
  case 'KeyR':game.refill();break
- case 'KeyM':case 'Tab':mapToggle();break
  case 'Digit1':case 'Digit2':if(game.gun!==Number(e.key)-1)game.swap();break
  }
 })
@@ -245,11 +225,10 @@ if('serviceWorker' in navigator&&!location.hostname.startsWith('127.0.0.1'))wind
 world.oncontextmenu=e=>e.preventDefault()
 world.onpointerdown=e=>{
  if(!playing)return
- if(game.cut){if(!game.cut.preview)game.call();return}
  if(e.pointerType==='mouse'){
   if(e.button===2)game.swap()
   if(e.button===0){pressing=true;game.shoot()}
-  if(!document.pointerLockElement)world.requestPointerLock?.()?.catch(()=>{})
+  if(manual&&!document.pointerLockElement)world.requestPointerLock?.()?.catch(()=>{})
  }else{
   if(e.clientX<innerWidth*.42&&stick==null){stick=e.pointerId;moveStick(e)}
   else look=e.pointerId
@@ -266,7 +245,7 @@ document.addEventListener('pointerdown',e=>{lastTouch[e.pointerId]=[e.clientX,e.
 document.addEventListener('pointermove',e=>{
  if(!playing)return
  if(e.pointerType==='mouse'){
-  if(document.pointerLockElement||pressing){input.mx+=e.movementX*.00275;input.my+=e.movementY*.00145}
+  if(manual&&(document.pointerLockElement||pressing)){input.mx+=e.movementX*.00275;input.my+=e.movementY*.00145}
  }else if(stick===e.pointerId)moveStick(e)
  else if(look===e.pointerId){
   const prev=lastTouch[e.pointerId];if(!prev)return
@@ -280,118 +259,74 @@ function release(e){
  if(look===e.pointerId)look=null
 }
 document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
-el('call').onpointerdown=e=>{e.stopPropagation();if(playing)game.call()}
 el('stick').onpointerdown=e=>{stick=e.pointerId;e.target.setPointerCapture(stick);moveStick(e)}
 el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;game.shoot()}
 el('dash').onpointerdown=()=>input.doDash=true
 el('power').onpointerdown=()=>game.ability()
 el('swap').onpointerdown=()=>game.swap()
 
-function task(){
- let g=game
- if(g.endless)return g.wave?'Wave '+g.wave+'  /  '+overtime[g.rule][1]:'Overtime begins…'
- switch(g.phase){
-  case 'fetch':return g.data.mission+'   '+g.found+' / 3'
-  case 'tap':return g.data.task
-  case 'exit':return 'Return to the green lift'
-  case 'dinner':return 'Serve Jesse her dinner'
-  case 'duel':return g.boss?'Recycle '+(g.boss.type==='copier'?'the copier':g.boss.type+'’s copy'):'Printing next assignment…'
- }
-}
-const mini=el('map').getContext('2d')
-function radar(g){
- const c=mini,p=g.p,s=14
- c.clearRect(0,0,266,238)
- g.map.forEach((row,z)=>{for(let x=0;x<row.length;x++){
-   let t=row[x]
-   c.fillStyle=t==='#'?'#465970':t==='X'?'#58e8c7':'PtB'.includes(t)?'#2e4055':'#111c30'
-   c.fillRect(x*s,z*s,s,s)
- }})
- if(g.route.length){
-  c.strokeStyle='#ffcb35';c.lineWidth=3;c.beginPath();c.moveTo(p.x*s,p.z*s)
-  for(let i=g.route.length-1;i>=0;i--)c.lineTo(g.route[i].x*s,g.route[i].z*s)
-  c.stroke()
- }
- function dot(o,r,hue){
-  c.fillStyle=hue;c.beginPath();c.arc(o.x*s,o.z*s,r,0,2*PI);c.fill()
- }
- for(let i of g.items)if(i.kind==='goal')dot(i,6,g.phase==='exit'?'#55ff95':'#ffd328');else if(i.kind==='hp')dot(i,3.8,'#61fef6')
- for(let s of g.rooms)if(s.activated<0){c.fillStyle='#ff70df';c.font='bold 15px monospace';c.fillText('!',s.x*14-4,s.z*14+13)}
- for(let a of g.staff)if(!a.joined||a===g.buddy)dot(a,a===g.buddy?5:4,'#41ffac')
- for(let e of g.enemies)dot(e,e.boss?8:4,e.boss?'#ff2d56':'#ff785f')
- c.save();c.translate(p.x*s,p.z*s);c.rotate(p.a)
- c.beginPath();c.moveTo(0,-14);c.lineTo(9,8);c.lineTo(0,4);c.lineTo(-9,8);c.closePath()
- c.fillStyle='#fff';c.strokeStyle='#001024';c.lineWidth=4;c.stroke();c.fill();c.restore()
-}
-const hpBar=document.querySelector('#vitals i'),skillBar=document.querySelector('#skill i'),bossBar=document.querySelector('#boss i'),bossName=document.querySelector('#boss span'),skillTime=document.querySelector('#skill b'),chargeBar=document.querySelector('#charge i')
-function put(e,value){
- const n=typeof e==='string'?el(e):e
- if(n.textContent!==String(value))n.textContent=value
-}
-const scale=(e,v)=>e.style.transform='scaleX('+v+')'
-const compass=['↑','↗','→','↘','↓','↙','←','↖']
+
+function put(element,text){if(element.textContent!==text)element.textContent=text}
+const meter=key=>el(key).querySelector('.meter i'),life=meter('vitals'),health=meter('boss'),charge=meter('skill'),ammo=meter('gun')
+const scale=(node,k)=>node.style.transform='scaleX('+k+')'
 function updateHUD(){
- let g=game,p=g.p,b=g.boss
- const filmstrip=el('cam'),cut=g.cut
- filmstrip.hidden=!cut;hud.hidden=!!cut
- if(cut){
-  let {s,preview,t,hit}=cut,a=acts[s.h]
-  put(el('filmTitle').lastChild,'CAM '+String(1+reels.indexOf(s.h)).padStart(2,'0')+'   /   '+s.h+'   •   '+a[4])
-  put('subtitle',t<hit?a[1]:a[2])
-  el('subtitle').classList.toggle('answer',t>=hit)
-  el('saveCam').hidden=el('prevCam').hidden=el('closeCam').hidden=!preview
-  put('nextCam',preview?'Next ›':touch?'Skip ›':'F  Skip ›')
-  scale(el('progress'),t/(hit+2.48));return
+ const g=game,e=g.boss,data=g.data
+ const intermission=g.cutIn>0
+ if(el('rage').hidden===intermission){
+  el('rage').hidden=!intermission;hud.classList.toggle('intermission',intermission)
  }
- hud.classList.toggle('chatting',!!g.staff.length&&!b&&g.phase!=='dinner')
- radar(g)
- put('task',task())
- hud.classList.toggle('theatre',!!g.watching)
- el('boss').hidden=!b
- if(b){put(bossName,bosses[b.type][2]);scale(bossBar,max(0,b.hp/b.max))}
- let ptr=g.marker?delta(angle(p,g.marker)-p.a):0,arrow=compass[(8+round(ptr*4/PI))%8]
- put('hint',!touch&&!g.endless&&g.time<5&&g.level===0&&!g.rounds?'WASD move  •  Click fire  •  M map':g.marker&&(!b||Math.abs(ptr)>.8||!g.see(p,b))?arrow+' '+(b?b.type:g.phase==='tap'?'Soda':g.phase==='exit'?'Lift':g.phase==='dinner'?'Bowl':['Egg','AAA','Ribeye','Pass'][g.level])+' '+max(1,round(g.route.length*1.6))+' m':'')
- el('target').style.color=g.aim().length?'#78ff62':'white'
- el('hit').hidden=!g.hits
- el('blood').style.opacity=g.rush?.3:g.ouch*1.8
- el('blood').style.color=g.rush?'#00d8ff':'#ff2d19'
- const peace=g.phase==='dinner',dog=peace&&g.staff[0]
- const call=el('call'),nearDog=dog&&dist(p,dog)<3.3&&g.see(p,dog)
- hud.classList.toggle('peace',peace)
- call.hidden=!nearDog&&!g.contact
- if(!call.hidden)put(call,(touch?'':'F   •   ')+(nearDog?'Pet Jesse':g.contact.action||'Recruit '+title(g.contact.type)))
- put('support',g.rescue>0&&g.help?title(g.help)+'  /  '+badge(g)+'  '+Math.ceil(g.rescue)+'s':!peace&&g.helped&&g.staff.length?'Crew  '+g.helped+' / '+g.staff.length:'')
- scale(chargeBar,g.charge/10)
- el('gun').classList.toggle('primed',g.charge>=10)
- el('target').style.transform='translate(-50%,-50%) scale('+(1+g.recoil*(g.gun?.91:.45))+')'
- let useToast=g.gun||g.active&&g.hero==='daniel'
- el('comms').hidden=!(g.clock>0)||(!g.awake&&g.time<7.75)||touch&&g.staff.some(a=>a.talk&&dist(p,a)<4&&g.see(p,a))
- if(g.clock>0){put('speaker',g.radio[0]+'   //   ASE');put('bubble',g.radio[1])}
- put('pop',g.popTime>0?g.banner:'');put('streak',g.chainT&&g.chain>1?min(5,g.chain)+'× COMBO':'')
- put('hp',g.hp+' HP');scale(hpBar,g.hp/g.maxhp)
- put(skillTime,g.active?'ACTIVE '+Math.ceil(g.active)+'s':g.skill?Math.ceil(g.skill)+'s':'READY')
- scale(skillBar,1-g.skill/g.cooldown)
- put('gunname',g.reload?'RELOADING':g.charge>=10?'REPLY ALL':useToast?'PANINI':'CC-9000')
- put('ammo',g.unlimited()?'∞':g.ammo+' / '+g.cap);put('points',(g.challenge?'2×  ':'')+str(g.score)+' PTS')
- el('power').style.opacity=g.skill?.42:1;el('dash').style.opacity=g.dash?.4:1
- el('portrait').style.backgroundPositionX=(g.active?50:g.ouch?89.2:10.8)+'%'
+ const hp=Math.ceil(100*e.hp/e.max),telegraph=e.wind>0,insideZone=g.zones.some(z=>inside(z,g.p))
+ put(el('bossName'),data.id+'   /   '+hp+'%')
+ scale(health,e.hp/e.max);scale(life,g.hp/100);scale(charge,g.charge/10);scale(ammo,g.ammo/g.cap)
+ el('boss').classList.toggle('mad',e.enraged)
+ el('hit').hidden=!g.hit;el('target').style.transform='translate(-50%,-50%) scale('+(1+g.recoil*(g.gun?.81:.31))+')'
+ el('target').style.color=g.onTarget()?'#fff':'#ff8858'
+ let warning=el('warning')
+ warning.hidden=!telegraph
+ if(telegraph){
+  put(warning.firstChild,e.label)
+  if(warning.dataset.caller!==(e.delegate||'')){
+   warning.dataset.caller=e.delegate||''
+   warning.querySelector('img')?.remove()
+   if(e.delegate)warning.insertAdjacentHTML('beforeend',art(e.delegate))
+  }
+  let avoid=g.zones.length?(insideZone?(e.move==='cross'?'Dodge diagonally':'Move sideways'):'Clear!'):'Dodge the volley'
+  put(warning.children[1],avoid);warning.classList.toggle('clear',avoid==='Clear!')
+  scale(warning.children[2],e.wind/e.delay)
+ }
+ let off=delta(angle(g.p,e)-g.p.a)
+ put(el('behind'),g.manual&&Math.abs(off)>.6?(off<0?'◀  '+data.id:data.id+'  ▶'):'')
+ el('blood').style.color=g.ouch?'#ff2025':'#39faf0';el('blood').style.opacity=g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:0
+ if(insideZone&&!g.shield&&!g.rush)el('blood').style.color='#ff2840'
+ put(el('pop'),g.result?(g.result==='win'?'K.O.!':'DOWN!'):g.popTime>0?g.banner:'')
+ let tip=!g.rounds?(touch?'Hold Fire to shoot ':'Hold Space to shoot ')+title(data.id):
+  g.reload?'Reloading…':g.time<6&&!telegraph?(touch?'Use the stick to dodge':'A / D   •   Dodge sideways'):''
+ put(el('hint'),g.result||telegraph&&g.rounds?'':tip)
+ put(el('hp'),g.hp+' HP');put(el('gunname'),g.gun?'Panini':'CC-9000');put(el('ammo'),g.ammo+' / '+g.cap)
+ put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
+ put(el('skill').children[1],g.shield?seconds(g.shield):round(g.charge*10)+'%')
+ el('skill').classList.toggle('charged',g.charge===10||g.shield>0)
+ el('vitals').classList.toggle('low',g.hp<34)
+ el('power').style.opacity=g.charge===10?1:.52;el('dash').style.opacity=g.dash?.48:1
 }
 let prev=0
 function loop(now){
  requestAnimationFrame(loop)
- if(!playing)return
  let dt=min(.1,max(.0001,(now-prev)/1000));prev=now
- input.x=Number(!!held.KeyD)-Number(!!held.KeyA)+joyX
+ if(reel)runReel(dt)
+ if(!playing)return
+ input.x=Number(!!(held.KeyD||!manual&&held.ArrowRight))-Number(!!(held.KeyA||!manual&&held.ArrowLeft))+joyX
  input.y=Number(!!(held.KeyW||held.ArrowUp))-Number(!!(held.KeyS||held.ArrowDown))+joyY
  input.turn=Number(!!held.ArrowRight)-Number(!!held.ArrowLeft)
  input.fire=!!(pressing||held.Space)
  while(playing&&dt>0){let slice=min(dt,.02);game.step(slice,input);dt-=slice}
- if(playing){render(game);updateHUD()}
+ if(playing){if(!game.cutIn||el('rage').hidden)render(game);updateHUD()}
 }
 Promise.all([ready,document.fonts.load('32px Impactful'),document.fonts.load('24px Display')]).then(([ok])=>{
  if(!ok)throw new Error('Texture missing')
  const spotlight=new URLSearchParams(location.search).get('cam')
- if(reels.includes(spotlight))showReel(reels.indexOf(spotlight))
+ if(reels.includes(spotlight))gallery(reels.indexOf(spotlight))
+ else if(names.includes(new URLSearchParams(location.search).get('boss')))intro(names.indexOf(new URLSearchParams(location.search).get('boss')),true)
  else home()
  requestAnimationFrame(loop)
 }).catch(err=>{console.error(err);content.innerHTML='<div><h2>Paper jam</h2><p class="summary">Some game files failed to load. Check your connection and reload.</p></div>'})
