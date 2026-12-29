@@ -13,11 +13,12 @@ const signs=[
  ['RIBEYE CONTROL','PASSPORTS OPEN AT THE COW'],
  ['TERMINAL 1A','ECONOMY  ↓  SEE OTHER PLANE'],
  ['LUX OPEN','11 – 0   /   STILL WARMING UP'],
- ['ROOM 09   /   QUICK SYNC','SLIDE 1 OF 614   /   WELCOME']
+ ['ROOM 09   /   QUICK SYNC','SLIDE 1 OF 614   /   WELCOME'],
+ ['MODEL WEIGHTS   /   DO NOT SIT','CONTEXT WINDOW   ↑   SEA VIEW']
 ]
 export function structure(g,{scene,mat,maps,canvas,surface,machines,shadows}){
  const {room,data}=g,{w,h}=room,{color,base}=data,level=g.level
- const edge=['#fc52bd','#04a7e1','#df1832','#25dace','#ff2172','#f22645','#bd4a68','#53d1fa','#fd8a45'][level]
+ const edge=['#fc52bd','#04a7e1','#df1832','#25dace','#ff2172','#f22645','#bd4a68','#53d1fa','#fd8a45','#2fe6e0'][level]
  const blue='#5bffff',ivory='#fff4c4',gold='#ffae30',black='#0c0c22'
  const tint=(color,v)=>new T.Color(color).multiplyScalar(v)
  // Batch static geometry by material. The tints are baked into the vertices
@@ -213,7 +214,7 @@ export function structure(g,{scene,mat,maps,canvas,surface,machines,shadows}){
   glow(gold,0,0,0,2.66,.67,root)
   flat(pool,x,y+.032,z,2.2,2.2)
   machines.push(t=>{
-   root.visible=!item.wait&&Math.hypot(x-g.boss.x,z-g.boss.z)>1.25
+   root.visible=!item.wait&&Math.hypot(x-g.host.x,z-g.host.z)>1.25
    root.position.y=y+.87+.128*sin(t*3.82+x)
    root.rotation.y=t*2.14+x;root.rotation.z=.145*sin(3*t)
   })

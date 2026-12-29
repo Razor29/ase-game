@@ -10,6 +10,7 @@ const replies={
  elad:{
   ruler:['See? You felt\nthe edge.','Nice try, NASA.'],
   discs:['It’s a double-sided\nplanet.','Those were my\nonly two copies.'],
+  horizon:['Told you\nthere’s an edge.','You jumped off\nthe planet.'],
   refund:['Who turned\ngravity on?!','That’s a return\nflight. Explain it.']
  },
  michael:{
@@ -27,8 +28,8 @@ const replies={
   encore:['How do you like\nyour toast?','Tough crowd.']
  },
  yehuda:{
-  papers:['That was just\\nthe cover letter.','You missed a page.\\nAll 613 of them.'],
-  signed:['The cow signed it?!\\nWho witnessed it?','The cow signed it?!\\nWho witnessed it?'],
+  papers:['That was just\nthe cover letter.','You missed a page.\nAll 613 of them.'],
+  signed:['The cow signed it?!\nWho witnessed it?','The cow signed it?!\nWho witnessed it?'],
   scan:['State the cow’s\nmaiden name.','Where was this\nsteak last Shabbat?'],
   cross:['Two signatures.\nBoth from the cow.','I see a gap in\nthe marinade.'],
   steak:['Now show me\nthe cow’s ID.','Who inspected\nthe inspector?']
@@ -42,15 +43,20 @@ const replies={
   serve:['Eleven–zero.\nYou owe me Lux.','That was\na practice ball.'],
   smash:['That’s table tennis.','The lighting\nis terrible here.']
  },
+ amir:{
+  hallucinate:['Great question!','You’re absolutely\nright to dodge.'],
+  sync:['I’ve summarised\nyour defeat.','I made that up.']
+ },
  yariv:{
   sync:['I can see your\ncalendar is free.','Who gave you\ndecline rights?'],
+  monologue:['Those who understand,\nunderstand.','You skipped\nthe important part.'],
   replyAll:['Please stop\nreplying all.','I said REPLY\nTO ME ONLY.']
  }
 }
 export function react(g,id,hit){
- const entry=replies[g.data.id]?.[id]
+ const entry=replies[g.boss.type]?.[id]
  if(!entry||g.result||g.cutIn||g.said.has(id))return
  if(id!=='refund'&&id!=='signed'&&g.time<g.talkAfter)return
  g.said.add(id)
- g.banter=entry[hit?0:1];g.talk=1.69;g.talkAfter=g.time+3.65
+ g.talker=g.boss;g.banter=entry[hit?0:1];g.talk=1.69;g.talkAfter=g.time+3.65
 }

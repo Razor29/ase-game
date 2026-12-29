@@ -71,7 +71,7 @@ export function landmarks(g,kit){
    }
    for(let s of [-1,1]){
     decal(icon,x,1.63,z+s*(R+.016),R*1.46,R*1.46,s===1?0:PI)
-    if(n===3||n===5){
+    if(n===3||n===5||n===9){
      for(let k=0;k<11;k++){
       box(x+s*(R+.014),.59+k*.174,z,.034,.078,R*1.18,k%4?color:edge,true)
       box(x+s*R*.82,.59+k*.174,z+R*.64,.095,.081,.09,k%3?edge:ivory,true)
@@ -129,8 +129,8 @@ export function landmarks(g,kit){
   part(new T.CylinderGeometry(.121,.121,.09,20).rotateX(PI/2),shine,0,0,.31)
   let elapsed=0,prev=0
   machines.push(t=>{
-   elapsed+=Math.max(0,t-prev)*(g.boss.enraged?2:1);prev=t
-   tick.color.set(g.boss.enraged?0xff608f:color)
+   elapsed+=Math.max(0,t-prev)*(g.host.enraged?2:1);prev=t
+   tick.color.set(g.host.enraged?0xff608f:color)
    hour.rotation.z=-PI*(9+elapsed/60)/6
    minute.rotation.z=-PI*elapsed/30
    second.rotation.z=-PI*elapsed*2
@@ -165,7 +165,7 @@ export function landmarks(g,kit){
   for(const s of [-1,1])for(let i=0;i<11;i++){
    const x=s*(2.56+i*.52)
    const bar=mesh(mat({color:i%3===0?edge:color}),geo(new T.BoxGeometry(.34,1,.22)),x,2.36,-8.6)
-   machines.push(t=>{const v=.37+(1+sin(i*.81+t*7))*(.46+g.boss.pulse*2.52);bar.scale.y=v;bar.position.y=1.4+v/2})
+   machines.push(t=>{const v=.37+(1+sin(i*.81+t*7))*(.46+g.host.pulse*2.52);bar.scale.y=v;bar.position.y=1.4+v/2})
   }
  }
  if(n===5||n===3){

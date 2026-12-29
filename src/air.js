@@ -13,7 +13,7 @@ export function jump(g,dt){
  const pad=!g.padLock&&p.grounded&&p.y<.1&&onPad!==g.lastPad&&onPad
  if(pad||g.jumpBuffer&&g.grace){
   g.jumpBuffer=g.grace=0
-  p.grounded=false;p.vy=pad?12.8:8.6;g.stuck=0
+  p.grounded=false;p.vy=pad?12.8:g.tune.jump;g.stuck=0;g.jumps++
   g.audio(pad?'launch':'hop')
   if(pad){g.lastPad=pad;g.padLock=.98;g.pop('FAST TRACK!',.45);g.burst(p,null,11,.13,0x36ffff)}
  }
@@ -21,7 +21,10 @@ export function jump(g,dt){
 export function fall(g,dt){
  const p=g.p
  const prev=p.y
- p.y+=p.vy*dt-11*dt*dt;p.vy-=22*dt
+ const pull=g.tune.gravity
+ p.y+=p.vy*dt-pull*.5*dt*dt;p.vy-=pull*dt
+ // The ceiling is real, whatever Elad says about the sky.
+ if(p.y>5.9){p.y=5.9;p.vy=min(0,p.vy)}
  const floor=floorAt(g.room,p.x,p.z,.29,prev+(p.grounded?.21:.012))
  if(p.y<=floor||p.grounded&&prev-floor<.212){
   if(!p.grounded&&p.vy<-3.4){
@@ -54,6 +57,7 @@ export function startVault(g,retreat){
    const radius=i<24?4:i<48?6.3:8.1
    const a=i*PI/12,x=p.x+Math.cos(a)*radius,z=p.z+sin(a)*radius
    if(abs(x)>room.x-.42||abs(z)>room.z-.42||floorAt(room,x,z,.53))continue
+   if(g.living.some(o=>o!==e&&hypot(o.x-x,o.z-z)<1.8))continue
    const cover=blocked(room,{x,z},p)
    const score=hypot(x-e.x,z-e.z)+2*(radius-4)+(cover?.block.solid?36:0)
    if(score<best){best=score;to={x,z,y:0}}
@@ -64,7 +68,8 @@ export function startVault(g,retreat){
   return
  }
  e.route=null;e.wind=0;e.rush=0;e.speed=0;e.recover=0;e.change=0;e.strike=0;e.muzzle=0;e.pulse=0;e.release=0
- if(retreat){g.zones=[];g.shots=[];g.queued=[]}
+ if(retreat){g.zones=[];g.shots=g.shots.filter(s=>s.owner!==e);g.queued=g.queued.filter(q=>q.owner!==e)}
+ e.preview=null
  // Keep short cover hops readable at running speed. The long arena
  // traversal and the scripted phase change keep their own timings.
  const hop=e.obscured>1.9?min(1.55,max(.81,hypot(to.x-e.x,to.z-e.z)/4.35)):.81
@@ -80,6 +85,6 @@ export function vault(g,dt){
  if(t===1){
   e.y=to.y;e.flight=null;e.perch=f.retreat
   e.move='';e.cd=.55;e.recover=.43;e.exposed=.49
-  g.audio('land',.48);g.burst(e,null,14,e.y+.12,g.data.color)
+  g.audio('land',.48);g.burst(e,null,14,e.y+.12,e.data.color)
  }
 }

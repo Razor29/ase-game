@@ -29,8 +29,8 @@ export function downbeat(g){
   g.burst(z,null,12,.14,last?0xff9c3f:0xea42ff)
   g.audio(last?'crashkit':'kit',.99,[.91,1.06,.79,1][e.beatIndex])
   g.shake=last?.064:.027
-  if(p.y<=z.y+.45&&hypot(p.x-z.x,p.z-z.z)<z.r)g.damage(last?19:12)
-  if(g.result)return
+  if(p.y<=z.y+.45&&hypot(p.x-z.x,p.z-z.z)<z.r)g.damage(last?19:12,false,e)
+  if(g.result||e.downAt)return
   if(!last){
    e.beatIndex++
    e.wind=e.delay=e.enraged?.46:.52
@@ -48,6 +48,7 @@ export function downbeat(g){
  const offsets=solo?[0,-.32,.32,0]:[0,-.22,.22]
  const spacing=e.enraged?.31:.37
  const strum=i=>{
+  if(i){e.target=g.ahead(e);e.aim=Math.atan2(e.target.x-e.x,e.z-e.target.z)}
   e.pulse=.31;e.beatIndex=i
   g.audio('riff',.78,[1,.84,1.12,.75][i])
   g.launch(e,e.aim+offsets[i]*e.turn,'chord'+(i%2),4.57,{wave:true,y:.6,damage:15})
@@ -56,7 +57,7 @@ export function downbeat(g){
  strum(0)
  for(let i=1;i<strums;i++)g.later(spacing*i,()=>strum(i))
  e.recover=(strums-1)*spacing+.5;e.cd=e.recover+(e.enraged?.87:1.17)
- g.later(min(1.74,hypot(p.x-e.x,p.z-e.z)/4.57+.27),()=>react(g,e.move,g.hp<e.priorHP))
+ g.later(min(1.74,hypot(p.x-e.x,p.z-e.z)/5.6+.27),()=>react(g,e.move,g.hp<e.priorHP))
 }
 export function jamPose(e,beat){
  if((e.wind||e.recover)&&drums(e.move)){

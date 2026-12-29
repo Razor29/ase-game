@@ -12,6 +12,7 @@ import {ordnance} from './ordnance.js'
 import {newActions,actionPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
 import {names} from './lore.js'
+import {telegraphMaps,aimLines,landing,shockRing,wallTile,toneOf,tones} from './telegraph.js'
 const {min,max,cos,sin,floor,PI}=Math
 const white=0xffffff
 const loader=new T.TextureLoader(),maps={},rendered=new Map(),labels=new Map()
@@ -32,11 +33,13 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','side0','side1','side2','room09','loot'].map(async n=>{
+export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','side0','side1','side2','room09','loot'].map(async n=>{
  const t=normal(await texture(n))
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='gags'){maps.gagArt=t.image;for(let i=0;i<9;i++)maps['gag'+i]=sub(t,i%3/3+.002,floor(i/3)/3+.002,1/3-.004,1/3-.004)}
+ else if(n==='shots')for(let i=0;i<16;i++)maps['s'+i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
+ else if(n==='arena3'){maps.vista9=sub(t,.002,.004,.996,.49);maps.wing9=sub(t,.002,.506,.996,.488)}
  else if(n==='cases')for(let i=0;i<9;i++)maps['case'+i]=sub(t,i%3/3+.001,floor(i/3)/3+.001,1/3-.002,1/3-.002)
  else if(n.startsWith('recoil')||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
   const x=i%4*.25+.001,y=floor(i/4)*.5+.001
@@ -111,7 +114,7 @@ function build(g,scene){
  const {color,base,wall:n,emblem,room}=g.data
  const rim=mat({color}),black=mat({color:0x090b18}),pearl=mat({color:0xfff7d4}),ink=mat({color:base})
  const metal=mat({color:new T.Color(color).multiplyScalar(.34)}),steel=mat({color:0x31344a})
- const edge=mat({color:[0xc646ff,0x0db4ff,0xff342d,0xffae28,0xff420e,0xff173b,0xd59962,0xbc301d,0x2bd0ff][n]})
+ const edge=mat({color:[0xc646ff,0x0db4ff,0xff342d,0xffae28,0xff420e,0xff173b,0xd59962,0xbc301d,0x2bd0ff,0xff7a1c][n]})
  const vista=n===7?maps.conference:maps['vista'+n]
  const floorMap=canvas(2048,2048,(c,w)=>{
   let r=w/2
@@ -185,7 +188,7 @@ function build(g,scene){
   const officeRim=rim.color.clone(),officeEdge=edge.color.clone()
   let current=false
   machines.push(t=>{
-   const active=g.boss.reserve
+   const active=g.host.reserve
    if(active!==current){
     current=active
     wall.map=active?maps.miluim:backdrop
@@ -199,7 +202,7 @@ function build(g,scene){
      edge.color.copy(officeEdge)
     }
    }
-   const pulse=1+Math.max(0,1-abs(g.boss.change-.49)*4)**2*.85
+   const pulse=1+Math.max(0,1-abs(g.host.change-.49)*4)**2*.85
    wall.color.setScalar(pulse)
    if(active)edge.color.setRGB(.69+.3*sin(t*11),.035,.02)
   })
@@ -216,7 +219,7 @@ function build(g,scene){
    return bars
   })
   machines.push(t=>{
-   const k=(g.boss.pulse/.31)**1.7
+   const k=(g.host.pulse/.31)**1.7
    wall.color.setRGB(.8+.38*k,.71+.32*k,.77+.37*k)
    edge.color.setRGB(1,.03+.36*k,.15+.66*k)
    for(let bars of banks)bars.forEach((bar,i)=>{
@@ -260,7 +263,7 @@ function build(g,scene){
   // Themed silhouettes around the playable part of the ring.
   if(i===2){
    // Behind the player, the corporate office still opens onto every arena.
-   const inset=mat({map:maps['wall'+[9,11,17,11,16,15,12,10,17][n]]})
+   const inset=mat({map:maps['wall'+[9,11,17,11,16,15,12,10,17,11][n]]})
    box(black,0,1.58,-4.93,2.81,2.89,.19)
    panel(inset,0,1.61,-4.826,2.48,2.54)
    for(let dx of [-1.29,1.29])box(rim,dx,1.61,-4.804,.054,2.65,.08)
@@ -294,18 +297,18 @@ function build(g,scene){
     materials.push(sprite.material);scene.add(sprite);sprite.scale.setScalar(.89)
     sprite.position.set(x*cos(a)-4.65*sin(a),1.46,-x*sin(a)-4.65*cos(a))
     machines.push(t=>{sprite.position.y=1.46+.2*sin(t*2.4+x);sprite.material.rotation=.14*sin(t*3+a)})
-   }else if(n===4||n===5){
+   }else if(n===4||n===5||n===9){
     box(steel,x,1.85,-4.85,.27,3.83,.31)
     for(let y of [.39,.65,2.9,3.5])box(black,x,y,-4.76,.38,.14,.39)
     box(rim,x,1.78,-4.674,.08,2.15,.04)
    }
   }
   if(n===2||n===8)for(let j=0;j<3;j++)box([edge,pearl,edge][j],0,.43+.22*j,-4.55,9.36,.045,.045)
-  if(n===4||n===5){
+  if(n===4||n===5||n===9){
    box(black,0,.43,-4.76,9.55,.43,.49)
    box(rim,0,.59,-4.498,9.55,.035,.024)
    for(let j=0;j<7;j++){
-    let parcel=new T.Sprite(new T.SpriteMaterial({map:maps[n===4?3:5],transparent:true}))
+    let parcel=new T.Sprite(new T.SpriteMaterial({map:maps[n===4?3:n===9?'s2':5],transparent:true}))
     materials.push(parcel.material);scene.add(parcel);parcel.scale.setScalar(.44)
     machines.push(t=>{
      let x=((j*1.19+t*.94)%8.33)-4.165
@@ -354,18 +357,21 @@ export function setup(g){
  scene.background=new T.Color(g.data.base)
  cam=new T.PerspectiveCamera(67,1,.025,65);cam.rotation.order='YXZ'
  resize()
- if(g.data.id==='yariv')meetingMaps(canvas,maps,g.level)
+ // Coworkers visit each other's rooms now, so build what the guests need.
+ const visits=(...ids)=>g.director||g.foes.some(e=>e.type==='amir'||ids.includes(e.type))
+ if(visits('yariv'))meetingMaps(canvas,maps,g.data.id==='yariv'?8:'Spare')
  const shell=new T.Group()
  batches=new Map();build(g,shell);scene.add(shell)
  shell.scale.set(g.room.w/5,1.83,g.room.h/5)
- scene.fog=new T.Fog(new T.Color(g.data.base).multiplyScalar(.47),8.4,38)
+ scene.fog=g.tune.haze?new T.Fog(0xaeb9c9,1.6,11.5):new T.Fog(new T.Color(g.data.base).multiplyScalar(.47),8.4,38)
+ if(g.tune.haze)scene.background.setHex(0xaeb9c9)
  shadows=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'#000118ed');a.addColorStop(1,'#00011800');c.fillStyle=a;c.fillRect(0,0,64,64)})
  for(let i=0;i<2;i++)maps['chord'+i]=canvas(512,224,c=>soundWave(c,i))
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
- combatMaps(canvas,maps);laneMaps(canvas,maps)
- if(g.data.id==='yariv')maps.paw=canvas(256,256,c=>paw(c,128,128,127))
- if(['yehuda','yariv'].includes(g.data.id)){
+ combatMaps(canvas,maps);laneMaps(canvas,maps);telegraphMaps(canvas,maps)
+ maps.paw=canvas(256,256,c=>paw(c,128,128,127))
+ if(visits('yehuda','yariv')){
   maps.certificate=canvas(640,480,c=>certificate(c,false))
   maps.approved=canvas(640,480,c=>certificate(c,true))
  }
@@ -414,8 +420,8 @@ function comic(word){
 }
 
 function paintTicker(g){
- const {boss:e,data:d,time}=g
- const title=e.wind?e.label:e.reserve?'Miluim • Available on Teams':e.type==='gal'?'I report directly to myself':e.enraged?d.title:d.room
+ const {host:e,data:d,time}=g
+ const title=g.director?'Wave '+g.director.wave+'  •  '+(g.director.title||'Checking for new mail'):e.wind?e.label:e.reserve?'Miluim • Available on Teams':e.type==='gal'?'I report directly to myself':e.enraged?d.title:d.room
  const tick=floor(time*10)
  if(ticker.last===tick)return
  ticker.last=tick
@@ -423,7 +429,7 @@ function paintTicker(g){
  c.fillStyle=e.wind?'#a70923':'#090818';c.fillRect(0,0,2048,72)
  c.font='50px Display';c.textAlign='center';c.fillStyle=e.wind?'#fff6e5':d.color
  for(let x=-(tick*8%1024);x<2500;x+=1024){
-  c.fillText('✦    '+d.id.toUpperCase()+'    /    '+title.toUpperCase()+'    ✦',x,55,928)
+  c.fillText('✦    '+(g.director?'INBOX ZERO':g.foes.map(f=>f.type).join(' + ').toUpperCase())+'    /    '+title.toUpperCase()+'    ✦',x,55,928)
  }
  ticker.tex.needsUpdate=true
 }
@@ -477,8 +483,8 @@ function drawJesse(g,put){
 }
 
 export function render(g){
- const {p,time:t,boss:e}=g
- const shake=g.shake*(Math.random()-.5),win=g.result==='win',end=win?1.04-g.slow:0
+ const {p,time:t}=g
+ const shake=g.shake*(Math.random()-.5)
  const kick=(g.impact/.45)**2
  const surge=sin(PI*g.rush/.235)
  const inFly=(g.introTime||0)/.86
@@ -573,7 +579,20 @@ export function render(g){
   const o=put(b,b.loot,.52+.075*sin(elapsed*4.7)+.51*sin(PI*min(1,elapsed*2)),.62,{rot:.11*sin(elapsed*3),ground:true,ring:b.loot?0x56ffff:0xff604a})
   o.s.renderOrder=3
  }
- for(let z of g.zones)danger(z,e.wind/e.delay,false)
+ for(const h of g.hazards){
+  let pool=rendered.get(h)
+  if(!pool){pool=new T.Group();scene.add(pool);rendered.set(h,pool);pool.map=flat(pool,maps.puddle,white,.9);pool.position.set(h.x,h.y+.045,h.z)}
+  wanted.add(h);pool.map.scale.setScalar(h.r*2.2*min(1,(h.life-h.ttl)*9));pool.map.material.opacity=min(.9,h.ttl)
+ }
+ for(const foe of g.foes)if(!foe.ghost)g.as(foe,()=>drawFoe(foe))
+ function drawFoe(e){
+ const win=!!e.downAt,end=win?min(1.04,t-e.downAt):0
+ for(let z of e.zones)danger(z,e.wind/e.delay,false)
+ if(e.preview){
+  let lines=rendered.get(e.preview)
+  if(!lines){lines=aimLines(maps);scene.add(lines);rendered.set(e.preview,lines)}
+  wanted.add(e.preview);lines.sync(g,e,t)
+ }
  let size=2.04,beat=1-(e.wind/e.delay||0),k=e.type
  let action=e.anim>0?min(5,2+floor((.69-e.anim)*6.1)):e.wind>0?floor(beat*2.88):0
  if(e.type==='gal'){
@@ -601,7 +620,7 @@ export function render(g){
   if(e.wind)action=beat<.16?0:beat<.44?1:beat<.89?2:3
   else if(e.release)action=e.release>.17?4:e.release>.079?5:6
   else if(e.recover>.58)action=3
-  else action=e.recover||g.shots.some(b=>b.disc)?7:0
+  else action=e.recover||g.shots.some(b=>b.disc&&b.owner===e)?7:0
  }else if(newActions.includes(e.type)){
   k='act-'+e.type;action=actionPose(e,beat)
  }
@@ -615,15 +634,17 @@ export function render(g){
  const motionKey=motion(e,beat,t,action)
  const recoil=e.flinch>0&&!e.wind&&!e.change&&!e.rush&&!e.muzzle&&!e.strike&&!e.release&&!e.pulse&&!(e.type==='daniel'&&e.recover)
  if(win||recoil){
-  const idx=['gal','reserve','elad','daniel','michael','sean','yehuda','tal','yaron','yariv'].indexOf(e.reserve?'reserve':e.type)
+  const idx=['gal','reserve','elad','daniel','michael','sean','yehuda','tal','yaron','yariv','amir'].indexOf(e.reserve?'reserve':e.type)
   const frame=win?(end<.09?0:end<.23?1:end<.545?2:3):e.flinch>.126?1:0
-  k='recoil'+'ABCDE'[floor(idx/2)]+(idx%2*4+frame)
+  k='recoil'+'ABCDEF'[floor(idx/2)]+(idx%2*4+frame)
   size=1.91*(win?1+.068*sin(min(1,end*3.5)*PI)-.13*end:1)
  }
+ size*=g.tune.size
  const jump=win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
  const model=put(e,k,size*.478+jump,size,
   {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:win?.125*sin(end*11)*e.turn:motionKey.tilt,alpha:1})
  model.position.y=e.y
+ if(win&&g.result!=='win')model.s.material.opacity=min(1,max(.42,2.2-end*1.7))
  if(e.flight){
   const dy=floorAt(g.room,e.x,e.z,0,e.y)-e.y
   model.sh.position.y=dy+.02;model.ring.position.y=dy+.025
@@ -676,10 +697,21 @@ export function render(g){
   model.flash.visible=true;model.flash.position.set(barrelX,1.04,barrelZ)
   model.flash.scale.setScalar(e.muzzle?.57:.16+.085*beat)
  }else if(model.sight){model.sight.visible=model.flash.visible=false}
+ }
  if(g.jesse)drawJesse(g,put)
+ const model3d=(b,make)=>{
+  let o=rendered.get(b)
+  if(!o){o=make();scene.add(o);rendered.set(b,o)}
+  wanted.add(b);o.sync(b,t);return o
+ }
  for(let b of g.shots){
+  if(b.gone)continue
+  if(b.ring){model3d(b,()=>shockRing(maps));continue}
+  if(b.wall!==undefined){model3d(b,()=>wallTile(b,maps));continue}
+  const ground=floorAt(g.room,b.x,b.z,0,b.y)
   if(b.wave){
    const wave=put(b,b.icon,b.y+.055*sin(t*12),1.44,{rot:.125*sin(b.age*8),ground:true})
+   wave.sh.position.y=ground+.02
    wave.s.scale.y*=.46;wave.s.renderOrder=3
    continue
   }
@@ -688,29 +720,66 @@ export function render(g){
    if(!o){o=b.paper?flyingPaper(maps,shadows):ordnance(b,maps,shadows);scene.add(o);rendered.set(b,o)}
    wanted.add(b);o.sync(b,cam);continue
   }
-  const reflectable=b.ball||b.hatch||b.back
-  const diameter=b.ball?.34:b.hatch?.52:b.icon===11?.65:b.gold?.37:b.icon==='envelope'?.64:.5
-  let danger=put(b,b.icon,b.y+(reflectable?0:.078*sin(b.age*8)),diameter,{rot:b.icon===5?b.age*8:sin(t*7)*.23,ground:true,ring:reflectable?0x35fffa:0xff2040})
-  if(b.ball||b.gold||b.hatch||b.swing){
-   if(!danger.streak){
-    danger.streak=new T.Mesh(new T.ConeGeometry(.091,1,7).rotateX(-PI/2),new T.MeshBasicMaterial({color:b.ball?0xff3454:b.gold?0xffce31:0x54fff5,blending:T.AdditiveBlending,transparent:true,opacity:.73,depthWrite:false}))
-    danger.add(danger.streak)
-   }
-   const cone=danger.streak
-   cone.scale.z=min(b.ball?.96:.65,b.age*6)
-   const yaw=Math.atan2(b.vx,b.vz)
-   cone.rotation.y=yaw;cone.position.set(-sin(yaw)*cone.scale.z*.5,b.y,-cos(yaw)*cone.scale.z*.5)
+  if(b.lob){
+   // The mark on the floor lives as long as the thing in the air.
+   b.spot??={}
+   let o=rendered.get(b.spot)
+   if(!o){o=landing(maps);scene.add(o);rendered.set(b.spot,o)}
+   wanted.add(b.spot);o.sync(b,t)
   }
-  danger.s.renderOrder=3
-  if(!danger.glow){
-   danger.glow=billboard(danger,maps.fire);danger.glow.scale.setScalar(.68)
-   danger.glow.material.opacity=.78;danger.glow.renderOrder=2
+  const tone=toneOf(b),returnable=tone===tones.back,near=Math.hypot(b.x-p.x,b.z-p.z)
+  const base=b.ball?.34:b.hatch?.52:b.icon===11?.65:b.gold?.42:b.icon==='envelope'&&!b.mail?.64:.54
+  // Sprites swell as they close in, but never enough to hide the room.
+  const diameter=(b.size??base)*(b.mail?1.12:1)*min(1,.42+near*.4)
+  const spin=b.lob?b.age*9:b.icon===5||b.icon==='s11'||b.icon==='s13'?b.age*8:b.mail?.16*sin(t*4+b.phase):b.chick?.2*sin(t*22):sin(t*7+b.age)*.2
+  const ghost=b.fake?.24+.12*sin(t*31+b.x*5):b.wait>0&&!b.mail?.62+.3*sin(t*26):1
+  const o=put(b,b.icon,b.y+(returnable||b.lob?0:.05*sin(b.age*8)),diameter,{rot:spin,ground:true,ring:tone,alpha:ghost})
+  o.s.renderOrder=3
+  o.sh.position.y=ground+.02;o.ring.position.y=ground+.028
+  o.sh.scale.set(.46+diameter*.5,.34+diameter*.3,1)
+  o.ring.material.color.setHex(tone);o.ring.visible=!b.lob&&!b.fake
+  o.ring.scale.setScalar((.4+diameter*.55)*(1+.09*sin(t*9)))
+  if(b.flash>0)o.s.material.color.setRGB(3,2.4,2.4)
+  else if(b.fake)o.s.material.color.setHex(0xb79bff)
+  if(!o.glow){
+   o.glow=billboard(o,maps.fire);o.glow.renderOrder=2
+   o.glow.material.blending=T.AdditiveBlending
+   o.streak=new T.Mesh(new T.ConeGeometry(1,1,7).rotateX(-PI/2),new T.MeshBasicMaterial({blending:T.AdditiveBlending,transparent:true,opacity:.62,depthWrite:false}))
+   o.add(o.streak)
   }
-  danger.glow.position.y=danger.s.position.y
-  if(reflectable){
-   danger.glow.material.color.setHex(0x26ffff)
-   danger.glow.scale.setScalar(diameter*2.17)
+  o.glow.visible=!b.fake;o.glow.material.color.setHex(tone)
+  o.glow.material.opacity=b.mail?.4:.72;o.glow.position.y=o.s.position.y
+  o.glow.scale.setScalar(diameter*(returnable?2.1:1.65))
+  const v=Math.hypot(b.vx,b.vz)
+  o.streak.visible=!b.fake&&!b.lob&&v>1.2
+  if(o.streak.visible){
+   const cone=o.streak,len=min(b.mail&&b.mail!=='urgent'?.5:1.35,b.age*5,v*.17),yaw=Math.atan2(b.vx,b.vz),wide=.1+diameter*.17
+   cone.scale.set(wide,wide,len);cone.material.color.setHex(tone)
+   cone.rotation.y=yaw;cone.position.set(-sin(yaw)*len*.55,b.y,-cos(yaw)*len*.55)
   }
+  // Pips over anything that takes more than one hit.
+  if(b.full>1){
+   if(!o.bar){o.bar=new T.Mesh(new T.PlaneGeometry(1,.09),new T.MeshBasicMaterial({color:0xffe14c,depthWrite:false,transparent:true}));o.add(o.bar);o.bar.renderOrder=4}
+   o.bar.visible=b.hp<b.full;o.bar.quaternion.copy(cam.quaternion)
+   o.bar.position.y=b.y+diameter*.62;o.bar.scale.x=.9*diameter*max(.05,b.hp/b.full)
+  }
+ }
+ for(const r of g.rockets){
+  if(r.dog){
+   const left=(r.vx*cos(p.a)+r.vz*sin(p.a))<0
+   const o=put(r,'run-jesse'+(floor(t*17)%8)+(left?'L':''),r.y+.5,1.25,{ground:true})
+   o.sh.position.y=floorAt(g.room,r.x,r.z,0,r.y+.1)+.02;o.s.renderOrder=3
+   continue
+  }
+  const o=put(r,'s10',r.y,.5*min(1,.5+r.age*3),{rot:r.spin+r.age*11,ground:true})
+  o.sh.position.y=floorAt(g.room,r.x,r.z,0,r.y)+.02;o.s.renderOrder=3
+  if(!o.streak){
+   o.streak=new T.Mesh(new T.ConeGeometry(.15,1,8).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffb53c,blending:T.AdditiveBlending,transparent:true,opacity:.7,depthWrite:false}))
+   o.add(o.streak)
+  }
+  const yaw=Math.atan2(r.vx,r.vz),len=min(1.7,r.age*9),flat=Math.hypot(r.vx,r.vz)
+  o.streak.scale.z=len;o.streak.rotation.set(-Math.atan2(r.vy,flat),yaw,0,'YXZ')
+  o.streak.position.set(-sin(yaw)*len*.5,r.y,-cos(yaw)*len*.5)
  }
  for(let b of g.fx){
   let k=b.ttl/b.life,alpha=min(1,k*2)
@@ -725,11 +794,11 @@ export function render(g){
      const wave=flat(shock,maps.ring,i?0xffbe35:0xffefe2,1)
      wave.material.blending=T.AdditiveBlending
     }
-    scene.add(shock);rendered.set(b,shock);shock.position.set(b.x,0,b.z)
+    scene.add(shock);rendered.set(b,shock);shock.position.set(b.x,b.y||0,b.z)
    }
    for(const [i,wave] of shock.children.entries()){
     wave.position.y=.12+.38*k*(1+i)
-    wave.scale.setScalar((1-.8*k**2)*(i?4.65:5.21))
+    wave.scale.setScalar((1-.8*k**2)*(i?4.65:5.21)*(b.small?b.small/2.1:1))
     wave.material.opacity=alpha
    }
    wanted.add(b)
@@ -746,6 +815,8 @@ export function render(g){
    }
    wanted.add(b);mesh.position.set(b.x,b.y,b.z);mesh.scale.setScalar(alpha)
    mesh.rotation.set(k*13,b.vy*6,k*9)
+  }else if(b.sheet){
+   put(b,'sheet',b.y,.36,{alpha:min(1,k*3),rot:b.vx*5+b.ttl*9}).s.scale.x*=.74
   }else if(b.word){
    let o=put(b,'ring',b.y,b.size,{alpha,rot:.12})
    o.s.material.map=comic(b.word);o.s.scale.y*=.34;o.s.renderOrder=4

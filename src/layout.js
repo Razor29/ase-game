@@ -101,6 +101,16 @@ export function layout(id){
    deck(0,s*7.88,6.9,2.36,1.4)
   }
   break
+ case 'amir': // A reactor ring: four bridges, a raised core and pads in every gap.
+  w=14.2;h=14.2
+  deck(0,-9.6,7.6,5,1.45);ramp(0,-5.75,4,2.7,1.45,'z');deck(0,-10.6,4,2.7,2.7);prize(0,-10.5)
+  for(const s of [-1,1]){
+   deck(s*10.1,0,4.4,9.4,1.4);ramp(s*10.1,6.35,4.4,3.3,1.4,'z');deck(s*11.3,-1.6,2.1,3.2,2.6);prize(s*11.3,-1.6)
+   post(s*5.6,-6.7,1.3,5.85);post(s*5.6,6.7,1.3,5.85)
+   pad(s*5.7,0);pad(s*8.4,-9)
+   deck(s*5.4,11,5,3.6,1.3)
+  }
+  break
  case 'yariv': // Four workstations, each with its own approach.
   w=13.85;h=13.65
   for(const s of [-1,1])for(const t of [-1,1]){

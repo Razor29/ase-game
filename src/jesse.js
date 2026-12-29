@@ -14,11 +14,11 @@ export function callJesse(g){
  const {room,boss:e}=g
  // Give them a shared entrance before Yariv vaults away. Clear his old
  // volley immediately so the first bark is the cue to dodge.
- g.queued=[];g.shots=[];g.zones=[]
+ g.queued=[];g.shots=[];g.zones=[];e.preview=null
  e.wind=e.rush=e.recover=e.strike=e.speed=0
  e.move='';e.echo=null
  e.summon=1.65
- g.banter='Jesse, fetch\ntheir badge!';g.talk=1.37
+ g.talker=e;g.banter='Jesse, fetch\ntheir badge!';g.talk=1.37
  // Yariv can cross a tall post midway through a vault when he hits 50%.
  let x=e.x
  if(postBetween(room,e,e))x-=Math.sign(x)*1.45

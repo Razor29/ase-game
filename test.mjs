@@ -2,14 +2,17 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
 import {MouseLook} from './src/mouse.js'
-import {Score,trackFor} from './src/score.js'
+import {Score,trackFor,screenTrack} from './src/score.js'
 import {alignedDisc} from './src/frisbee.js'
 import {Run,inside,angle,delta,dist} from './src/combat.js'
-import {tour,names,moveNames} from './src/lore.js'
+import {tour,names,moveNames,roster} from './src/lore.js'
 import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
 import {trickShot} from './src/volley.js'
 import {acts} from './src/skits.js'
+import {tune,perks,conditions,difficulties} from './src/tune.js'
+import {pairs,pairTune,shift,shiftTune,offers,daily,tally,stars,levelOf,inviteLink,readInvite,shareDaily} from './src/modes.js'
+import {kinds} from './src/inbox.js'
 
 const silent={play(){},song(){},finish(){}}
 const idle=()=>({fire:false,x:0,y:0,turn:0,mx:0,my:0})
@@ -21,7 +24,8 @@ test('nine distinct rivals, nine arenas, Jesse is never a selectable enemy',()=>
   assert.ok(acts[d.id])
   for(const move of d.moves)assert.ok(moveNames[move])
  }
- assert.throws(()=>new Run(9,silent))
+ assert.ok(!names.includes('amir')&&roster[9].id==='amir')
+ assert.throws(()=>new Run(10,silent))
 })
 test('the stamp locks its location and a sideways dash escapes it',()=>{
  const g=new Run(0,silent)
@@ -127,7 +131,10 @@ test('a well-aimed shot returns a disc, even if the boss is outside the crosshai
 test('sidestepping leaves the disc to loop back to the thrower',()=>{
  const g=new Run(1,silent)
  g.windup()
- for(let i=0;i<71;i++)g.step(1/60,{...idle(),x:1})
+ // He follows you until the last beat, so move once he has committed.
+ while(!g.boss.locked)g.step(1/60,idle())
+ while(!g.shots.length)g.step(1/60,{...idle(),x:1})
+ for(let i=0;i<18;i++)g.step(1/60,{...idle(),x:1})
  const s=g.shots[0]
  let far=false,inbound=false
  for(let i=0;i<117;i++){
@@ -173,7 +180,7 @@ test('the rivals plant their feet and stay within the playable floor',()=>{
     for(const o of [e,g.p])assert.ok(o.y>=b.height-.012||Math.max(Math.abs(o.x-b.x),Math.abs(o.z-b.z))>=b.r+.2899,g.data.id+" at "+n)
    }
    if(old.wind>0)assert.equal(dist(old,e),0)
-   if(!old.rush)assert.ok(dist(old,e)<.075)
+   if(!old.rush&&!old.flight&&!e.flight)assert.ok(dist(old,e)<.075)
   }
  }
 })
@@ -205,10 +212,11 @@ test('Daniel plays a distinct wave with every guitar stroke',()=>{
  const g=new Run(4,{...silent,play(n){sounds.push(n)}})
  g.windup()
  assert.equal(g.boss.move,'riff')
- for(let k=0;k<106;k++)g.step(1/60,{...idle(),x:1})
+ const thrown=new Set()
+ for(let k=0;k<106;k++){g.step(1/60,{...idle(),x:1});for(const s of g.shots)thrown.add(s)}
  assert.equal(sounds.filter(n=>n==='riff').length,3)
- assert.equal(g.shots.length,3)
- assert.ok(g.shots.every(s=>s.wave))
+ assert.equal(thrown.size,3)
+ assert.ok([...thrown].every(s=>s.wave))
 })
 test('drum beats lock successive positions and the fourth hit launches six toasties on encore',()=>{
  for(const cycle of [1,3]){
@@ -469,9 +477,13 @@ test('the five phase-two certificates target a fixed position and a miss can be 
  for(const dodge of [true,false]){
   const g=new Run(5,silent)
   g.boss.enraged=true;g.windup()
-  for(let i=0;i<90;i++)g.step(1/60,{...idle(),doJump:dodge&&i===89})
-  assert.equal(g.shots.filter(s=>s.paper).length,5)
-  for(let i=0;i<35;i++)g.step(1/60,idle())
+  const papers=new Set()
+  for(let i=0;i<125;i++){
+   const near=g.shots.some(s=>s.paper&&dist(s,g.p)<1.75)
+   g.step(1/60,{...idle(),doJump:dodge&&near&&g.p.grounded})
+   for(const s of g.shots)if(s.paper)papers.add(s)
+  }
+  assert.equal(papers.size,5)
   assert.equal(g.hp,dodge?100:85)
   assert.equal(!!g.paperStamp,!dodge)
  }
@@ -484,8 +496,10 @@ test('a permanent wall between the inspection aisles cannot stall the fight',()=
  assert.ok(!blocked(g.room,g.boss,g.p)?.block.solid)
 })
 test('each level has its own music asset',()=>{
- const tracks=new Set(tour.map(d=>trackFor(d.id)))
- assert.equal(tracks.size,9)
+ const tracks=new Set(roster.map(d=>trackFor(d.id)))
+ assert.equal(tracks.size,10)
+ for(const key of ['home','modes','crawl','perks','victory over','loss'])tracks.add(trackFor(screenTrack(key)))
+ assert.equal(tracks.size,13);assert.equal(screenTrack('pause'),'')
  for(const name of tracks)assert.ok(statSync(new URL('./assets/'+name+'.mp3',import.meta.url)).size>300000)
 })
 test('late decodes never start a previous score, failed downloads fall back, phase two speeds up',async()=>{
@@ -514,6 +528,12 @@ test('late decodes never start a previous score, failed downloads fall back, pha
  score.play('yehuda',true,.5,round)
  await ready('score-yehuda')
  assert.equal(started[2][1],13+2*1.065)
+ score.stop()
+ // Music for a picture joins in where the picture is, once, with no stand-in.
+ ctx.currentTime=9
+ score.play('crawl',false,.5,'crawl',{since:4,backup:false})
+ await ready('score-crawl')
+ assert.deepEqual(started[3],['score-crawl',5,1,false])
  score.stop()
 })
 
@@ -686,4 +706,190 @@ test('Jesse can flank a post and reach a player up on a platform',()=>{
  untilJesse(g,'rest')
  assert.equal(g.jesse.y,2.4)
  assert.equal(g.hp,88)
+})
+// ---- Projectiles
+const still=(g,n,each)=>{for(let i=0;i<n&&!g.result;i++){each?.(g,i);g.step(1/60,idle())}}
+const quiet=(level=0,opts)=>{const g=new Run(level,silent,opts);for(const e of g.foes){e.cd=99;e.x=0;e.z=-5.5}g.room.blocks.length=0;return g}
+test('a shot faster than a body width per frame still hits, and only once',()=>{
+ const g=quiet()
+ g.as(g.boss,()=>g.launch({x:g.p.x,z:g.p.z-5,y:0},Math.PI,'s2',90,{y:.8,damage:10}))
+ still(g,20)
+ assert.equal(g.hp,90);assert.equal(g.hitsTaken,1);assert.equal(g.shots.length,0)
+})
+test('a homing shot turns towards you but loses to a late sidestep',()=>{
+ const run=dodge=>{
+  const g=quiet()
+  g.as(g.boss,()=>g.launch({x:g.p.x+1.6,z:g.p.z-6,y:0},Math.PI,'s9',6,{y:.8,damage:10,homing:1.4,until:2}))
+  for(let i=0;i<120;i++){
+   const s=g.shots[0],near=s&&dist(s,g.p)<2.6
+   g.step(1/60,{...idle(),x:dodge&&near?1:0,doDash:dodge&&near&&!g.dash})
+  }
+  return g.hp
+ }
+ assert.ok(run(false)<100,'standing still is punished')
+ assert.equal(run(true),100)
+})
+test('hallucinated shots pass through you, solid ones do not',()=>{
+ for(const fake of [true,false]){
+  const g=quiet()
+  g.as(g.boss,()=>g.launch({x:g.p.x,z:g.p.z-4,y:0},Math.PI,'s14',7,{y:.8,damage:10,fake}))
+  still(g,60)
+  assert.equal(g.hp,fake?100:90)
+ }
+})
+test('a near miss scores once and never costs health',()=>{
+ const g=quiet()
+ g.as(g.boss,()=>g.launch({x:g.p.x+.7,z:g.p.z-4,y:0},Math.PI,'s2',7,{y:.8,damage:10}))
+ still(g,60)
+ assert.equal(g.hp,100);assert.equal(g.grazes,1);assert.ok(g.points>0)
+})
+test('a shockwave hits the floor once and a jump clears it',()=>{
+ for(const jump of [false,true]){
+  const g=quiet(1)
+  g.as(g.boss,()=>g.ring(g.boss,5.5))
+  still(g,130,g=>{const r=g.shots.find(s=>s.ring);if(jump&&r&&dist(r,g.p)-r.r<1.5&&g.p.grounded)g.jumpBuffer=.16})
+  assert.equal(g.hitsTaken,jump?0:1)
+ }
+})
+test('Yaron returns a returned serve, and winning the rally pays more',()=>{
+ const g=quiet(7)
+ Object.assign(g.boss,{x:0,z:-1.6})
+ g.as(g.boss,()=>g.launch({x:g.boss.x,z:g.boss.z+.3,y:0},Math.PI,'ball',7,{y:.8,damage:12,ball:true,rally:1}))
+ const s=g.shots[0];s.age=.2
+ let returns=0
+ const hp=g.boss.hp
+ for(let i=0;i<400&&g.shots.length;i++){
+  if(!s.back&&dist(s,g.p)<4&&s.age>.12){
+   g.p.a=angle(g.p,s);g.p.pitch=Math.atan2(s.y-g.p.y-.865,dist(s,g.p));g.reload=g.fire=g.hitstop=0;g.ammo=9
+   if(trickShot(g)===s){g.shoot();returns=s.returns||returns}
+  }
+  g.step(1/60,idle())
+ }
+ assert.equal(returns,2)
+ assert.ok(hp-g.boss.hp>=90,'match point beats a plain return')
+})
+test('the PDF-614 hits, clears mail around the blast and launches you off the floor',()=>{
+ const g=quiet()
+ g.equip(2);g.fire=0;g.p.a=angle(g.p,g.boss);g.p.pitch=0
+ const hp=g.boss.hp
+ g.as(g.boss,()=>g.launch({x:g.boss.x+.6,z:g.boss.z,y:0},Math.PI,'s2',.01,{y:.8,damage:10}))
+ g.shoot();assert.equal(g.rockets.length,1)
+ still(g,90)
+ assert.ok(g.boss.hp<hp-40);assert.equal(g.shots.length,0);assert.equal(g.rockets.length,0)
+ const j=quiet();j.equip(2);j.fire=0;j.p.pitch=-1.35;j.shoot();still(j,14)
+ assert.ok(j.p.y>.3&&!j.p.grounded);assert.equal(j.hp,100)
+})
+// ---- Modes
+test('two bosses take turns, both must fall, and the next one gets angry',()=>{
+ for(const m of pairs){
+  const g=new Run(levelOf(m.foes[0]),silent,{foes:m.foes,mode:'pairs',tune:pairTune(m.foes,'full')})
+  assert.equal(g.foes.length,m.foes.length)
+  let most=0
+  still(g,600,g=>{g.protection=1;most=Math.max(most,g.foes.filter(e=>e.wind>0).length)})
+  assert.ok(most>=1&&most<=2,m.name+' winds up '+most)
+  const [first,...rest]=g.foes
+  g.hurt(1e5,false,first)
+  assert.ok(first.downAt&&!g.result&&!g.cutIn)
+  assert.ok(g.living.length===rest.length&&g.living[0].enraged)
+  for(const e of rest)g.hurt(1e5,false,e)
+  assert.equal(g.result,'win')
+  assert.ok(tally(g).total>0)
+ }
+})
+test('A.M.I.R. can be fought alone and next to anyone',()=>{
+ let ended=0
+ const g=new Run(9,{...silent,finish:()=>ended++})
+ still(g,900,g=>{g.protection=1;if(g.cutIn)g.cutIn=false})
+ assert.ok(!g.result&&g.boss.cycle>2)
+ for(let i=0;i<4&&!g.result;i++){g.cutIn=false;g.hurt(1e5,false,g.boss)}
+ assert.equal(g.result,'win')
+ for(const id of names){
+  const g=new Run(9,silent,{foes:['amir',id],mode:'invite',tune:pairTune(['amir',id],'full')})
+  still(g,500,g=>{g.protection=1})
+  assert.ok(!g.result&&Number.isFinite(g.p.x))
+ }
+})
+test('an overtime run is repeatable from its seed and keeps getting harder',()=>{
+ for(const seed of [1,77,90210]){
+  for(let n=1;n<=40;n++){
+   const s=shift(seed,n)
+   assert.deepEqual(s,shift(seed,n))
+   assert.ok(s.foes.every(id=>levelOf(id)>=0)&&s.rules.every(id=>conditions[id]))
+   if(n>1){const b=shift(seed,n-1);assert.ok(s.hurt>b.hurt&&s.pace<=b.pace)}
+   const o=offers(seed,n,[]);assert.equal(new Set(o).size,3);assert.ok(o.every(id=>perks[id]))
+  }
+  assert.equal(shift(seed,10).foes[0],'amir');assert.equal(shift(seed,4).foes.length,2)
+ }
+ for(let n=1;n<30;n++)for(const id of offers(3,n,Object.keys(perks),true))assert.ok(!['fetch','paddle','trainer','soda'].includes(id))
+ // Somebody who owns every perk still gets three cards, and a sane fight.
+ const all=Object.keys(perks)
+ assert.ok(offers(5,30,all).length>0)
+ const t=shiftTune(shift(5,30),all,'oncall')
+ assert.ok(Object.values(t).every(v=>typeof v!=='number'||Number.isFinite(v)&&v>=0))
+})
+test('health and charge carry between shifts, capped at the maximum',()=>{
+ const g=new Run(0,silent,{foes:['gal'],mode:'overtime',tune:tune(),carry:{hp:37,charge:6}})
+ assert.equal(g.hp,37);assert.equal(g.charge,6)
+ assert.equal(new Run(0,silent,{foes:['gal'],mode:'overtime',tune:tune(),carry:{hp:900}}).hp,100)
+})
+test('the daily fight is the same all day, changes overnight and never clashes',()=>{
+ const seen=new Set()
+ for(let i=0;i<120;i++){
+  const day=new Date(2027,0,1+i,8),d=daily(day),late=daily(new Date(2027,0,1+i,23,59))
+  assert.deepEqual(d,late);assert.equal(d.rules.length,2)
+  assert.ok(d.foes.every(id=>levelOf(id)>=0)&&d.rules.every(id=>conditions[id]))
+  seen.add(d.foes+'/'+d.rules)
+ }
+ assert.ok(seen.size>70)
+ const d=daily(new Date(2027,0,4))
+ const g=new Run(levelOf(d.foes[0]),silent,{foes:d.foes,tune:pairTune(d.foes,'full',d.rules)})
+ g.result='win';g.endTime=40
+ assert.match(shareDaily(d,g,tally(g).total),/ASE WARS/)
+})
+test('an invite link survives the round trip and junk is thrown away',()=>{
+ const invite={foes:['gal','amir'],rules:['dome','atall'],difficulty:'oncall'}
+ const back=readInvite(new URL(inviteLink(invite,4200)).searchParams)
+ assert.deepEqual(back,{...invite,beat:4200})
+ assert.equal(readInvite(new URLSearchParams('invite=nobody')),null)
+ const bad=readInvite(new URLSearchParams('invite=gal.<img>.elad.tal.sean&rules=dome.dome.__proto__&pace=constructor&beat=-1e99'))
+ assert.deepEqual(bad,{foes:['gal','elad','tal'],rules:['dome'],difficulty:'full',beat:0})
+})
+test('every condition, perk and pace runs in every arena without breaking physics',()=>{
+ const sane=g=>[g.p.x,g.p.y,g.p.z,g.hp,g.points,...g.shots.flatMap(s=>[s.x,s.y,s.z])].every(Number.isFinite)
+ let level=0
+ for(const id of Object.keys(conditions)){
+  const g=new Run(level%10,silent,{foes:[roster[level%10].id],tune:pairTune([roster[level%10].id],'full',[id])});level++
+  still(g,400,(g,i)=>{g.protection=1;g.p.a+=.01;if(i%50===0)g.jumpBuffer=.16})
+  assert.ok(sane(g)&&g.maxHP>0&&g.cap>0,id)
+ }
+ for(const id of Object.keys(perks)){
+  const g=new Run(level%10,silent,{foes:[roster[level%10].id],tune:tune({perks:[id]})});level++
+  for(let i=0;i<400&&!g.result;i++){g.protection=1;if(i%130===0)g.equip(i/130);g.step(1/60,{...idle(),fire:true,doDash:i%90===0})}
+  assert.ok(sane(g),id)
+ }
+ for(const difficulty of Object.keys(difficulties)){const g=new Run(9,silent,{tune:tune({difficulty})});still(g,300);assert.ok(sane(g))}
+})
+test('Inbox Zero: waves grow, phishing punishes a click and forgives patience',()=>{
+ const make=seed=>{const g=new Run(8,silent,{foes:['yariv'],mode:'inbox',seed,tune:tune()});g.room.blocks.length=0;return g}
+ const g=make(3);let size=0,due=0
+ for(let i=0;i<60*240&&g.director.wave<7;i++){
+  g.protection=1
+  if(g.director.wave>0&&g.director.rest<=0&&i%7===0){const s=g.shots.find(s=>s.mail&&s.mail!=='phish'&&!s.gone);if(s){s.gone=true;g.director.popped(s)}}
+  if(g.perkDue){due++;g.perkDue=false;assert.equal(g.director.wave%3,0)}
+  g.step(1/60,idle())
+ }
+ assert.equal(g.director.wave,7);assert.equal(due,2);assert.ok(g.points>0&&!g.result)
+ for(const click of [true,false]){
+  const g=make(1);g.director.rest=99
+  g.director.post('phish',g.p.x,1.4,g.p.z-6)
+  if(click){const s=g.shots[0];s.gone=true;g.director.popped(s)}
+  still(g,500)
+  assert.equal(g.hp<100,click)
+ }
+ assert.ok(Object.values(kinds).every(k=>k.name&&k.tip&&k.hp>0))
+})
+test('scores stay in range and grades follow them',()=>{
+ assert.equal(stars(0),0);assert.equal(stars(1e6),5)
+ let last=0
+ for(let n=0;n<20000;n+=500){assert.ok(stars(n)>=last);last=stars(n)}
 })

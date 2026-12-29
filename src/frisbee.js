@@ -1,5 +1,6 @@
 import {blocked,smash} from './arena.js'
 import {react} from './banter.js'
+import {flair} from './style.js'
 const {sin,cos,hypot,min,max,PI,tan}=Math
 const clamp=(x,lo,hi)=>max(lo,min(x,hi))
 const bound=(x,v)=>clamp(x,-v-.13,v+.13)
@@ -15,8 +16,8 @@ export function toss(g,index){
  const tx=bound(e.target.x+cos(a)*offset,g.room.x),tz=bound(e.target.z+sin(a)*offset,g.room.z)
  const d=hypot(tx-sx,tz-sz),bend=side*min(1.18,.27*d)
  e.release=.27
- g.shots.push({disc:true,x:sx,y:e.y+.94,base:e.y,rise:e.target.y-e.y,z:sz,sx,sz,tx,tz,age:0,trail:[],a,bend,
-  yaw:a,bank:.66,side,travel:clamp(d/(e.enraged?5.65:4.85),.65,1.36)})
+ g.shots.push({disc:true,owner:e,x:sx,y:e.y+.94,base:e.y,rise:e.target.y-e.y,z:sz,sx,sz,tx,tz,age:0,trail:[],a,bend,
+  yaw:a,bank:.66,side,travel:clamp(d/((e.enraged?6.6:5.5)*g.tune.shotSpeed),.52,1.3)})
  g.audio('orbit',.66,1.17+.1*index)
 }
 export function alignedDisc(g){
@@ -26,15 +27,18 @@ export function alignedDisc(g){
   if(!s.disc||s.reflected||s.age<.135)continue
   const dx=s.x-p.x,dz=s.z-p.z,d=dx*sin(p.a)-dz*cos(p.a)
   const side=dx*cos(p.a)+dz*sin(p.a),dy=p.y+eye+d*tan(p.pitch)-s.y
-  const tolerance=g.gun?.66:.49
+  const tolerance=(g.gun?.66:.49)*g.tune.reach
   if(d>.18&&d<range&&hypot(side,dy*1.32)<tolerance&&!blocked(g.room,p,s,0,p.y+eye,s.y)){
    closest=s;range=d
   }
  }
  return closest
 }
+// Whoever threw it, or whoever is still standing.
+const target=(g,s)=>s.owner.downAt?g.living[0]||s.owner:s.owner
 export function reflect(g,s){
- const e=g.boss
+ const e=s.owner=target(g,s)
+ flair(g,.5,200)
  s.reflected=true;s.age=0;s.sx=s.x;s.sy=s.y;s.sz=s.z
  s.travel=clamp(hypot(e.x-s.x,e.z-s.z)/8,.27,.72)
  s.trail.length=0
@@ -46,7 +50,7 @@ function impact(g,s){
  if(g.shield||g.rush){reflect(g,s);if(g.rush)g.perfect();return true}
  if(g.protection)return false
  const forward=sin(s.yaw),back=-cos(s.yaw)
- g.damage(19);g.audio('blam',.85,.64);g.audio('crash',.58,.87)
+ g.damage(19,false,s);g.audio('blam',.85,.64);g.audio('crash',.58,.87)
  g.knockX=forward*8.9;g.knockZ=back*8.9
  g.hitstop=.073;g.impact=.45;g.thump=s.side;g.shake=.12
  g.pop('YOU GOT FLATTENED',.87)
@@ -54,7 +58,7 @@ function impact(g,s){
  return false
 }
 export function fly(g,s,dt){
- const e=g.boss,p=g.p,x=s.x,z=s.z,y=s.y
+ const e=s.owner=target(g,s),p=g.p,x=s.x,z=s.z,y=s.y
  s.age+=dt
  const u=s.age/s.travel
  if(!s.trail.length||s.age-s.trail[0].age>=.017){
@@ -66,10 +70,10 @@ export function fly(g,s,dt){
   s.z=mix(s.sz,e.z,t)+sin(s.a)*bend
   s.y=mix(s.sy,1.1+e.y,t)+sin(t*PI)*.44
   if(t>=1){
-   g.hurt(86,true);g.burst(e,null,17,1.15,0xffdf3e)
+   g.hurt(86*g.tune.returns*g.tune.power,true,e);g.burst(e,null,17,1.15,0xffdf3e)
    g.audio('blam',.82,1.24);g.shake=.052;g.hitstop=.057
    if(!g.result){
-    react(g,'refund',true);e.exposed=.8;g.pop('FACT CHECKED!   −86',.83)
+    g.as(e,()=>react(g,'refund',true));e.exposed=.8;g.pop('FACT CHECKED!   −'+Math.round(86*g.tune.returns*g.tune.power),.83)
    }
    return false
   }

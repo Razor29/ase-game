@@ -10,6 +10,7 @@ const floors={
  yehuda:[[-2.36,.12,1.2],[2.36,-.47,1.2],[-2.36,-1.18,1.2],[2.36,-1.77,1.2],[-2.6,4.05,1.27],[3.5,4.05,1.27],[0,-5.1,1.36]],
  tal:[[-2.49,-.12,1.33],[2.49,-.12,1.33],[-2.14,-3.89,1.33],[2.14,-3.89,1.33],[-2.14,4.25,1.33],[2.14,4.25,1.33]],
  yaron:[[-3.28,-.52,1.16],[3.28,-.52,1.16],[0,-3.85,1.12],[-4.76,2.5,1.07],[4.76,2.5,1.07]],
+ amir:[[-2.6,-.3,1.3],[2.6,-.3,1.3],[-4.7,3.1,1.2],[4.7,3.1,1.2],[-2.2,-4.4,1.25],[2.2,-4.4,1.25],[0,5.4,1.2]],
  yariv:[[-2.7,-.54,1.32],[2.65,.07,1.34],[-4.41,-3.29,1.23],[4.41,3.41,1.23],[1.43,-4.69,1.28],[-1.43,4.99,1.28],[-4.62,2.43,1.25],[4.62,-2.43,1.25]]
 }
 const {abs,min,max,sin,cos,hypot}=Math
@@ -56,9 +57,11 @@ export function ray(room,p,vx,vz,range,pad=0,slope=0,eye=.865+(p.y||0)){
 export function blocked(room,p,to,pad=0,fromY=.865+(p.y||0),toY=.865+(to.y||0)){
  return ray(room,p,to.x-p.x,to.z-p.z,1,pad,toY-fromY,fromY)
 }
+// With the No curvature perk, crates stop everyone's shots but yours.
+export const barriers=g=>g.tune.pierce?{solids:g.room.terrain}:g.room
 export function facing(g){
- const {p,room}=g
- return ray(room,p,sin(p.a),-cos(p.a),48,0,Math.tan(p.pitch))
+ const {p}=g
+ return ray(barriers(g),p,sin(p.a),-cos(p.a),48,0,Math.tan(p.pitch))
 }
 export function smash(g,b,amount,source){
  if(b.solid){g.burst(source,null,3,source.y??.8,0xffce7f);return}
@@ -72,10 +75,11 @@ export function smash(g,b,amount,source){
  b.drop=true;b.at=g.time
  // The blast is friendly. Use the crate as a trap or collect its drop.
  g.fx.push({shock:true,x:b.x,z:b.z,life:.365,ttl:.365})
- if(!g.result&&hypot(g.boss.x-b.x,g.boss.z-b.z)<2.28){
-  g.hurt(36,true)
-  g.boss.exposed=.89
-  if(!g.result)g.pop('CHAIN REACTION!   −36',.72)
+ for(const e of g.living){
+  if(g.result||hypot(e.x-b.x,e.z-b.z)>=2.28)continue
+  g.hurt(36*g.tune.power,true,e)
+  e.exposed=.89
+  if(!g.result)g.pop('CHAIN REACTION!   −'+Math.round(36*g.tune.power),.72)
  }
  g.audio('crash',.42,1.37)
  g.burst(b,null,10,b.height*.6,b.loot?0x37f9ff:0xff764c)
@@ -111,8 +115,8 @@ export function supplies(g,dt){
   b.drop=false
   g.audio('upgrade',.52,b.loot?1.45:1.12)
   g.ammo=g.cap;g.reload=0;g.dash=0
-  if(!b.loot&&g.hp<100){
-   const n=min(24,100-g.hp);g.hp+=n;g.pop('+'+n+' HP   /   RELOADED')
+  if(!b.loot&&g.hp<g.maxHP){
+   const n=min(24,g.maxHP-g.hp);g.hp+=n;g.pop('+'+n+' HP   /   RELOADED')
   }else{
    g.boost=4;g.pop('OVERTIME   /   RAPID FIRE')
   }

@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 const {sin,cos,PI,min,max}=Math
-export const newActions=['michael','sean','yehuda','tal','yaron','yariv']
+export const newActions=['michael','sean','yehuda','tal','yaron','yariv','amir']
 export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
  // Soft contact shadows, shaded side walls and a bright break seam. Vertex
  // colors keep each case to a single draw, including its damage tint.
@@ -51,7 +51,7 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
    cracks.visible=b.hp===1
   })
  }
- const beams=[0,4,6,7].includes(g.level)
+ const beams=[0,4,6,7,9].includes(g.level)
  if(beams){
   // Moving light cones from the ceiling, locked to the drummer's strikes.
   const fade=canvas(8,64,c=>{
@@ -65,7 +65,7 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
    machines.push(t=>{
     cone.rotation.z=-side*(.39+sin(t*.97)*.33)
     cone.rotation.x=-.12*sin(t*.84)
-    cone.material.opacity=.157+g.boss.pulse*.68
+    cone.material.opacity=.157+g.host.pulse*.68
    })
   }
  }

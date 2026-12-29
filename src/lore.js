@@ -11,7 +11,7 @@ export const tour = [
   tip:'Shoot Earth back at Elad or jump the disc. Watch for the return trip.',
   ko:'Elad has requested a rematch on a two-dimensional engine.',
   loss:'You fell off the edge. Elad just got 58 more minutes of material.',
-  moves:['ruler','discs','ruler','return'],enrage:'He’s got a backup Earth.'},
+  moves:['ruler','horizon','discs','return'],enrage:'He’s got a backup Earth.'},
  {id:'michael',title:'The Phuket Clinch',room:'Koh No Carbs',wall:2,color:'#ffc540',base:'#8e3224',icon:11,emblem:'gag5',
   line:'“I moved to Thailand to fight. Do you know how hard it is to dodge rice?”',
   tip:'Lure his punch into a red pad, then hit him with the Panini while he’s stunned.',
@@ -53,14 +53,24 @@ export const tour = [
   tip:'Dodge the invites and reply-all volleys. Yariv also delegates attacks to his team.',
   ko:'Yariv left the meeting. Jesse made you the host.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
-  moves:['sync','handover','replyAll','sync'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
+  moves:['sync','handover','replyAll','monologue'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
   phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}
 ]
+// Not on the org chart. Unlocked by finishing the saga.
+export const secret={id:'amir',title:'Autonomous Machine for Imaginary Results',room:'The server cathedral',wall:9,color:'#ff9a3d',base:'#1c1440',icon:'s2',emblem:'s14',
+ line:'“I read the whole group chat. I have some feedback.”',
+ tip:'It copies everyone’s attacks. When it hallucinates, only three of the seven shots are real.',
+ ko:'A.M.I.R. has reached its usage limit. It resets when the hair does.',
+ loss:'Great question! You lost. Would you like me to do that again?',
+ moves:['hallucinate','copy','monologue','copy'],enrage:'It found the archive.',
+ phaseTip:'It copies faster now. Solid shots hurt. See-through ones are made up.'}
+export const roster=[...tour,secret]
 export const names=tour.map(t=>t.id)
 export const moveNames={
  burst:'M16 • Miluim',sweep:'Covering fire',stamp:'Leave denied',saucers:'Alien offsite',soda:'Soda on tap',ruler:'Flat Earth',discs:'Parallel worlds',return:'Triple orbit',
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
  carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
- sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all'
+ sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',monologue:'Circular monologue',horizon:'The edge',
+ hallucinate:'Hallucination',copy:'Training data'
 }

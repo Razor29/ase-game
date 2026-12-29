@@ -163,23 +163,74 @@ function rig(heavy){
  flash.position.set(0,0,-.51);root.add(flash)
  return {root,wheel,feed,slide,arm,lcd,flash}
 }
+// PDF-614. A drainpipe, a paper tray and a very large attachment.
+function launcher(){
+ const root=group(view),slide=group(root),wheel=group(root),feed=group(root),arm=group(root)
+ const olive=0x3d4a86,red=0xe52b45,paper=0xfff8e2,lamp=0xff5a76
+ const B=(...a)=>box(root,...a)
+ // Barrel, with a flared mouth and two clamps
+ pipe(root,olive,0,.012,-.21,.079,.43,0,18)
+ pipe(root,carbon,0,.012,-.05,.086,.12,0,18)
+ pipe(root,steel,0,.012,-.28,.085,.03,0,18)
+ pipe(root,steel,0,.012,-.355,.085,.022,0,18)
+ part(root,new T.CylinderGeometry(.108,.08,.075,18),carbon,0,.012,-.45,-PI/2)
+ part(root,new T.CylinderGeometry(.111,.102,.02,18),red,0,.012,-.488,-PI/2)
+ pipe(root,0x06070f,0,.012,-.497,.09,.006,1,18)
+ for(let i=0;i<8;i++){
+  const a=i*PI/4
+  pipe(root,gold,.086*sin(a),.012+.086*cos(a),-.28,.006,.036,0,6)
+ }
+ for(const s of [-1,1]){
+  B(carbon,s*.079,.012,-.17,.016,.05,.19,.004)
+  for(let i=0;i<6;i++)B(lamp,s*.089,.012,-.245+i*.03,.004,.022,.015,0,0,1)
+ }
+ // Shoulder block and grip
+ B(carbon,0,-.05,.01,.125,.12,.2,.018)
+ B(olive,0,-.036,.02,.134,.08,.16,.014)
+ B(ink,0,.018,.104,.122,.076,.014,.006)
+ B(steel,0,.062,.08,.1,.014,.05,.004)
+ // Paper tray: the attachment rides on top, held by one binder clip
+ box(slide,carbon,0,.097,-.12,.15,.014,.21,.004)
+ for(let i=0;i<7;i++)box(slide,i%3===2?0xd9d3c0:paper,.002*(i%2?1:-1),.108+.0085*i,-.12+.003*(i%3-1),.13,.0068,.182)
+ box(slide,red,0,.137,-.205,.07,.05,.02,.004)
+ for(const s of [-1,1])box(slide,silver,s*.021,.172,-.203,.006,.036,.006)
+ box(slide,silver,0,.189,-.203,.046,.006,.006)
+ for(let i=0;i<4;i++)box(slide,0x53607f,-.012,.166,-.075-.028*i,.08,.001,.008)
+ // Printer cartridge on the side
+ box(feed,carbon,-.1,-.03,-.03,.05,.09,.12,.01)
+ for(let k=0;k<3;k++)box(feed,[0x20d7ff,0xff3fa4,0xffd83a][k],-.127,-.03,-.065+k*.034,.006,.05,.022,0,0,1)
+ // Support hand
+ pipe(arm,carbon,-.02,-.093,-.27,.038,.12)
+ part(arm,new T.CylinderGeometry(.047,.058,.225,9),0x28243a,-.085,-.165,-.21,-.61,0,-.5)
+ for(let i=0;i<4;i++)box(arm,carbon,-.04,-.07,-.318+i*.026,.075,.04,.023,.01,-.2)
+ box(arm,olive,-.075,-.115,-.235,.071,.014,.074,.004,-.4)
+ for(const g of [root,wheel,feed,slide,arm])finish(g)
+ const lcd=tex(240,112),screen=new T.Mesh(new T.PlaneGeometry(.098,.048),new T.MeshBasicMaterial({map:lcd}))
+ screen.position.set(0,.018,.1125);root.add(screen)
+ const glow=tex(128,128),c=glow.image.getContext('2d'),grad=c.createRadialGradient(64,64,2,64,64,62)
+ grad.addColorStop(0,'#fff');grad.addColorStop(.3,'#fff2b8');grad.addColorStop(.6,'#ff6a2e');grad.addColorStop(1,'#ff2a4400')
+ c.fillStyle=grad;c.fillRect(0,0,128,128)
+ const flash=new T.Sprite(new T.SpriteMaterial({map:glow,depthTest:false,depthWrite:false,blending:T.AdditiveBlending}))
+ flash.position.set(0,.012,-.56);root.add(flash)
+ return {root,wheel,feed,slide,arm,lcd,flash}
+}
 function display(o,g,heavy){
  const text=g.reload?'LOAD':String(g.ammo).padStart(2,'0')
- const charged=g.streak%8===7
+ const charged=g.streak%g.tune.bolt===g.tune.bolt-1
  let key=text+':'+g.charge+':'+charged
  if(key===o.last)return
  o.last=key
- const c=o.lcd.image.getContext('2d'),tint=charged?'#f690ff':g.charge===10?'#ff48c8':heavy?'#ffbd3e':'#5ffff0'
+ const c=o.lcd.image.getContext('2d'),tint=charged?'#f690ff':g.charge===10?'#ff48c8':['#5ffff0','#ffbd3e','#ff8296'][heavy]
  c.fillStyle='#020717';c.fillRect(0,0,240,112);c.fillStyle=tint
  c.font='74px Impactful';c.fillText(text,9,78,102)
- c.font='bold 29px Display';c.fillText(charged?'POWER':heavy?'PANINI':'CC-9000',126,39,102)
+ c.font='bold 29px Display';c.fillText(charged?'POWER':['CC-9000','PANINI','PDF-614'][heavy],126,39,102)
  c.fillStyle='#fff2da';c.fillText(charged?'SHOT':g.charge===10?'ALL!':'REPLY',126,73,102)
  for(let i=0;i<10;i++){c.fillStyle=i<g.charge?tint:'#263441';c.fillRect(7+23*i,91,19,13)}
  o.lcd.needsUpdate=true
 }
 function init(){
  view=new T.Scene();eye=new T.PerspectiveCamera(56,1,.012,4)
- gear=[rig(false),rig(true)]
+ gear=[rig(false),rig(true),launcher()]
  view.add(new T.HemisphereLight(0xfafaff,0x9295c8,1.35))
  for(let [color,intensity,x,y,z] of [[0xffedd9,2.33,-1,3,1],[0x66caff,3,2,1,-3],[0xff9362,1.25,-2,-1,-2]]){
   let lamp=new T.DirectionalLight(color,intensity);lamp.position.set(x,y,z);view.add(lamp)
@@ -199,15 +250,15 @@ export function viewWeapon(renderer,g,aspect){
  }
  lastTime=t
  if(eye.aspect!==aspect){eye.aspect=aspect;eye.updateProjectionMatrix()}
- let heavy=!!(g.gun),age=t-g.shotAt,change=t-g.swapAt
- if(change>.075||g.recoil)shown=+heavy
- gear[0].root.visible=!shown;gear[1].root.visible=!!shown
- let o=gear[shown],size=min(1,aspect*1.1),reloading=g.reload/1.04,drop=sin(PI*reloading)
+ let heavy=g.gun,age=t-g.shotAt,change=t-g.swapAt
+ if(change>.075||g.recoil)shown=heavy
+ gear.forEach((o,i)=>o.root.visible=i===shown)
+ let o=gear[shown],size=min(1,aspect*1.1),reloading=g.reload/g.tune.reload,drop=sin(PI*reloading)
  const swap=change<.18?sin(change/.18*PI):0
  const hot=g.bolt>.11,sprint=sin(PI*g.rush/.235)
- const kick=sin(min(PI,age*(heavy?20:38)))*exp(-age*(heavy?8:13))*(hot?1.28:1)
+ const kick=sin(min(PI,age*(heavy?20:38)))*exp(-age*(heavy?8:13))*(hot?1.28:1)*(heavy===2?1.45:1)
  const jolt=sin(g.stinger/.49*PI)*sin(g.enemyBearing-p.a)
- const pump=heavy&&age<.43?max(0,sin((age-.115)*10)):0
+ const pump=heavy===1&&age<.43?max(0,sin((age-.115)*10)):0
  let spring=sin(age*32)*exp(-age*8),w=p.grounded?g.walk:0,b=g.bob
  const flight=max(-1,min(1,p.vy*.12)),landing=sin(g.land*PI/.205)
  let yaw=sin(p.a-turn);sway+=(max(-.064,min(.064,yaw*.48))-sway)*min(1,dt*17)
@@ -222,7 +273,11 @@ export function viewWeapon(renderer,g,aspect){
  o.feed.position.set(-drop*.045,-pow(drop,3)*.19,.016*drop)
  o.arm.position.z=pump*.092+drop*.047
  if(!shown)o.wheel.rotation.z=(g.rounds-Math.exp(-age*19))*PI/3
- else o.wheel.position.y=.061*spring-drop*.055
+ else if(shown===1)o.wheel.position.y=.061*spring-drop*.055
+ else{
+  // One fewer page on top after every shot, until it reloads.
+  o.slide.position.y=-drop*.09-(1-g.ammo/g.cap)*.028;o.slide.rotation.z=.05*spring
+ }
  display(o,g,shown)
  const power=max(0,1-age/(heavy?.127:.086))
  strobe.intensity=power*(heavy?.76:.42)
@@ -236,7 +291,7 @@ export function viewWeapon(renderer,g,aspect){
  o.flash.visible=power>0
  if(lastShot!==g.rounds){
   lastShot=g.rounds
-  for(let i=0;i<(heavy?3:1);i++){
+  for(let i=0;i<(heavy===2?0:heavy?3:1);i++){
    let s=shells[(lastShot*2+i)%shells.length]
    s.visible=true;s.at=t;s.v=.67+Math.random()*.4;s.side=i===1?1:-1;s.speed=.54+Math.random()*.57
   }

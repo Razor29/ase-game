@@ -1,9 +1,11 @@
 import {paw} from './paw.js'
+import {toneOf,tones} from './telegraph.js'
+const css=n=>'#'+n.toString(16).padStart(6,'0')
 // A player-oriented plan of the room. Keep north at the top of the
 // player's view so that a left-hand opening is always a left strafe.
 const {sin,cos,PI,min,max,hypot}=Math
 export function radar(g,el,fov){
- const c=el.getContext('2d'),{p,room,boss:e}=g
+ const c=el.getContext('2d'),{p,room}=g
  const s=81/max(room.w,room.h)
  c.clearRect(0,0,256,256)
  c.save();c.translate(128,128)
@@ -29,7 +31,7 @@ export function radar(g,el,fov){
  c.arc(p.x,p.z,22,-PI/2+p.a-fov,-PI/2+p.a+fov);c.closePath()
  c.fillStyle='#4dfcff35';c.fill()
  c.fillStyle='rgba(255,42,70,'+(.37+.15*sin(14*g.time))+')'
- for(const z of g.zones){
+ for(const z of g.foes.flatMap(e=>e.zones)){
   c.save();c.translate(z.x,z.z)
   if(z.r){c.beginPath();c.arc(0,0,z.r,0,PI*2);c.fill()}
   else{c.rotate(z.a);c.fillRect(-z.w/2,-z.d/2,z.w,z.d)}
@@ -43,8 +45,11 @@ export function radar(g,el,fov){
   }
  }
  for(const b of g.shots){
-  c.fillStyle=b.back||b.reflected?'#67fff5':'#ffb330'
-  c.beginPath();c.arc(b.x,b.z,(b.disc?7:4.7)/s,0,2*PI);c.fill()
+  if(b.gone||b.fake)continue
+  c.fillStyle=c.strokeStyle=b.disc?b.reflected?'#67fff5':'#ffb330':css(toneOf(b))
+  if(b.ring){c.lineWidth=5/s;c.beginPath();c.arc(b.x,b.z,b.r,0,2*PI);c.stroke();continue}
+  if(b.lob){c.lineWidth=3/s;c.beginPath();c.arc(b.tx,b.tz,b.r,0,2*PI);c.stroke()}
+  c.beginPath();c.arc(b.x,b.z,(b.disc?7:b.mail?6:4.7)/s,0,2*PI);c.fill()
  }
  if(g.jesse){
   const {x,z,mark}=g.jesse
@@ -54,7 +59,7 @@ export function radar(g,el,fov){
   }
   c.save();c.translate(x,z);c.rotate(p.a);paw(c,0,0,10.5/s);c.restore()
  }
- if(e.hp){
+ for(const e of g.living){
   c.save();c.translate(e.x,e.z);c.rotate(p.a+PI/4)
   c.fillStyle='#fa173e';c.strokeStyle='#ffe398';c.lineWidth=2/s
   c.fillRect(-.7,-.7,1.4,1.4);c.strokeRect(-.7,-.7,1.4,1.4);c.restore()
@@ -83,6 +88,28 @@ export function rushLines(g,canvas){
   c.globalAlpha=k*(.71-.51*off)
   c.fillStyle=i%3?'#fffadd':win?'#ffe247':'#44ffff'
   c.beginPath();c.moveTo(r,0);c.lineTo(r+270,2+i%7);c.lineTo(r+320,-1-i%4);c.closePath();c.fill()
+ }
+ c.restore()
+}
+
+// Shots you can't see yet: one tick per threat on a ring around the
+// crosshair, pointing at where it is. Closer means longer and brighter.
+export function threats(g,canvas,fov){
+ const c=canvas.getContext('2d'),{p}=g
+ c.clearRect(0,0,512,512)
+ if(g.result||g.introTime)return
+ c.save();c.translate(256,256);c.lineCap='round'
+ for(const s of g.shots){
+  if(s.back||s.reflected||s.fake||s.gone||s.ring||s.mail==='phish'||s.mail==='gold')continue
+  const x=(s.lob?s.tx:s.x)-p.x,z=(s.lob?s.tz:s.z)-p.z,d=hypot(x,z)
+  if(d>11||s.lob&&d>s.r+1.4)continue
+  const a=Math.atan2(sin(Math.atan2(x,-z)-p.a),cos(Math.atan2(x,-z)-p.a))
+  if(Math.abs(a)<fov*.92)continue
+  // Already past you, and leaving.
+  if(!s.homing&&!s.mail&&!s.disc&&!s.lob&&(s.vx*x+s.vz*z)>0)continue
+  const k=1-d/11,w=.05+.13*k
+  c.globalAlpha=.35+.65*k;c.lineWidth=6+13*k;c.strokeStyle=css(toneOf(s))
+  c.beginPath();c.arc(0,0,206,a-PI/2-w,a-PI/2+w);c.stroke()
  }
  c.restore()
 }

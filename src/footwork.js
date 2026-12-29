@@ -14,7 +14,8 @@ const styles={
  yehuda: [3.95,2.05,1.11,[0,1,1,-1]],
  tal:    [4.5,2.58,1.48,[-1,1,0,1]],
  yaron:  [4.25,3.45,1.91,[1,-1,-1,1]],
- yariv:  [4.15,3.1,1.75,[1,0,-1,1,-1]]
+ yariv:  [4.15,3.1,1.75,[1,0,-1,1,-1]],
+ amir:    [4.9,2.9,1.8,[1,-1,0,1,-1]]
 }
 function plan(g){
  const {p,boss:e}=g
@@ -43,6 +44,7 @@ function plan(g){
     +max(0,1.14-wall)**2*2.3-wall*(edge?.37:.07)
     +(blocked(g.room,{x,z},p,.14)?4.6:0)
     +(space<2.48?(2.48-space)*4:0)
+    +g.living.reduce((n,o)=>n+(o===e?0:max(0,2.6-range(x-o.x,z-o.z))*3.2),0)
   if(cost<score){score=cost;best={x,z}}
  }
  const end=best||e,travel=range(end.x-e.x,end.z-e.z)
@@ -103,7 +105,7 @@ export function charge(g,dt){
   const flank=abs((p.x-e.x)*cos(e.aim)+(p.z-e.z)*sin(e.aim))
   if(flank<e.path.w*.5&&d<2.3&&p.y<e.y+1.32){
    const prior=g.hp
-   g.damage(23)
+   g.damage(23,false,e)
    if(g.hp<prior){
     g.knockX=sin(e.aim)*9.3;g.knockZ=-cos(e.aim)*9.3
     g.hitstop=.064;g.shake=.106;g.audio('blam',.75,.78);g.thump=e.turn;g.impact=.32
