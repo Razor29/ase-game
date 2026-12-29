@@ -3,6 +3,11 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {structure} from './structure.js'
 import {floorAt} from './layout.js'
 import {pounceProgress} from './jesse.js'
+import {cue} from './sasson.js'
+import {rolling,beats} from './arrivals.js'
+import {pathMaps,shotPath} from './paths.js'
+import {foresee} from './foresight.js'
+import {entranceMaps,bigEntrance,sassonPose} from './entrance.js'
 import {paw} from './paw.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
@@ -33,12 +38,16 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','side0','side1','side2','room09','loot'].map(async n=>{
+export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','bike','side0','side1','side2','room09','loot'].map(async n=>{
  const t=normal(await texture(n))
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='gags'){maps.gagArt=t.image;for(let i=0;i<9;i++)maps['gag'+i]=sub(t,i%3/3+.002,floor(i/3)/3+.002,1/3-.004,1/3-.004)}
  else if(n==='shots')for(let i=0;i<16;i++)maps['s'+i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
+ else if(n==='sasson'){for(let i=0;i<16;i++)maps['sasson'+i]=sub(t,i%5*.2+.001,floor(i/5)*.25+.001,.198,.248);maps.sweater=sub(t,.201,.751,.198,.248)}
+ else if(n==='doors')for(let i=0;i<6;i++)maps['door'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
+ else if(n==='rides')for(let i=0;i<4;i++)maps['ride'+i]=sub(t,i%2*.5+.001,floor(i/2)*.5+.001,.498,.498)
+ else if(n==='bike')for(let i=0;i<8;i++)maps['bike'+i]=sub(t,i%4*.25+.001,floor(i/4)*.5+.001,.248,.498)
  else if(n==='arena3'){maps.vista9=sub(t,.002,.004,.996,.49);maps.wing9=sub(t,.002,.506,.996,.488)}
  else if(n==='cases')for(let i=0;i<9;i++)maps['case'+i]=sub(t,i%3/3+.001,floor(i/3)/3+.001,1/3-.002,1/3-.002)
  else if(n.startsWith('recoil')||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
@@ -369,7 +378,7 @@ export function setup(g){
  for(let i=0;i<2;i++)maps['chord'+i]=canvas(512,224,c=>soundWave(c,i))
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
- combatMaps(canvas,maps);laneMaps(canvas,maps);telegraphMaps(canvas,maps)
+ combatMaps(canvas,maps);laneMaps(canvas,maps);telegraphMaps(canvas,maps);entranceMaps(canvas,maps);pathMaps(canvas,maps)
  maps.paw=canvas(256,256,c=>paw(c,128,128,127))
  if(visits('yehuda','yariv')){
   maps.certificate=canvas(640,480,c=>certificate(c,false))
@@ -395,7 +404,7 @@ export function resize(){
 window.addEventListener('resize',resize)
 const head=new T.Vector3()
 export function speechPosition(e){
- return head.set(e.x,e.y+1.63,e.z).project(cam)
+ return head.set(e.x,e.y+(e.small?1.15:1.63),e.z).project(cam)
 }
 export function halfFov(){return Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)}
 function remove(o){
@@ -445,6 +454,77 @@ function stamp(r){
    for(let j=0;j<10;j++){c.beginPath();c.moveTo(20,j*54);c.lineTo(64,j*54+25);c.lineTo(108,j*54);c.stroke()}
   }
  })
+}
+// ---- Scenery for the walk-ons. [cell, height of the sign, its width, colour]
+const doors={bathroom:[0,.897,.44,'#063a55'],restaurant:[2,.763,.42,'#b0123c'],books:[3,.84,.3,'#ffe2a0'],scales:[4],rack:[5]}
+const rides={limo:[0,5.3],ev:[1,4.3],jeep:[2,3.3],bike:[3,1.8]}
+function plate(word,color){
+ return labels.get('~'+word)||labels.set('~'+word,canvas(256,96,c=>{
+  c.font=/[א-ת]/.test(word)?'700 78px Hebrew':'84px Impactful';c.textAlign='center';c.textBaseline='middle'
+  c.fillStyle=color;c.shadowColor=color;c.shadowBlur=9;c.fillText(word,128,51,240)
+ })).get('~'+word)
+}
+function drawArrival(g,put){
+ const a=g.arrival,t=a.t,{prop,extra}=a
+ // Up through the floor like stage scenery, with a bounce, and down again.
+ const up=min(1,t/beats.in),gone=max(0,min(1,(t-beats.leave)/.4))
+ const k=(1+2.2*(up-1)**3+1.2*(up-1)**2)*(1-gone*gone)
+ if(a.door){
+  const [cell,high,wide,color]=doors[a.door],size=2.95
+  prop.x=a.x;prop.z=a.z-1.45
+  const o=put(prop,'door'+(a.door==='bathroom'&&t>=beats.out?1:cell),size*(k/2-.013),size,{ground:true})
+  o.s.scale.set(size*(1+.25*(1-k)*(1-gone)),max(.001,size*k),1);o.s.renderOrder=0;o.visible=k>.01
+  const word=a.sign||(a.door==='bathroom'?'WC':'')
+  if(word){
+   if(!o.sign){o.sign=billboard(o,plate(word,color));o.sign.renderOrder=1}
+   o.sign.position.y=size*k*high;o.sign.scale.set(size*wide,max(.001,size*wide*.375*k),1)
+  }
+  return
+ }
+ const {x,moving}=rolling(a)
+ if(a.ride==='jesse'){
+  extra.x=x;extra.z=a.z+.1
+  put(extra,'run-jesse'+(moving?floor(t*15)%8:0)+'L',.5,1.25,{ground:true})
+  const hand=g.boss.x-.35,o=put(prop,'blank',-5,.01)
+  prop.x=extra.x;prop.z=extra.z
+  if(!o.leash){o.leash=new T.Mesh(new T.BoxGeometry(1,.022,.022),new T.MeshBasicMaterial({color:0xff4f8b}));o.add(o.leash)}
+  const dx=hand-x-.25,dy=.38,len=Math.hypot(dx,dy)
+  o.leash.visible=t<beats.leave-.4;o.leash.position.set(.25+dx/2,.62+dy/2,0);o.leash.scale.x=len;o.leash.rotation.z=Math.atan2(dy,dx)
+  return
+ }
+ const [cell,w]=rides[a.ride]
+ prop.x=x;prop.z=a.z-(a.ride==='bike'?.35:1.2)
+ if(a.ride==='bike'&&t<beats.here){
+  // Pedal, brake with the back wheel in the air, then ring the bell.
+  const f=t<.78?floor(t*13)%6:t<1.12?6:7
+  put(prop,'bike'+f,.97,2,{ground:true,rot:f===7&&t%.3<.1?.02:0})
+  return
+ }
+ const h=w*.6,o=put(prop,'ride'+cell,h*.484*(a.ride==='bike'?k:1)+(moving?.025*abs(sin(t*31)):0),w,{ground:true,rot:moving?.006*sin(t*23):0})
+ o.s.scale.set(w,max(.001,h*(a.ride==='bike'?k:1)),1);o.s.renderOrder=0
+ o.sh.scale.set(w*.95,w*.2,1);o.visible=x>a.x-9.5&&(a.ride!=='bike'||k>.01)
+}
+function drawSasson(g,put,drawHost,show){
+ const {sasson:s,time:t}=g,size=1.3,opening=s.mode==='entrance'
+ if(opening){
+  if(s.t<cue.smoke+.25)drawHost(s.host)
+  show(s.show,()=>bigEntrance(maps)).sync(s,g.p,cam,size)
+  if(s.t<cue.reveal)return
+ }
+ const pose=sassonPose(s,t),walking=s.speed>.4&&!s.wind
+ const hop=walking?.05*abs(sin(s.stride*2.5)):.012*sin(t*5),wind=s.wind>0?1-s.wind/s.delay:0
+ const thrown=s.mode==='out'?.5*sin(PI*min(1,(t-s.outAt)/.42)):0
+ const o=put(s,'sasson'+pose,s.y+size*.469+hop+thrown,size,{ground:true,rot:s.mode==='strip'&&s.look==='sweater'?.05*sin(t*70):0})
+ o.s.scale.y*=1-.05*wind
+ const flash=s.hit/.089
+ o.s.material.color.setRGB(1+flash*1.9,1-flash*.2,1-flash*.3)
+ o.s.renderOrder=opening?8:1
+ const floor=floorAt(g.room,s.x,s.z,0,s.y+.05)
+ o.sh.position.y=floor+.02;o.sh.scale.set(.72,.42,1)
+ if(!o.mark){o.mark=flat(o,maps.ring,0xffbd52,.95);o.tag=billboard(o,comic('SASSON'));o.tag.scale.set(.93,.31,1)}
+ o.mark.visible=s.mode==='fight';o.mark.position.y=floor+.025
+ o.mark.scale.setScalar(s.wind?1.5-.5*wind:1);o.mark.material.color.setHex(s.wind?0xf73827:0xffbd52)
+ o.tag.visible=s.mode!=='strip'&&!(opening&&s.t<cue.hello);o.tag.position.y=s.y+1.2+hop;o.tag.renderOrder=opening?8:1
 }
 function drawJesse(g,put){
  const {jesse:j,p,time}=g,{mark,mode,from,to,t}=j
@@ -584,7 +664,7 @@ export function render(g){
   if(!pool){pool=new T.Group();scene.add(pool);rendered.set(h,pool);pool.map=flat(pool,maps.puddle,white,.9);pool.position.set(h.x,h.y+.045,h.z)}
   wanted.add(h);pool.map.scale.setScalar(h.r*2.2*min(1,(h.life-h.ttl)*9));pool.map.material.opacity=min(.9,h.ttl)
  }
- for(const foe of g.foes)if(!foe.ghost)g.as(foe,()=>drawFoe(foe))
+ for(const foe of g.foes)if(!foe.ghost&&foe!==g.sasson)g.as(foe,()=>drawFoe(foe))
  function drawFoe(e){
  const win=!!e.downAt,end=win?min(1.04,t-e.downAt):0
  for(let z of e.zones)danger(z,e.wind/e.delay,false)
@@ -698,14 +778,29 @@ export function render(g){
   model.flash.scale.setScalar(e.muzzle?.57:.16+.085*beat)
  }else if(model.sight){model.sight.visible=model.flash.visible=false}
  }
+ if(g.arrival)drawArrival(g,put)
  if(g.jesse)drawJesse(g,put)
  const model3d=(b,make)=>{
   let o=rendered.get(b)
   if(!o){o=make();scene.add(o);rendered.set(b,o)}
   wanted.add(b);o.sync(b,t);return o
  }
+ if(g.sasson)drawSasson(g,put,foe=>g.as(foe,()=>drawFoe(foe)),(key,make)=>{
+  let o=rendered.get(key)
+  if(!o){o=make();scene.add(o);rendered.set(key,o)}
+  wanted.add(key);return o
+ })
  for(let b of g.shots){
   if(b.gone)continue
+  const fate=foresee(g,b)
+  // Walls and shockwaves are big enough to say it themselves.
+  if(fate?.path&&b.wall===undefined){
+   b.road??={}
+   let o=rendered.get(b.road)
+   if(!o){o=shotPath(maps);scene.add(o);rendered.set(b.road,o)}
+   wanted.add(b.road);o.sync(g,b,t)
+  }
+  b.doomed=!!fate?.hit
   if(b.ring){model3d(b,()=>shockRing(maps));continue}
   if(b.wall!==undefined){model3d(b,()=>wallTile(b,maps));continue}
   const ground=floorAt(g.room,b.x,b.z,0,b.y)
@@ -815,6 +910,11 @@ export function render(g){
    }
    wanted.add(b);mesh.position.set(b.x,b.y,b.z);mesh.scale.setScalar(alpha)
    mesh.rotation.set(k*13,b.vy*6,k*9)
+  }else if(b.sweater){
+   // Black wool against a dark room: overexpose it and hang a light behind.
+   const o=put(b,'sweater',b.y,b.size,{alpha:min(1,k*4),rot:.5*sin((1-k)*9)})
+   if(!o.glow){o.glow=billboard(o,maps.halo);o.glow.material.blending=T.AdditiveBlending;o.glow.material.color.setHex(0xffb93a);o.glow.renderOrder=3;o.s.renderOrder=4}
+   o.s.material.color.setRGB(2.5,2.4,3);o.glow.position.y=b.y;o.glow.scale.setScalar(b.size*1.5);o.glow.material.opacity=min(.8,k*3)
   }else if(b.sheet){
    put(b,'sheet',b.y,.36,{alpha:min(1,k*3),rot:b.vx*5+b.ttl*9}).s.scale.x*=.74
   }else if(b.word){

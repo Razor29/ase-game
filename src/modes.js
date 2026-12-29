@@ -19,6 +19,25 @@ export function dice(seed){
  return roll
 }
 export const levelOf=id=>roster.findIndex(d=>d.id===id)
+// ---- The campaign: eight desks, shuffled every time. Yariv chairs the last
+// meeting, and A.M.I.R. (with company) comes after that.
+export const encore=9
+export function saga(seed){
+ return [...dice(seed).deal(tour.map(d=>d.id).filter(id=>id!=='yariv'),8),'yariv',secret.id].map(levelOf)
+}
+export const isSaga=list=>Array.isArray(list)&&list.length===10&&list[8]===levelOf('yariv')&&list[9]===levelOf(secret.id)&&new Set(list).size===10&&list.every(i=>roster[i])
+// Anyone can be first now, so nobody gets to be the easy one.
+// [health, time between attacks, damage]
+const handicap={gal:[.94,1,1],elad:[1.12,1,.94],michael:[1.04,1,1],sean:[1,1.12,.84],daniel:[.96,1.08,.88],yehuda:[1.12,.95,1.05],tal:[1,1.04,.95],yaron:[1.22,.72,1.4],
+ yariv:[.96,1.05,.9],amir:[.86,1.05,.9]}
+// Everybody has read your last fight. It gets harder by position, not by name.
+export function episodeTune(round,difficulty,id){
+ const t=tune({difficulty}),k=min(1,round/7),[hp,time,hurt]=handicap[id]||[1,1,1]
+ t.foeHP*=(1.18+.04*k)*hp;t.foeTime*=(.88-.1*k)*time;t.shotSpeed*=1.08+.07*k;t.hurt*=(1.12+.16*k)*hurt
+ if(difficulty==='oncall')t.hurt*=.88
+ if(difficulty!=='casual'){t.lead=max(t.lead,.72+.13*k);t.combo=round>2}
+ return t
+}
 // Matchups with a reason to be in the same meeting.
 export const pairs=[
  {foes:['daniel','daniel'],name:'Creative differences',line:'Both members of the band showed up.'},

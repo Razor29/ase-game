@@ -1,6 +1,8 @@
 import {jump,fall,startVault,vault} from './air.js'
 import {floorAt} from './layout.js'
 import {callJesse,stepJesse,settleJesse} from './jesse.js'
+import {secretWeapon,stepSasson} from './sasson.js'
+import {arrive,stepArrival} from './arrivals.js'
 import {volleyPath} from './ballistics.js'
 import {isJam,soundcheck,downbeat} from './jam.js'
 import {react} from './banter.js'
@@ -34,6 +36,8 @@ export class Run{
  // opts.tune      numbers from tune.js
  // opts.story     pause for the punchline at half health
  // opts.carry     health, charge and points brought in from the last shift
+ // opts.round     how far into the campaign this is. Later rounds have more health
+ // opts.entrance  let them arrive before it starts
  constructor(level,events,opts={}){
   const data=roster[level]
   if(!data)throw Error('Unknown arena')
@@ -46,7 +50,7 @@ export class Run{
   if(t.noCover)for(const b of this.room.blocks)b.hp=0
   const spots=ids.length>1?[[-1.2,-.5],[1.2,-.7],[0,-2.4]]:[[0,-.48]]
   this.foes=ids.map((id,i)=>{
-   const index=roster.findIndex(d=>d.id===id),hp=round((880+index*62)*t.foeHP),[x,z]=spots[i]
+   const index=roster.findIndex(d=>d.id===id),hp=round((880+(opts.round??index)*62)*t.foeHP),[x,z]=spots[i]
    return {type:id,data:roster[index],index,slot:i,zones:[],preview:null,x,y:0,z,hp,max:hp,stride:0,speed:0,anim:0,hit:0,dir:1,
     cd:1.65*t.foeTime+i*.95,cycle:i*2,wind:0,rush:0,recover:0,enraged:false,turn:i%2?-1:1,route:null,flinch:0,flinchLock:0,exposed:0,strike:0,change:0,reserve:false,muzzle:0,release:0,pulse:0,week:1,move:''}
   })
@@ -61,6 +65,8 @@ export class Run{
   this.hp=min(this.hp,this.maxHP)
   if(this.mode==='inbox')this.director=new Mailroom(this,opts.seed)
   else if(t.jesse)callJesse(this)
+  this.began=0
+  if(opts.entrance)arrive(this)
  }
  // Each boss owns the warnings on the floor. Outside its own turn, the boss
  // in focus answers for the pair.
@@ -89,10 +95,12 @@ export class Run{
   this.fx.push({...point(o,a+PI*.5,(this.rounds%2?1:-1)*.52),y:1.19+(o.y||0),vy:.76,word,size,ttl,life:ttl})
  }
  finish(won){
-  this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time;this.slow=won?1.04:.63
+  this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time-this.began;this.slow=won?1.04:.63
   this.queued=[];this.shots=[];this.hazards=[];this.popTime=0
   for(const e of this.foes){e.zones=[];e.wind=0;e.preview=null}
   if(this.jesse)settleJesse(this.jesse)
+  // Sasson only works here. The result belongs to A.M.I.R.
+  if(this.sasson)this.boss=this.sasson.host
   this.audio(won?'blam':'hurt',1,.8)
   if(won){
    const icon=this.boss.data.icon
@@ -115,7 +123,7 @@ export class Run{
   this.pop(e.type.toUpperCase()+' IS OUT   •   '+next.type.toUpperCase()+' IS COVERING',1.5)
  }
  hurt(n,crit=false,e=this.boss){
-  if(this.result||e.ghost||e.downAt)return
+  if(this.result||e.ghost||e.downAt||this.arrival)return
   n=round(n)
   const dealt=min(n,e.hp)
   e.hp=max(0,e.hp-n);e.hit=.089;this.hit=.105
@@ -137,6 +145,7 @@ export class Run{
   this.fx.push({...q,y:h,life:.154,ttl:.154,star:true,size:n>25?.74:.38,crit})
   if(this.gun||crit||this.rounds%3===1||n>24)this.word(e,crit?'−'+n+'!':'−'+n,n>=30?.94:.76)
   this.burst({x:e.x+.26*(random()-.5),z:e.z},null,3,e.y+.65+.48*random())
+  if(secretWeapon(this,e,n))return
   if(!e.hp)return this.fell(e)
   if(!e.enraged&&e.hp<=e.max*.5){
    e.enraged=true;e.takeOff=true;this.talk=0
@@ -220,7 +229,7 @@ export class Run{
   for(const e of this.living){
    const d=dist(p,e),h=p.y-e.y+Math.tan(p.pitch)*d
    if(d>near||obstacle&&obstacle.range<d)continue
-   if(abs(delta(angle(p,e)-p.a))<atan2((this.gun===1?.79:.49)*big,d)+.012&&h<.81+1.75*(big-1)&&h>-.85){best=e;near=d}
+   if(abs(delta(angle(p,e)-p.a))<atan2((this.gun===1?.79:.49)*(e.small?.82:big),d)+.012&&h<(e.small?.24:.81+1.75*(big-1))&&h>-.85){best=e;near=d}
   }
   return best
  }
@@ -320,6 +329,7 @@ export class Run{
   e.move=id;e.label=moveNames[id];e.wind=e.delay=((hot?.87:1.12)+(e.type==='gal'&&!e.reserve?.19:0))*t.foeTime
   if(e.reserve)e.wind=e.delay=(hot?.78:1.01)*t.foeTime
   e.aim=a;e.target={x:p.x,z:p.z,y:floorAt(this.room,p.x,p.z,.29,p.y+.02)};e.speed=0;e.echo=null;e.strike=0
+  if(e.double){e.double=false;e.wind=e.delay*=.8;this.pop('DOUBLE-BOOKED!',.6)}
   if(isJam(id)){soundcheck(this);e.wind=e.delay*=t.foeTime;e.preview=lines[id]?.slice()||null;return}
   const zone=(x,z,r)=>this.zones.push({y:e.target.y,x:clamp(x,-this.room.x,this.room.x),z:clamp(z,-this.room.z,this.room.z),r,id})
   const lane=(a,w,offset=0)=>this.zones.push({y:e.target.y,x:p.x+cos(a)*offset,z:p.z+sin(a)*offset,w,d:43,a,id})
@@ -564,6 +574,8 @@ export class Run{
    }
   }
   e.cd=max(e.cd*pace,e.recover+.32)
+  // Angry, and late in the campaign: every third attack has a second half.
+  if(this.tune.combo&&hot&&e.cycle%3===0&&!rushing){e.cd=e.recover+.12;e.double=true}
   this.tag(e)
  }
  // The @all condition. Slow, clingy and worth shooting.
@@ -588,6 +600,7 @@ export class Run{
  think(dt){
   const e=this.boss
   if(this.director){this.director.step(dt);return}
+  if(e===this.sasson){stepSasson(this,dt);return}
   if(e.takeOff&&e.summon>0){
    e.summon=max(0,e.summon-dt)
    if(e.flight)vault(this,dt)
@@ -608,14 +621,7 @@ export class Run{
   if(e.wind>0){e.wind=max(0,e.wind-dt);this.track(e);if(!e.wind)this.attack();return}
   if(e.rush>0){charge(this,dt);return}
   if(e.change>0){
-   const prev=e.change
-   e.change=max(0,e.change-dt)
-   if(prev>.49&&e.change<=.49){
-    e.reserve=!e.reserve;e.week++
-    this.burst(e,null,21,.88,e.reserve?0xf3ed8d:0x50ffff)
-    this.audio('rack',.92,e.reserve?.83:1.25)
-    this.pop(e.reserve?'MILUIM  •  CAMERA OFF, M16 ON':'BACK IN OFFICE  •  847 UNREAD',1.15)
-   }
+   this.uniform(e,dt)
    return
   }
   if(e.type==='gal'&&e.cycle&&e.cycle%2===0&&e.switched!==e.cycle&&!e.recover){
@@ -630,6 +636,15 @@ export class Run{
    else{this.windup();return}
   }
   if(!e.perch)footwork(this,dt)
+ }
+ uniform(e,dt){
+  const prev=e.change
+  e.change=max(0,e.change-dt)
+  if(prev<=.49||e.change>.49)return
+  e.reserve=!e.reserve;e.week++
+  this.burst(e,null,21,.88,e.reserve?0xf3ed8d:0x50ffff)
+  this.audio('rack',.92,e.reserve?.83:1.25)
+  this.pop(e.reserve?'MILUIM  •  CAMERA OFF, M16 ON':'BACK IN OFFICE  •  847 UNREAD',1.15)
  }
  projectiles(dt){volley(this,dt);rockets(this,dt)}
  // Gravity for anyone who was knocked out mid-air.
@@ -721,6 +736,11 @@ export class Run{
    if(this.result)return
   }
   this.drop(dt)
+  if(this.arrival){
+   const fire=!!(input.fire||this.press)
+   stepArrival(this,dt,fire);this.press=0
+   if(this.arrival||fire)return
+  }
   for(const foe of this.foes){
    if(foe.downAt)continue
    this.as(foe,()=>this.think(dt))

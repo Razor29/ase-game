@@ -3,7 +3,7 @@ import {MouseLook} from './mouse.js'
 import {inPounce,pounceProgress} from './jesse.js'
 import {tour,names,roster} from './lore.js'
 import {tune,difficulties,perks} from './tune.js'
-import {levelOf,pairs,shift,shiftTune,offers,pairTune,daily,tally,stars,shareDaily,shareInvite,readInvite} from './modes.js'
+import {saga,isSaga,episodeTune,levelOf,pairs,shift,shiftTune,offers,pairTune,daily,tally,stars,shareDaily,shareInvite,readInvite} from './modes.js'
 import {ranks,rank,multiplier} from './style.js'
 import {nf,roman,nameOf,vs,chip,icon,button,nav,kicker as label,figure as art,poster,modeGrid,pairGrid,brief,builder,perkPick,scorecard,crawl} from './pages.js'
 import {acts,reels} from './skits.js'
@@ -31,14 +31,16 @@ const memory=new Map()
 let ctx,fxBus,muted=false,score,scoreOwner,sounds={},read=(key,d)=>{if(memory.has(key))return memory.get(key);try{return JSON.parse(localStorage.getItem('ase-'+key))??d}catch{return d}}
 function store(key,val){memory.set(key,val);try{localStorage.setItem('ase-'+key,JSON.stringify(val))}catch{}}
 
-let records=read('duels',{}),checkpoint=read('round',0),sensitivity=read('sensitivity',1)
+let records=read('duels',{}),checkpoint=read('round',0),order=read('order',null),chapter=0,sensitivity=read('sensitivity',1)
 muted=read('mute',false)
 let musicLevel=read('music',80)
 const musicLabel=()=>muted?'Sound off':'Music '+musicLevel+'%'
 // What the next Run is made of. The campaign is just the plainest plan.
 let plan={mode:'story'},difficulty=difficulties[read('difficulty')]?read('difficulty'):'full'
 let draft={foes:['gal'],rules:[],difficulty:'full'},openInvite=null
-const open=()=>read('secret',false)||checkpoint===9||names.every(n=>records[n])
+// Anyone halfway through an old save keeps the old order.
+if(!isSaga(order))order=roster.map((d,i)=>i)
+const open=()=>read('secret',false)||checkpoint>=9||names.every(n=>records[n])
 const pace=()=>nav('Pace: '+difficulties[difficulty].name,'pace')
 function volumeIcon(){el('audio').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';el('audio').title=muted?'Unmute':'Mute'}
 volumeIcon()
@@ -87,8 +89,21 @@ function tone(f,q,d,type='triangle',vol=.12){
  gain.gain.value=vol;gain.gain.exponentialRampToValueAtTime(.0001,t+d)
  osc.connect(gain).connect(fxBus);osc.start(t);osc.stop(t+d+.01)
 }
+// Filtered noise that slides from one pitch to another: water, tyres, steam.
+function hiss(from,to,d,vol){
+ const n=ctx.sampleRate*d|0,buffer=ctx.createBuffer(1,n,ctx.sampleRate),data=buffer.getChannelData(0)
+ for(let i=0;i<n;i++)data[i]=Math.random()*2-1
+ const b=ctx.createBufferSource(),f=ctx.createBiquadFilter(),gain=ctx.createGain(),t=ctx.currentTime
+ b.buffer=buffer;f.type='bandpass';f.Q.value=1.1;f.frequency.value=from;f.frequency.exponentialRampToValueAtTime(to,t+d)
+ gain.gain.value=vol;gain.gain.setValueAtTime(vol,t+d*.55);gain.gain.exponentialRampToValueAtTime(.0001,t+d)
+ b.connect(f).connect(gain).connect(fxBus);b.start()
+}
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
+ if(n==='flush'){hiss(2600,240,1.25,.5);tone(260,70,.9,'sine',.16);return}
+ if(n==='engine'){tone(62*rate,128*rate,.95,'sawtooth',.13);tone(41*rate,86*rate,1,'square',.07);hiss(300,900,.8,.1);return}
+ if(n==='hum'){tone(180,840,.95,'sine',.12);tone(271,1270,.95,'sine',.06);return}
+ if(n==='bell'){for(const [i,f] of [2093,2637,2093,2637].entries())setTimeout(()=>tone(f,f*.995,.42,'sine',.11),i*85);return}
  if(n==='hop'){tone(106,410,.2,'triangle',.27);tone(69,42,.1,'sine',.28);return}
  if(n==='land'){tone(118,34,.19,'sine',level);tone(309,46,.086,'triangle',level*.53);return}
  if(n==='launch'){tone(99,780,.47,'triangle',.29);tone(295,1260,.37,'sine',.126);return}
@@ -158,11 +173,11 @@ const download=(h)=>'<a class="link" download="ASE-'+h+'.gif" href="clips/'+h+'.
 const count=()=>names.filter(n=>records[n]).length
 
 function home(){
- const more=checkpoint>0&&checkpoint<9
+ const more=checkpoint>0&&checkpoint<10
  plan={mode:'story'}
  view('home','<section class="hero"><h1>ASE<b>WARS</b></h1><div class="ribbon">EPISODES I – IX</div>'+
  '<p>Nine coworkers went to the dark side.<br>HR is not coming.</p>'+
- button(more?'Continue • '+roman(checkpoint):checkpoint===9?'Play again':'Start campaign',more?'continue':'start')+
+ button(more?'Continue • '+roman(checkpoint):checkpoint===10?'Play again':'Start campaign',more?'continue':'start')+
  button('Game modes','modes','btn levels')+
  '<div class="actions">'+(more?nav('Restart','start'):'')+nav('Episodes','choose')+nav('Daily','mode-daily')+nav('Office Cam','reels')+'</div></section>',
  'ASE WARS   /   TEL AVIV',count()?count()+' / 9   DEFEATED':'SIX MODES   //   TEN BOSSES')
@@ -223,13 +238,21 @@ function gallery(i){
 function guide(){
  return '<div class="keys">'+(touch?'<b>Drag Fire</b> to aim and shoot &nbsp; <b>Stick</b> move &nbsp; <b>Jump</b> vault &nbsp; <b>Swap</b> 3 guns':
  '<b>Mouse</b> aim &nbsp; <b>Click / F</b> fire &nbsp; <b>1 2 3</b> guns &nbsp; <b>Space</b> jump &nbsp; <b>WASD</b> move &nbsp; <b>Shift</b> dash &nbsp; <b>Q</b> shield')+
- '</div><p class="fine tones">'+[['#ff3048','Dodge'],['#35fffa','Shoot it back'],['#c168ff','Shoot it down'],['#ffc629','Jump over it']].map(([c,t])=>'<span style="--c:'+c+'">'+t+'</span>').join('')+'</p>'
+ '</div><p class="fine tones"><span style="--c:#ff3048">Red path hits you</span><span style="--c:#3dffb0">Green path misses</span>'+[['#35fffa','Shoot it back'],['#c168ff','Shoot it down'],['#ffc629','Jump over it']].map(([c,t])=>'<span style="--c:'+c+'">'+t+'</span>').join('')+'</p>'
 }
 const episode=i=>'Episode '+roman(i)
+// In the campaign the number is the round. Anywhere else it is the boss.
+const stageNo=()=>quick?level:chapter
+const start=()=>{
+ if(open())store('secret',true)
+ order=saga(Math.random()*1e9>>>0);checkpoint=0
+ store('order',order);store('round',0);opening()
+}
+const enter=n=>{chapter=n;intro(order[n])}
 function intro(i,one=false){
  level=i;quick=one;plan={mode:'story'};scoreOwner={}
  let d=roster[level]
- view('intro','<section class="brief"><div class="reelwrap">'+(i===9?poster(['amir']):film())+'</div><div class="info">'+label(episode(i)+'  •  '+d.room)+
+ view('intro','<section class="brief"><div class="reelwrap">'+(i===9?poster(['amir']):film())+'</div><div class="info">'+label(episode(stageNo())+'  •  '+d.room)+
  '<h2>'+nameOf(d.id)+'</h2><h3>'+d.title+'</h3><p class="tip">'+d.tip+'</p><div class="row">'+button('Fight '+nameOf(d.id),'go')+pace()+nav('Back',quick?'choose':'home')+'</div></div>'+
  '<div class="instructions">'+guide()+'</div></section>','Jump over shots. Land an airborne hit for 50% more damage.',records[d.id]?'Best   '+seconds(records[d.id]):'')
  if(i<9)cue(d.id)
@@ -242,7 +265,7 @@ function hub(){
   daily:d.key===day.key?'✓ '+nf(d.score):'#'+day.number},pace()),touch?'':'1 – 6  /  Pick a mode','')
 }
 function openMode(id){
- if(id==='campaign')return checkpoint>0&&checkpoint<9?intro(checkpoint):opening()
+ if(id==='campaign')return checkpoint>0&&checkpoint<10?enter(checkpoint):start()
  if(id==='pairs')return view('pairs',pairGrid(saved('pairs'),pace()),'Hit one and the other keeps talking','')
  if(id==='custom')return custom()
  if(id==='daily')return standup()
@@ -374,21 +397,22 @@ function finish(won){
  const d=game.data,n=d.id,t=game.endTime,best=records[n]
  if(won){
   if(!best||best>t){records[n]=t;store('duels',records)}
-  if(!quick&&level<9){checkpoint=level+1;store('round',checkpoint)}
-  if(level===8||checkpoint===9)store('secret',true)
+  if(!quick){checkpoint=chapter+1;store('round',checkpoint)}
+  if(level===8||checkpoint>=9)store('secret',true)
  }
  play(won?'upgrade':'crash',.75)
- const next=level<8?button('Next • '+nameOf(names[level+1]),'nextboss'):level===9?button('Game modes','modes'):quick?button('Episodes','choose'):button('Jesse’s review','review')
+ const after=quick?level<8?level+1:-1:chapter<8?order[chapter+1]:-1
+ const next=after>=0?button('Next • '+nameOf(roster[after].id),'nextboss'):level===9?button('Game modes','modes'):quick?button('Episodes','choose'):button('Jesse’s review','review')
  view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n)+'</div><div>'+
- label(episode(level)+'   •   '+d.room)+
+ label(episode(stageNo())+'   •   '+d.room)+
  '<h2>'+nameOf(n)+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
  '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters   •   '+game.grazes+' near misses   •   '+nf(tally(game).total)+' points':d.tip)+'</p>'+
  '<div class="row">'+(won?next:button('Retry','retry'))+nav(won?'Rematch':'See intro',won?'retry':'intro')+(won?'':pace())+(won&&quick&&level===8?'':nav('Episodes','choose'))+nav('Menu')+'</div></div></section>',
- won?'Rival defeated':'Move sideways to dodge',count()+' / 9   DEFEATED')
+ won?!quick&&chapter===9?'Campaign complete. The next one is in a different order':'Rival defeated':'Move sideways to dodge',count()+' / 9   DEFEATED')
 }
 function review(){
- view('review','<section class="cinema"><div class="hline"><h2>9 bosses <span>down!</span></h2>'+button('Episode X','duel-9')+'</div>'+film()+'<div class="row">'+nav('Main menu')+nav('Pet Jesse','pet')+nav('Game modes','modes')+download('jesse')+'</div></section>',
- 'Unlocked   /   Episode X: something in the server room woke up','Campaign complete')
+ view('review','<section class="cinema"><div class="hline"><h2>9 bosses <span>down!</span></h2>'+button('Episode X',quick?'duel-9':'nextboss')+'</div>'+film()+'<div class="row">'+nav('Main menu')+nav('Pet Jesse','pet')+nav('Game modes','modes')+download('jesse')+'</div></section>',
+ 'Unlocked   /   Episode X: something in the server room woke up',quick?'':'One to go')
  cue('jesse');play('jesse',.83)
 }
 // The yellow text. It can be skipped at any point, and stands still for
@@ -401,7 +425,7 @@ function opening(){
   c.fillStyle=i%9?'#ffffff':'#ffe7a8';c.globalAlpha=.25+Math.random()*.75
   const r=Math.random()**4*2.6+.5;c.fillRect(Math.random()*1600,Math.random()*900,r,r)
  }
- content.querySelector('.scroll').addEventListener('animationend',()=>{if(screen==='crawl')intro(0)})
+ content.querySelector('.scroll').addEventListener('animationend',()=>{if(screen==='crawl')enter(0)})
 }
 function pause(){
  if(!playing||game.result)return
@@ -411,9 +435,9 @@ function pause(){
  '<p class="tip">'+(g.director?'Green mail on a hook is phishing. Let it go past. Everything else, shoot.':g.boss.data.tip)+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav(musicLabel(),'music')+
  (endless?nav('Clock out','quit'):nav('Retry','retry'))+(story?nav('Episodes','choose'):'')+nav('Menu')+'</div></div>','Blue pads launch you. Gold pickups double damage for 6 seconds.')
 }
-function recruit(){
+function recruit(again=false){
  const events={play,finish},m=plan.mode
- if(m==='story')return new Run(level,events,{tune:tune({difficulty})})
+ if(m==='story')return new Run(level,events,{tune:episodeTune(stageNo(),difficulty,roster[level].id),round:stageNo(),entrance:!again})
  if(m==='inbox')return new Run(levelOf('yariv'),events,{foes:['yariv'],mode:m,seed:plan.seed,tune:tune({difficulty})})
  if(m==='overtime'){
   const s=plan.shift=shift(plan.seed,plan.n)
@@ -423,13 +447,14 @@ function recruit(){
 }
 const banner=()=>{
  const m=plan.mode,r=m==='overtime'?plan.shift.rules:plan.rules||[]
- return [m==='story'?episode(level):m==='overtime'?'Overtime  /  Shift '+plan.n:m==='inbox'?'Inbox Zero':m==='daily'?'Daily  #'+plan.day.number:m==='pairs'?'Double-booked':'Custom invite',r]
+ return [m==='story'?episode(stageNo()):m==='overtime'?'Overtime  /  Shift '+plan.n:m==='inbox'?'Inbox Zero':m==='daily'?'Daily  #'+plan.day.number:m==='pairs'?'Double-booked':'Custom invite',r]
 }
-function go(resume=false){
+// Once is a grand entrance. After a loss it is a queue.
+function go(resume=false,again=false){
  warmed=true
  if(!resume)try{
   if(screen!=='intro'&&screen!=='briefing')scoreOwner={}
-  game=recruit();level=game.level
+  game=recruit(again);level=game.level
   if(touch&&(screen==='intro'||screen==='briefing')&&!game.director&&!matchMedia('(prefers-reduced-motion:reduce)').matches)game.introTime=.86
   if(plan.mode==='overtime')game.pop('SHIFT '+plan.n+'   /   '+vs(game.foes.map(e=>e.type)).toUpperCase(),1.6)
   setup(game);render(game)
@@ -469,8 +494,8 @@ function cmd(s){
  soundOn();tone(275,640,.092,'square',.037)
  let [a,v]=s.split('-')
  switch(a){
- case 'start':opening();break
- case 'skip':intro(0);break
+ case 'start':start();break
+ case 'skip':enter(0);break
  case 'modes':hub();break
  case 'mode':openMode(v);break
  case 'pair':match(+v);break
@@ -491,16 +516,17 @@ function cmd(s){
   el('foot').textContent=difficulties[difficulty].blurb
   break
  }
- case 'continue':intro(checkpoint);break
+ case 'continue':enter(checkpoint);break
  case 'choose':choose();break
  case 'reels':gallery(0);break
  case 'next':case 'prev':gallery(reels.indexOf(reel.h)+(a==='next'?1:-1));break
  case 'pet':if(reel)reel.pet=1;play('jesse',.9);el('foot').textContent='JESSE APPROVES   /   +1 GOOD HUMAN';break
  case 'duel':if(+v<9||open())intro(+v,true);break
- case 'nextboss':intro(level+1,quick);break
+ case 'nextboss':quick?intro(level+1,true):enter(min(9,chapter+1));break
  case 'intro':intro(level,quick);break
  case 'review':review();break
- case 'go':case 'retry':go();break
+ case 'go':go();break
+ case 'retry':go(false,true);break
  case 'resume':go(true);break
  case 'music':{
   if(muted)toggleSound()
@@ -687,11 +713,11 @@ function updateHUD(){
  const room=el('stage').firstElementChild
  if(mail)put(room,mail.rest>0&&mail.wave?'Coffee break':mail.left+' unread')
  else if(!crowd&&g.jesse)put(room,e.type==='yariv'?'Dodge Jesse  /  Hit Yariv':'Dodge Jesse too')
- else if(!crowd&&e.type==='gal')put(room,'Week '+e.week+'  /  '+(e.reserve?'On base':'In office'))
+ else if(!crowd&&e.type==='gal')put(room,'Week '+max(1,e.week)+'  /  '+(e.reserve?'On base':'In office'))
  const caller=g.foes.find(f=>f.wind>0&&!f.downAt),telegraph=!!caller,zones=g.foes.flatMap(f=>f.zones),insideZone=zones.some(z=>inside(z,g.p))
  const share=mail?mail.size?mail.left/mail.size:0:e.hp/e.max
  put(el('bossName'),mail?mail.wave?'Wave '+mail.wave+'   /   '+mail.title:'Checking for new mail…':
-  nameOf(e.type)+(e.type==='gal'?'  •  '+(e.reserve?'MILUIM':'OFFICE'):'')+'   /   '+Math.ceil(100*share)+'%')
+  e.ghost&&(g.arrival||e.mode==='entrance')?'? ? ?':nameOf(e.type)+(e.type==='gal'?'  •  '+(e.reserve?'MILUIM':'OFFICE'):'')+'   /   '+Math.ceil(100*share)+'%')
  if(crowd)[...el('others').children].forEach((node,i)=>{
   const f=g.foes[i]
   scale(node.lastElementChild,f.hp/f.max);node.className=f.downAt?'out':f===e?'on':''
@@ -745,6 +771,8 @@ function updateHUD(){
   if(w.move==='soda'||w.move==='bread')avoid='Leave the circles'
   if(w.move==='monologue')avoid='Find the green gap'
   if(w.move==='hallucinate')avoid='Dodge the solid ones'
+  if(w.move==='chairs')avoid='Shoot the chairs!'
+  if(w.move==='stomp')avoid='Jump!'
   const language=w.move==='papers'?'he':'en'
   if(warning.firstChild.lang!==language)warning.firstChild.lang=language
   if(w.reserve||w.move==='riff'||w.move==='solo')avoid='Jump or strafe'
@@ -768,15 +796,17 @@ function updateHUD(){
  }
  // Point at whoever is about to attack from behind, or else at the target.
  const lost=caller||e,off=delta(angle(g.p,lost)-g.p.a),edge=el('behind')
- put(edge,!mail&&Math.abs(off)>halfFov()&&!g.result?(off<0?'◀  '+nameOf(lost.type):nameOf(lost.type)+'  ▶'):'')
+ const whom=lost.ghost?'? ? ?':nameOf(lost.type)
+ put(edge,!mail&&Math.abs(off)>halfFov()&&!g.result?(off<0?'◀  '+whom:whom+'  ▶'):'')
  edge.classList.toggle('left',off<0)
  el('blood').style.color=g.ouch?'#ff2025':'#39faf0';el('blood').style.opacity=g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:g.high?.12:0
  if(insideZone&&!g.shield&&!g.rush)el('blood').style.color='#ff2840'
  else if(!g.ouch&&g.high)el('blood').style.color='#ffc21f'
  put(el('pop'),g.result?(g.result==='win'?'K.O.!':'DOWN!'):g.popTime>0?g.banner:'')
- let tip=g.introTime?'Blue pads launch   •   Gold tokens double damage':!g.rounds&&g.time<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
+ const clock=g.time-g.began
+ let tip=g.arrival?touch?'Press fire to skip':'Click to skip':g.introTime?'Blue pads launch   •   Gold tokens double damage':!g.rounds&&clock<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
   g.reload?'Reloading…':returning?'Fire to return!':!mail&&facing(g)&&!g.onTarget()?facing(g)?.block.solid?'Jump to climb   /   Dash to flank':'Break cover for supplies':
-  g.time<6&&!telegraph?(touch?'Jump over shots   /   Dash to counter':'Space   •   Jump      /      Shift   •   Dash'):''
+  clock<6&&!telegraph?(touch?'Jump over shots   /   Dash to counter':'Space   •   Jump      /      Shift   •   Dash'):''
  const pounce=el('pounce')
  pounce.hidden=!g.jesse?.mark
  if(!pounce.hidden){
@@ -785,7 +815,10 @@ function updateHUD(){
   put(pounce.querySelector('span'),clear?'Clear!':'Pounce • Dodge!')
   scale(pounce.querySelector('i'),pounceProgress(g.jesse))
  }
- put(el('hint'),g.result||telegraph||g.popTime||!pounce.hidden?'':tip)
+ const opening=g.boss===g.sasson&&g.sasson.mode==='entrance'&&!g.result
+ hud.classList.toggle('opening',opening);hud.classList.toggle('arriving',!!g.arrival)
+ el('pop').classList.toggle('title',opening&&g.banner[1]===' ')
+ put(el('hint'),opening||g.result||telegraph||g.popTime||!pounce.hidden?'':tip)
  put(el('hp'),g.hp+' HP');put(el('gunname'),burst?'Rapid '+Math.ceil(g.boost)+'s':['CC-9000','Panini','PDF-614'][g.gun]);put(el('ammo'),g.ammo+' / '+g.cap)
  put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
  put(el('skill').children[1],g.shield?seconds(g.shield):round(g.charge*10)+'%')

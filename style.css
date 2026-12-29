@@ -504,3 +504,9 @@ section.perks{text-align:center;width:min(88vw,132vh)}
  .scroll{width:86vw;margin-left:-43vw;font-size:6.2vw;text-align:center}.logo{font-size:38vw}.skip{bottom:auto;top:11vh}
  .tilt{perspective:52vh}
 }
+/* Sasson's entrance: clear the stage and let the shadow have the whole frame. */
+#hud #boss,#hud #flair,#hud #radar{transition:opacity .35s}
+#hud.opening #boss,#hud.opening #flair,#hud.opening #radar,#hud.opening #target{opacity:0}
+#pop.title{font-size:min(17vmin,13vw);bottom:auto;top:56%;letter-spacing:-.02em;text-shadow:0 .05em 0 #7a1022,0 .1em .3em #000}
+/* On a tall screen the title would sit on top of whatever they are saying. */
+@media(max-aspect-ratio:1/1){#hud.arriving #pop{bottom:36vh}}

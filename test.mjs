@@ -9,9 +9,13 @@ import {tour,names,moveNames,roster} from './src/lore.js'
 import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
 import {trickShot} from './src/volley.js'
+import {cue,stage} from './src/sasson.js'
+import {foresee} from './src/foresight.js'
+import {arrivals,beats} from './src/arrivals.js'
+import {shadowSize,sassonPose} from './src/entrance.js'
 import {acts} from './src/skits.js'
 import {tune,perks,conditions,difficulties} from './src/tune.js'
-import {pairs,pairTune,shift,shiftTune,offers,daily,tally,stars,levelOf,inviteLink,readInvite,shareDaily} from './src/modes.js'
+import {saga,isSaga,episodeTune,pairs,pairTune,shift,shiftTune,offers,daily,tally,stars,levelOf,inviteLink,readInvite,shareDaily} from './src/modes.js'
 import {kinds} from './src/inbox.js'
 
 const silent={play(){},song(){},finish(){}}
@@ -893,3 +897,139 @@ test('scores stay in range and grades follow them',()=>{
  let last=0
  for(let n=0;n<20000;n+=500){assert.ok(stars(n)>=last);last=stars(n)}
 })
+
+// ---- Sasson
+const wait=(g,seconds,input=idle())=>{for(let i=0;i<seconds*60;i++)g.step(1/60,input)}
+const lastStand=(opts)=>{
+ const g=new Run(9,silent,opts);wait(g,.5)
+ g.boss.enraged=true;g.boss.hp=Math.ceil(g.boss.max*.3);g.hurt(Math.ceil(g.boss.max*.1),false,g.boss)
+ return g
+}
+test('A.M.I.R. calls Sasson once, near the end, and steps out until he is done',()=>{
+ const g=lastStand(),s=g.sasson,amir=s.host
+ assert.ok(s&&s.type==='sasson');assert.equal(g.boss,s);assert.deepEqual(g.foes,[s])
+ assert.equal(amir.hp,Math.ceil(amir.max*.28),'the last hit cannot skip the scene')
+ assert.equal(g.living.length,0,'nobody can be shot during the entrance')
+ const hp=g.hp;g.shots.push({x:g.p.x,z:g.p.z,y:.8,vx:0,vz:0,age:1,bounce:0,damage:50,owner:amir,closest:9})
+ wait(g,cue.fight+.1);assert.equal(g.hp,hp,'the entrance is safe to watch')
+ assert.deepEqual(g.living,[s]);assert.equal(s.look,'sweater')
+ g.hurt(s.max*.9,true,s);assert.equal(s.hp,Math.ceil(s.max*.5));assert.equal(s.mode,'strip')
+ g.hurt(500,true,s);assert.equal(s.hp,Math.ceil(s.max*.5),'he cannot be hit while changing')
+ g.protection=99;wait(g,2);assert.equal(s.look,'gold');assert.equal(s.mode,'fight')
+ g.hurt(s.max,true,s);assert.equal(s.mode,'out');assert.ok(!g.result)
+ assert.equal(g.boss,amir);assert.deepEqual(g.living,[amir]);assert.ok(amir.exposed>2)
+ g.hurt(5,false,amir);assert.equal(g.sasson,s);assert.equal(g.boss,amir,'he is only called once')
+ g.hurt(amir.hp,true,amir);assert.equal(g.result,'win')
+})
+test('Sasson only works for A.M.I.R., and only one on one',()=>{
+ for(const [level,foes] of [[9,['amir','gal']],[0,['gal']]]){
+  const g=new Run(level,silent,{foes});wait(g,.3)
+  g.boss.enraged=true;g.boss.hp=20;g.hurt(5,false,g.boss);assert.ok(!g.sasson)
+ }
+})
+test('Sasson walks up, throws chairs and stomps, and losing to him counts as losing to A.M.I.R.',()=>{
+ const g=lastStand(),s=g.sasson,seen=new Set();g.protection=1e3
+ wait(g,cue.fight+.1);const far=dist(s,g.p)
+ for(let i=0;i<1500;i++){
+  g.step(1/60,idle());for(const x of g.shots)seen.add(x.ring?'ring':x.icon)
+  if(i===500){g.hurt(s.max,true,s)}
+  assert.ok(Math.abs(s.x)<=g.room.x+.01&&Math.abs(s.z)<=g.room.z+.01&&Number.isFinite(s.y))
+ }
+ assert.ok(seen.has('s12')&&seen.has('ring'));assert.ok(dist(s,g.p)<far)
+ g.protection=0;g.shield=0;g.rush=0;g.damage(9999,false,s);assert.equal(g.result,'lose');assert.equal(g.boss.type,'amir')
+})
+test('Sasson never gets stuck on the furniture',()=>{
+ for(const [x,z] of [[0,3.4],[3.5,2],[-4,-2],[0,-4],[6,6]]){
+  const g=lastStand(),s=g.sasson;Object.assign(g.p,{x,z});g.protection=1e4;wait(g,cue.fight+.1)
+  let still=0,longest=0,at={x:s.x,z:s.z}
+  for(let i=0;i<1500;i++){
+   g.step(1/60,idle())
+   if(dist(s,at)>.6){at={x:s.x,z:s.z};still=0}else longest=Math.max(longest,still+=1/60)
+  }
+  assert.ok(longest<6,'stood still for '+longest.toFixed(1)+' s with the player at '+x+','+z)
+ }
+})
+test('he appears far away, in the open, in front of the player',()=>{
+ for(const [x,z,a] of [[0,3.4,0],[3,2,-1],[-4,-3,2.4],[0,0,Math.PI]]){
+  const g=new Run(9,silent);Object.assign(g.p,{x,z,a});const spot=stage(g)
+  assert.ok(dist(spot,g.p)>7,'far away: '+dist(spot,g.p));assert.ok(floorAt(g.room,spot.x,spot.z)<1.7)
+  assert.ok(Math.abs(delta(angle(g.p,spot)-a))<1.2,'on screen, or nearly')
+ }
+})
+test('the shadow is enormous and the man is not',()=>{
+ const biggest=Math.max(...Array.from({length:75},(_,i)=>shadowSize(i/10,1.3)))
+ assert.ok(biggest>8);assert.ok(Math.abs(shadowSize(cue.reveal,1.3)-1.3)<.01)
+ assert.equal(sassonPose({mode:'entrance'},0),0);assert.equal(sassonPose({mode:'out',outAt:0},2),15)
+ assert.ok(statSync('assets/sasson.webp').size>1e5)
+})
+
+// ---- The shuffled campaign
+test('every campaign has its own order, and the finale never moves',()=>{
+ const firsts=new Set(),orders=new Set()
+ for(let seed=1;seed<300;seed++){
+  const o=saga(seed);assert.ok(isSaga(o));assert.deepEqual(o,saga(seed))
+  assert.equal(roster[o[8]].id,'yariv');assert.equal(roster[o[9]].id,'amir')
+  firsts.add(o[0]);orders.add(o.join())
+ }
+ assert.equal(firsts.size,8,'anyone but the finale can open');assert.ok(orders.size>290)
+ for(const junk of [null,[],[1,2,3],[0,0,1,2,3,4,5,6,8,9],[8,1,2,3,4,5,6,7,0,9],'0123456789'])assert.ok(!isSaga(junk))
+})
+test('the campaign gets harder by round, whoever is in it',()=>{
+ for(const d of Object.keys(difficulties))for(const {id} of roster){
+  const early=episodeTune(0,d,id),late=episodeTune(7,d,id),plain=tune({difficulty:d})
+  assert.ok(late.foeTime<early.foeTime&&late.hurt>early.hurt&&late.shotSpeed>early.shotSpeed&&late.foeHP>early.foeHP)
+  assert.ok(early.shotSpeed>plain.shotSpeed)
+ }
+ assert.ok(new Run(0,silent,{round:7}).boss.max>new Run(0,silent,{round:0}).boss.max)
+ assert.equal(new Run(5,silent,{round:2}).boss.max,new Run(1,silent,{round:2}).boss.max)
+})
+// ---- Entrances
+test('everyone has an entrance, cannot be shot during it, and ends up on the mark',()=>{
+ for(let level=0;level<10;level++){
+  const g=new Run(level,silent,{entrance:true,round:level}),e=g.boss,plain=new Run(level,silent).boss
+  assert.ok(arrivals[e.type],e.type+' just stands there')
+  assert.equal(g.living.length,0)
+  let spoke='';const hp=g.hp
+  for(let i=0;i<60*beats.end+5&&g.arrival;i++){g.step(1/60,idle());if(g.arrival)g.hurt(50,false,e);if(g.talk&&g.banter)spoke=g.banter;assert.ok(Number.isFinite(e.x+e.y+e.z))}
+  assert.ok(!g.arrival);assert.equal(spoke,arrivals[e.type].line)
+  assert.equal(e.hp,e.max);assert.equal(g.hp,hp);assert.ok(!e.reserve&&!e.ghost)
+  assert.ok(dist(e,plain)<.02)
+  g.protection=99;wait(g,1);g.hurt(1e5,false,e);assert.ok(g.endTime<1.2,'the entrance is not on the clock')
+ }
+ assert.equal(new Run(0,silent).arrival,undefined)
+})
+test('a fresh click skips the entrance. The click that started the fight does not',()=>{
+ const g=new Run(4,silent,{entrance:true}),held={...idle(),fire:true}
+ wait(g,.8,held);assert.ok(g.arrival)
+ wait(g,.1);wait(g,.05,held);assert.ok(!g.arrival);assert.ok(!g.boss.ghost)
+})
+test('Sasson’s entrance is not on the clock either',()=>{
+ const g=lastStand();g.protection=99;const at=g.time
+ wait(g,cue.fight+.1);assert.ok(g.time-g.began<at+.3)
+})
+// ---- Red means it hits you. Green means it does not.
+test('a shot does exactly what its path says',()=>{
+ let red=0,green=0,wrong=0
+ for(let level=0;level<9;level++)for(let k=0;k<24;k++){
+  const g=new Run(level,silent),e=g.boss
+  Object.assign(g.p,{x:(k%6-2.5)*.42,z:1.2+(k>>2)*.7});g.boss.aim=0
+  e.target={x:0,z:3,y:0};e.aim=angle(e,e.target);g.foes=[];g.shots=[]
+  const kind=[{},{ball:true,bounce:2,rally:0},{paper:true,copy:1},{tracer:true,y:1.02},{size:.95},{bounce:1,gold:true,phase:1},{homing:1.4,until:1.2},{swing:.5,bearing:e.aim}][k%8]
+  const s=g.launch(e,e.aim,'s2',3.6,{...kind}),f=foresee(g,s),said=f.hit,soon=f.t,start=g.time
+  let hit=0,p={...g.p};g.damage=()=>{hit=g.time-start||1e-9}
+  for(let i=0;i<420&&g.shots.length&&!hit;i++){g.time+=1/60;g.projectiles(1/60);Object.assign(g.p,p)}
+  said?red++:green++
+  if(said!==!!hit)wrong++
+  else if(hit)assert.ok(Math.abs(hit-soon)<.09,'and when: '+hit+' vs '+soon)
+ }
+ assert.ok(red>40&&green>40,red+' red, '+green+' green');assert.ok(wrong<=2,wrong+' broken promises')
+})
+test('jumping turns a shockwave green, and stepping aside turns a shot green',()=>{
+ const g=new Run(0,silent),e=g.boss;wait(g,.1);e.target={x:g.p.x,z:g.p.z,y:0};e.aim=angle(e,g.p)
+ const s=g.launch(e,e.aim,'s2',3.6);assert.ok(foresee(g,s).hit)
+ g.p.x+=1.2;assert.ok(!foresee(g,s).hit);g.p.x-=1.2
+ g.ring(e);const ring=g.shots.at(-1);ring.r=dist(e,g.p)-.9
+ g.time+=.001;assert.ok(foresee(g,ring).hit)
+ g.p.grounded=false;g.p.y=.7;g.p.vy=6;g.time+=.001;assert.ok(!foresee(g,ring).hit)
+})
+test('new art exists',()=>{for(const f of ['doors','rides','bike','sasson'])assert.ok(statSync('assets/'+f+'.webp').size>1e5)})

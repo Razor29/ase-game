@@ -1,12 +1,12 @@
 import {blocked,smash} from './arena.js'
 import {floorAt} from './layout.js'
 import {fly} from './frisbee.js'
+import {glide,drift,rebound,pass,reachOf} from './foresight.js'
 import {react} from './banter.js'
 import {flair} from './style.js'
 
 const {sin,cos,hypot,abs,min,max,atan2,PI,round,random}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
-const swing=a=>atan2(sin(a),cos(a))
 const owner=(g,s)=>s.owner.downAt?g.living[0]||s.owner:s.owner
 // Highlighted balls, certificates and golden eggs can be shot back.
 // Project onto the actual firing line. Never pull the crosshair to a target.
@@ -115,11 +115,8 @@ function advance(g,s,dt,newborn){
    return true
   }
  }
- s.age+=dt
  const start={x:s.x,z:s.z,y:s.y}
- const y=(s.base||0)+(s.lift||0)*min(1,s.age/(s.travel||1))
- if(!s.back)s.y+=y-(s.lastY??s.base??0)
- s.lastY=y
+ glide(p,s,dt)
  if(s.back){
   const e=s.owner=owner(g,s)
   const d=hypot(e.x-s.x,e.z-s.z)
@@ -145,51 +142,24 @@ function advance(g,s,dt,newborn){
   const v=9+3*((s.returns||1)-1)
   s.vx=(e.x-s.x)*v/d;s.vz=(e.z-s.z)*v/d
   s.y+=dt*(e.y+1.16-s.y)*6
- }else if(s.paper)s.y=y+.86+.23*sin(PI*min(1,s.age/s.travel))+.045*cos(s.age*14+s.copy)
- else if(s.ball)s.y=y+.28+.68*abs(sin(s.age*5.1+1.1))
- else if(s.hatch)s.y=y+.75+.22*sin(PI*s.age/s.hatch)
- else if(s.gold)s.y=y+.71+.18*sin(s.age*6+s.phase)
- else if(s.swing){
-  const t=s.age*.95
-  s.vx=sin(s.bearing+t*s.swing)*s.speed;s.vz=-cos(s.bearing+t*s.swing)*s.speed
  }
- if(s.homing&&!s.back&&s.age<s.until){
-  // It turns at a fixed rate and gives up once it is past you, so a late
-  // sidestep always beats it.
-  const now=atan2(s.vx,-s.vz),off=swing(atan2(p.x-s.x,s.z-p.z)-now)
-  if(abs(off)<1.5){
-   const a=now+clamp(off,-s.homing*dt,s.homing*dt),v=hypot(s.vx,s.vz)
-   s.vx=sin(a)*v;s.vz=-cos(a)*v
-  }
- }
- const pace=s.back||s.tracer||s.wall!==undefined?1:min(1,.45+3.4*s.age)
- s.x+=s.vx*dt*pace;s.z+=s.vz*dt*pace
+ drift(s,dt)
  const hit=blocked(room,start,s,s.wave?.34:.08,start.y,s.y)
  if(hit){
   smash(g,hit.block,s.wave||s.back?3:1,s)
   if(g.result||g.cutIn)return false
   if(!s.back||hit.block.solid)return false
  }
- for(const i of ['x','z']){
-  const border=room[i]+.29
-  if(abs(s[i])<=border)continue
-  if(s.bounce>0){
-   s.bounce--;s['v'+i]*=-1;s[i]=Math.sign(s[i])*border;s.swing=0
-   g.audio(s.ball?'ping':'pew',.12,1.36)
-   g.burst(s,null,3,s.y,0xffeb4e)
-  }else{
-   if(s.tracer)g.burst(s,null,4,s.y,0xffb11a)
-   return false
-  }
+ if(!rebound(room,s,()=>{g.audio(s.ball?'ping':'pew',.12,1.36);g.burst(s,null,3,s.y,0xffeb4e)})){
+  if(s.tracer)g.burst(s,null,4,s.y,0xffb11a)
+  return false
  }
  if(s.hatch&&s.age>s.hatch){newborn.push(s);g.burst(s,null,5,s.y,0xffc746);return false}
  if(!s.back){
   // Sweep the whole step, so nothing fast can skip through you.
-  const dx=s.x-start.x,dz=s.z-start.z,len=dx*dx+dz*dz
-  const t=len?clamp(((p.x-start.x)*dx+(p.z-start.z)*dz)/len,0,1):0
-  const near=hypot(start.x+dx*t-p.x,start.z+dz*t-p.z),at=start.y+(s.y-start.y)*t
+  const {near,y:at}=pass(start,s,p)
   const level=at+.13>p.y&&at-.13<p.y+1.32
-  if(level&&near<(s.wave?.6:s.wall!==undefined?.5:s.size?.2+s.size*.26:.34))return hits(g,s)
+  if(level&&near<reachOf(s))return hits(g,s)
   if(near<s.closest)s.closest=near
   else if(!s.grazed&&!s.fake&&near>s.closest+.08&&s.closest<.95&&(level||at<p.y+.2)&&!g.shield)graze(g,s)
  }

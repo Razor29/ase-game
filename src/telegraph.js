@@ -50,13 +50,14 @@ const lying=()=>new T.PlaneGeometry(1,1).rotateX(-PI/2)
 function plane(root,map,color,opacity=1,extra={}){
  const m=new T.Mesh(lying(),basic({map,color,opacity,...extra}));root.add(m);return m
 }
-// ---- Aim lines: amber while the boss follows you, white once committed.
+// ---- Aim lines: amber while the boss follows you. Once committed, red if
+// you are standing in it and green if you are not.
 export function aimLines(maps){
  const root=new T.Group();root.lanes=[]
  root.sync=(g,e,time)=>{
   const list=e.wind>0&&e.preview||[],lanes=[]
   for(const line of list){
-   if(line.gap===undefined)lanes.push({a:line.a||0,w:.34,side:0})
+   if(line.gap===undefined)lanes.push({a:line.a||0,w:.34,side:0,bend:e.move==='saucers'&&line.a})
    else for(const s of [-1,1]){
     // Both sides of the wall, with the way through marked in green.
     const inner=line.gap+s*1.05,outer=s*6.2,w=max(.2,abs(outer-inner))
@@ -74,7 +75,9 @@ export function aimLines(maps){
    m.position.set(cx,e.y+.06+rise*min(1,len/2/reach),cz)
    m.rotation.set(Math.atan2(rise,reach),-a,0,'YXZ')
    m.scale.set(l.w,1,len)
-   m.material.color.setHex(l.safe?tones.safe:e.locked?0xffffff:e.enraged?0xff4a3a:0xffa22e)
+   // A lane that curves cannot be judged from a straight line, so it stays white.
+   const off=abs((g.p.x-e.x)*cos(a)+(g.p.z-e.z)*sin(a)-l.side),clear=off>l.w/2+.2
+   m.material.color.setHex(l.safe?tones.safe:!e.locked?0xffa22e:l.bend?0xffffff:clear?tones.safe:tones.dodge)
    m.material.opacity=l.safe?.55+.25*sin(time*9):(e.locked?.95:.4+.3*beat)*(l.wide?.42:1)
   })
  }
@@ -86,7 +89,8 @@ export function landing(maps){
  root.sync=(s,time)=>{
   const t=min(1,s.age/s.travel)
   root.position.set(s.tx,s.ty+.055,s.tz)
-  spot.scale.setScalar(s.r*2);spot.material.opacity=.45+.45*t+.1*sin(time*24);spot.rotation.y=time*1.3
+  spot.scale.setScalar(s.r*2);spot.material.opacity=(s.doomed?.5:.22)+.4*t+.1*sin(time*24);spot.rotation.y=time*1.3
+  spot.material.color.setHex(s.doomed?tones.dodge:tones.safe);clock.material.color.setHex(s.doomed?0xfff0b0:tones.safe)
   clock.position.y=.02;clock.scale.setScalar(s.r*2*(2.3-1.2*t));clock.material.opacity=.4+.6*t
  }
  return root
@@ -102,7 +106,10 @@ export function shockRing(maps){
   root.position.set(s.x,s.y,s.z)
   wall.scale.set(s.r,1,s.r);wall.position.y=.21;lip.scale.set(s.r,1,s.r);lip.position.y=.42
   floor.scale.setScalar(s.r*2.29);floor.position.y=.035
-  wall.material.opacity=.4+.16*sin(time*30)
+  // Green the moment your jump is going to clear it.
+  const k=s.doomed?tones.jump:tones.safe
+  wall.material.color.setHex(k);floor.material.color.setHex(k)
+  wall.material.opacity=(s.doomed?.42:.2)+.14*sin(time*30)
  }
  return root
 }
@@ -115,7 +122,7 @@ export function wallTile(s,maps){
  root.sync=(s,time)=>{
   root.position.set(s.x,s.y-.95,s.z);root.rotation.y=-atan2(s.vx,-s.vz)
   const up=min(1,s.age*5);tile.scale.y=up;tile.position.y=.02+.875*up+.03*sin(time*8+s.wall)
-  edge.position.set(0,.05,-.9)
+  edge.position.set(0,.05,-.9);edge.material.color.setHex(s.doomed?tones.dodge:tones.safe)
  }
  return root
 }

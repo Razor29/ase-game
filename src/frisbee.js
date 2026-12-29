@@ -57,6 +57,18 @@ function impact(g,s){
  g.burst(s,null,19,s.y,0x9eeeff)
  return false
 }
+// Where the disc is at its current age. False once it is back in the hand.
+export function orbit(room,s,e){
+ // A half ellipse on the way out. The return leg swings wide and
+ // converges on the thrower's current position without tracking the player.
+ const u=s.age/s.travel,t=min(1,u),v=clamp((u-1)/1.25,0,1)
+ const bend=s.bend*(sin(PI*t)-1.48*sin(PI*v))
+ const overshoot=sin(PI*v)*1.1*(1-v)
+ s.x=bound(mix(mix(s.sx,s.tx,t),e.x,v*v)+cos(s.a)*bend+sin(s.a)*overshoot,room.x)
+ s.z=bound(mix(mix(s.sz,s.tz,t),e.z,v*v)+sin(s.a)*bend-cos(s.a)*overshoot,room.z)
+ s.y=s.base+s.rise*t*(1-v)+.94+.18*sin(PI*t)+.33*sin(PI*v)
+ return v<1
+}
 export function fly(g,s,dt){
  const e=s.owner=target(g,s),p=g.p,x=s.x,z=s.z,y=s.y
  s.age+=dt
@@ -78,15 +90,7 @@ export function fly(g,s,dt){
    return false
   }
  }else{
-  // A half ellipse on the way out. The return leg swings wide and
-  // converges on the thrower's current position without tracking the player.
-  const t=min(1,u),v=clamp((u-1)/1.25,0,1)
-  const bend=s.bend*(sin(PI*t)-1.48*sin(PI*v))
-  const overshoot=sin(PI*v)*1.1*(1-v)
-  s.x=bound(mix(mix(s.sx,s.tx,t),e.x,v*v)+cos(s.a)*bend+sin(s.a)*overshoot,g.room.x)
-  s.z=bound(mix(mix(s.sz,s.tz,t),e.z,v*v)+sin(s.a)*bend-cos(s.a)*overshoot,g.room.z)
-  s.y=s.base+s.rise*t*(1-v)+.94+.18*sin(PI*t)+.33*sin(PI*v)
-  if(v===1)return false
+  if(!orbit(g.room,s,e))return false
  }
  const cover=blocked(g.room,{x,z},s,.19,y,s.y)
  if(cover){

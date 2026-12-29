@@ -2,7 +2,7 @@
 // reads these and nothing else, so a new mode is just a different mix.
 export const baseline=()=>({
  // Them
- foeHP:1,foeTime:1,shotSpeed:1,hurt:1,lead:.55,bounce:0,size:1,spam:0,haze:false,jesse:false,noCover:false,
+ foeHP:1,foeTime:1,shotSpeed:1,hurt:1,lead:.55,combo:false,bounce:0,size:1,spam:0,haze:false,jesse:false,noCover:false,
  // You
  maxHP:100,power:1,panini:1,rate:1,cap:24,reload:1.04,run:1,dash:1.12,gravity:22,jump:8.6,
  charge:1,shieldTime:2.25,shieldStart:0,bolt:8,leech:0,regen:0,returns:1,reach:1,revive:0,dashHit:0,

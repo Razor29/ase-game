@@ -10,7 +10,7 @@ A long time ago, in a calendar far, far away… Gal promoted himself while Yariv
 
 | Mode | What happens |
 | --- | --- |
-| [Campaign](https://razor29.github.io/ase-game/) | Episodes I to IX. Each win is saved in this browser. Finish it to unlock Episode X: A.M.I.R., the Autonomous Machine for Imaginary Results |
+| [Campaign](https://razor29.github.io/ase-game/) | Eight coworkers in a new order every time, then Yariv, then Episode X: A.M.I.R., the Autonomous Machine for Imaginary Results. It has a secret weapon. Every round is harder than the last, and each win is saved in this browser |
 | [Overtime](https://razor29.github.io/ase-game/?mode=overtime) | Endless shifts on one health bar. Pick one of three perks after each. Every fourth shift is double-booked |
 | [Double-booked](https://razor29.github.io/ase-game/?mode=pairs) | Eight fights against two or three bosses at once. They take turns, and the last ones standing get angry |
 | [Inbox Zero](https://razor29.github.io/ase-game/?mode=inbox) | No bosses, just waves of mail. Shoot everything except the green phishing mail |
@@ -23,17 +23,19 @@ Pace has three settings: Casual Friday, Full-time and On call. On call bosses ai
 
 ## Reading an attack
 
-Every shot has a colour that tells you what to do with it.
+Every shot paints its path on the floor ahead of it. **A wide red path with arrows is going to hit you where you stand. A thin green one is going to miss.** Step aside or jump and it changes as you move.
+
+The shot itself has a colour that tells you what else you can do about it.
 
 | Colour | Do this |
 | --- | --- |
-| Red | Dodge it. Lines on the floor show where a volley will go. They turn bright when the aim locks |
+| Red | Dodge it. Lines on the floor show where a volley will go. They are amber while he aims, then turn red or green when the aim locks |
 | Cyan | Shoot it back, or dash through it |
 | Violet | Shoot it down |
 | Gold | A shockwave. Jump over it |
 | Green | Safe. Stand here, or leave it alone |
 
-Arcs around the crosshair point at shots you can’t see. Let one pass close by for a near miss: it adds score, style and shield charge. Style climbs from Intern to Acting Gal and multiplies your score. Getting hit is embarrassing and costs you rank.
+Red arcs around the crosshair point at anything that is about to hit you, longer the sooner it lands. Let one pass close by for a near miss: it adds score, style and shield charge. Style climbs from Intern to Acting Gal and multiplies your score. Getting hit is embarrassing and costs you rank.
 
 ## Controls
 
@@ -59,6 +61,8 @@ Arcs around the crosshair point at shots you can’t see. Let one pass close by 
 
 ## Winning a duel
 
+Everyone arrives from wherever they really were. Click to skip the entrance; it is not on the clock.
+
 - Airborne hits deal 50% extra damage. A gold token doubles damage for six seconds. The two do not stack.
 - Explore the side ramps, vault onto intact cover and step on blue launch pads to reach the upper decks.
 - Cover stops projectiles. Shoot a case or dash through it when the boss is close and the blast deals 36 damage. Pick up the drop for a reload, a fresh dash and either up to 24 HP or four seconds of rapid fire.
@@ -66,6 +70,7 @@ Arcs around the crosshair point at shots you can’t see. Let one pass close by 
 - Sidestep Michael’s punch so he crashes into cover. Shoot Sean’s eggs before they hatch. Yaron will return your return, so win the rally.
 - [Yehuda](https://razor29.github.io/ase-game/?boss=yehuda) throws תעודות כשרות. Shoot a certificate back for 72 damage.
 - When Yariv’s monologue arrives as a wall of text, find the gap. When Jesse barks, move off the pink paw print. She is invulnerable and a mandatory cuddle costs 12 HP.
+- A.M.I.R. calls in its secret weapon when it is nearly finished. Do not be fooled by the shadow. Shoot his chairs out of the air and jump when he stomps.
 - When A.M.I.R. hallucinates, only three of the seven shots are real. The real ones are solid.
 
 ## Soundtrack

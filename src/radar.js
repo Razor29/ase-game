@@ -1,5 +1,6 @@
 import {paw} from './paw.js'
 import {toneOf,tones} from './telegraph.js'
+import {foresee} from './foresight.js'
 const css=n=>'#'+n.toString(16).padStart(6,'0')
 // A player-oriented plan of the room. Keep north at the top of the
 // player's view so that a left-hand opening is always a left strafe.
@@ -92,8 +93,8 @@ export function rushLines(g,canvas){
  c.restore()
 }
 
-// Shots you can't see yet: one tick per threat on a ring around the
-// crosshair, pointing at where it is. Closer means longer and brighter.
+// One tick per threat on a ring around the crosshair, pointing at where it is.
+// Only shots that are going to hit you get one: red, and longer the sooner.
 export function threats(g,canvas,fov){
  const c=canvas.getContext('2d'),{p}=g
  c.clearRect(0,0,512,512)
@@ -107,8 +108,11 @@ export function threats(g,canvas,fov){
   if(Math.abs(a)<fov*.92)continue
   // Already past you, and leaving.
   if(!s.homing&&!s.mail&&!s.disc&&!s.lob&&(s.vx*x+s.vz*z)>0)continue
-  const k=1-d/11,w=.05+.13*k
-  c.globalAlpha=.35+.65*k;c.lineWidth=6+13*k;c.strokeStyle=css(toneOf(s))
+  // Mail and Jesse make up their minds as they go. Everything else is known.
+  const fate=foresee(g,s)
+  if(fate&&!fate.hit&&!fate.aiming)continue
+  const k=fate?.hit?1-min(1,fate.t/1.6):1-d/11,w=.05+.13*k
+  c.globalAlpha=.35+.65*k;c.lineWidth=6+13*k;c.strokeStyle=fate?.hit?css(tones.dodge):css(toneOf(s))
   c.beginPath();c.arc(0,0,206,a-PI/2-w,a-PI/2+w);c.stroke()
  }
  c.restore()
