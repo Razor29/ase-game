@@ -22,15 +22,21 @@
  <div id="top"><div id="goal"><div id="stage"></div><div id="task"></div></div>
  <div id="boss"><span></span><em><i></i></em></div><canvas id="map" width="266" height="238"></canvas></div>
  <div id="hint"></div><div id="target"></div><div id="hit"></div>
- <div id="hands"><div id="flash"></div><img src="assets/gun.webp" alt=""></div>
+ <button id="call" hidden></button><div id="support"></div>
  <div id="blood"></div><div id="pop"></div><div id="streak"></div>
  <div id="comms" hidden><span id="speaker"></span><span id="bubble" dir="auto"></span></div>
  <div id="belt"><div id="portrait"></div><div id="vitals"><label id="who"></label><strong id="hp"></strong><em><i></i></em></div>
  <div id="skill"><label id="ability"></label><b></b><em><i></i></em></div>
- <div id="gun"><label id="gunname"></label><strong id="ammo"></strong><div id="points"></div></div></div>
+ <div id="gun"><label id="gunname"></label><strong id="ammo"></strong><em id="charge"><i></i></em><div id="points"></div></div></div>
  <div id="touch"><div id="stick"><i></i></div><button id="blast">FIRE</button><button id="dash">DASH</button><button id="power">Q</button><button id="swap">⇄</button></div>
  <button id="pause" aria-label="Pause">Ⅱ</button>
 </div>
+<section id="cam" hidden>
+ <div id="filmTitle"><i></i><span></span></div>
+ <div id="subtitle"></div>
+ <div id="transport"><button id="closeCam">Menu</button><a id="saveCam" download>Save GIF</a><button id="prevCam">‹ Prev</button><button id="nextCam">Next ›</button></div>
+ <div id="progress"></div>
+</section>
 <div id="menu">
  <div id="cover"></div><div class="shadow"></div><div id="sparks"></div>
  <header><div class="brand"><i></i> ASE <span>ARCADE</span></div><nav><button id="audio" aria-label="Toggle sound"></button><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button></nav></header>

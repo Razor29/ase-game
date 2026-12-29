@@ -2,7 +2,7 @@
 export const crew={
 tal:['First Class','Expense it','Invulnerable with double damage for 6s.','Earns two Michelin stars for ordering delivery. Came to the office once. They’d moved his desk.','שנייה, מגישים את הקוויאר','First Class is full. I bought the plane.',9, 'I have a gold watch. It says it’s tomorrow. I’ll come in then.'],
 sean:['Lord of the Eggs','Token leak','Print a fan of explosive eggs for 7s.','Asked for an enterprise AI budget. Hid a 50,000-token Easter egg. Management found it in production.','סיימתי את הטוקנים, הלכתי לים','The Easter egg has its own staging environment.',2,'Someone found the Easter egg. That’s a billable user.'],
-gal:['Soda athlete','Carbonation','Run twice as fast and fire triple shots for 7s.','Runs 42 km for one Levinsky bourekas. Accepts old vacuums, Ninja air fryers and conspiracy updates from Elad.','ברז סודה, מה ביקשתי?','Anybody upgrading their vacuum? No robots.',4,'Elad, the water is flat. I need a theory. Urgently.'],
+gal:['Acting manager','Power trip','Run twice as fast and fire triple shots for 7s.','Promotes himself the second Yariv turns on airplane mode. Wants a summary of the aliens and a team outing on their ship.','ברז סודה, מה ביקשתי?','I approved this message. I am the manager now.',4,'Elad, I asked for a summary. Why are there 147 slides?'],
 daniel:['Super Looper','Toast Tetris','Blast six toasties per shot for 6s.','Once fit six toasties into one toaster. Now fits six “final” features into every Super Looper release.','עוד פיצ׳ר קטן וזהו','I added dark mode to the toaster.',3,'One last feature. It toasts the release notes.'],
 yaron:['Paddle pro','Return to sender','Reflect every hostile projectile for 9s.','It’s table tennis training. Call it ping-pong and you owe him lunch at Lux. Ask Menash.','זה אימון טניס שולחן!','Sumsum? Do I look like I lost the bet?',7,'The batteries are in your bag. The whole bag is batteries.'],
 yehuda:['Meat inspector','Supply chain','Freeze all enemies for a 6s inspection.','Interviews the butcher, the rabbi and the supplier. Keeps a generator in case the interview runs long.','מי השוחט? מי הרב? מי הספק?','“Trust me, bro” is not a certificate.',5,'I need the steak’s references. Both professional and personal.'],
@@ -14,7 +14,7 @@ export const names=Object.keys(crew)
 export const bosses={
 sean: [205,2,'EGG-SPLOIT','I just need 50,000 more tokens. For work.'],
 daniel:[270,3,'SUPER LOOPER','My microwave runs Linux. My toaster runs this floor.'],
-gal:[320,4,'THE SODA SPRINT','42 km. Zero soda taps. This ends now.'],
+gal:[320,4,'THE INTERIM CEO','Yariv left the country. I promoted myself. You’re late.'],
 yaron:[325,7,'TABLE TENNIS TRAINING','The ball comes back. So does your email.'],
 michael:[375,11,'KETO COMBO','The only carbs here are in your face.'],
 elad:[325,10,'THE HORIZON','Why does your minimap look so flat?'],
@@ -33,7 +33,7 @@ intro:['yariv','I’m on vacation. Please feed Jesse at 18:00. Instructions atta
 end:'Sean left for the beach. The copier has charged your cost center for 150,000 tokens.',
 signs:['SOCIAL LIBRARY|PLEASE MUTE YOUR MOUTH','SUPER LOOPER|FINAL_v6_FINAL_FINAL','CLAUDE QUOTA|0%   •   GO OUTSIDE','SÃO PAULO|12:00 – 13:00  BOOKED','ASE|ADVANCED SOLUTIONS','EASTER EGG LAB|50,000 TOKENS PER EGG']},
 {title:'Flat water crisis',room:'THE EXECUTIVE KITCHEN',time:'17:48',color:'#ffca37',mission:'Steal the AAA packs',goal:'BATTERY PACKS',icon:1,cast:['gal','yaron'],story:'Gal requested a soda tap. Facilities sent three packs of AAA batteries and a link to a ten-year-old vacuum. Yaron has already turned the kitchen into a training court.',brief:'Collect the batteries. Power the soda tap. Dodge Gal’s rush and Yaron’s bouncing serves.',lines:[
-['gal','A second-hand Ninja is fine. The vacuum must be manual. I have principles.'],
+['gal','Found three batteries. Mark that down as an off-site.'],
 ['yaron','Gal, check Sean’s bag. There’s a battery department in there.'],
 ['gal','ברז סודה, מה ביקשתי?   •   I asked for ONE soda tap.']],
 extra:4,task:'Start Gal’s soda tap',secret:['gal','A vacuum! Who’s upgrading? Is the air fryer still available?'],secretIcon:12,

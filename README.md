@@ -6,6 +6,14 @@ It’s 17:42. A sentient copier has printed nine rogue engineers. Yariv is on va
 
 Choose an engineer and follow the yellow route on your map. Walk over glowing items to collect them. Every floor has a secret, a group chat decision and a boss fight. Completing a run unlocks Overtime, a survival mode with new office rules each wave. Jesse is safe throughout.
 
+## Office Cam
+
+Look for pink exclamation marks. Walk up or press F to trigger a gag. Signing Gal’s early leave form sends three machines home. Drawing a curve on Elad’s whiteboard unleashes a shockwave. Recruiting all four teammates on a floor restores full health and awards 2,000 points.
+
+You can also choose Office Cam from the menu to watch all ten sketches and save a GIF. Try [Gal’s promotion](https://razor29.github.io/ase-game/?cam=gal) or [Elad’s lecture](https://razor29.github.io/ase-game/?cam=elad). Switching cameras leaves your campaign save alone. The GIF downloads need a connection.
+
+The CC-9000 charges Reply All after ten hits. The Panini fires six toasties in a spread and adds three charges on a hit. When the meter fills, the next hit zaps visible enemies within range and clears incoming shots.
+
 ## Controls
 
 | Action | Desktop | Touch |
@@ -13,6 +21,7 @@ Choose an engineer and follow the yellow route on your map. Walk over glowing it
 | Move | WASD | Left stick |
 | Aim | Mouse or arrow keys | Swipe or drag Fire |
 | Shoot | Left click or Space | Hold Fire |
+| Recruit, interact, skip | F | Tap the prompt |
 | Swap weapon | E or right click | ⇄ |
 | Special | Q | Q |
 | Dash | Shift | Dash |

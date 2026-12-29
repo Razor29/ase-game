@@ -1,4 +1,6 @@
 import {crew,bosses,levels,maps,pings,overtime} from './lore.js'
+import {advance,film} from './skits.js'
+import {staff,crewTick,callCrew,staffLeave,safeDinner,claimScene} from './crew.js'
 import {trace} from './scene.js'
 const {min,max,abs,PI,sin,cos,hypot,floor,atan2,round,random}=Math
 const angle=(a,b)=>atan2(b.x-a.x,a.z-b.z)
@@ -43,7 +45,12 @@ export class Run{
     this.phase='duel';this.next=3;this.speak(['yariv','18:01. Jesse is fed. Can you stay for a quick sync?'])
   }else this.speak(this.data.intro)
   this.nav()
+  this.charge=0;this.overload=0;this.shotAt=-100;this.swapAt=-100
+  this.awake=this.endless
+  staff(this)
  }
+ call(){callCrew(this)}
+ unlimited(){return this.rule===0||this.bonus>0&&this.level===0||this.rescue>0&&this.help==='sean'}
  has(m){return this.mods.includes(m)}
  addItem(o,kind,icon,title=''){this.items.push({x:o.x,z:o.z,kind,icon,title})}
  enemy(type,o){
@@ -123,7 +130,8 @@ export class Run{
   if(i.kind==='secret'){this.secret=true;this.score+=1500;this.pop('SECRET  +1,500');this.speak(this.data.secret);this.skill=0;return}
   if(i.kind!=='goal')return
   this.score+=500
-  if(this.phase==='dinner'){this.done=true;this.events.finish(true);return}
+  claimScene(this,i)
+  if(this.phase==='dinner'){film(this,this.finale);return}
   if(this.phase==='tap'){
     this.pop('SODA ONLINE  •  INFINITE FIZZ');this.toast=12
     this.speak(['gal','Soda at last! Why is it room temperature?'])
@@ -183,13 +191,14 @@ export class Run{
   if(!type){
    this.shots.length=0;this.enemies.length=0
    if(this.level===3){
-    this.phase='dinner';this.addItem(this.extra,'goal',6,'SERVE DINNER')
+    this.phase='dinner';safeDinner(this);this.dinnerAt=this.time;this.reload=0;this.addItem(this.extra,'goal',6,'SERVE DINNER')
     this.pop('GRAB THE GOLDEN BOWL',3)
    }else{
     this.phase='exit';this.pop('LIFT ONLINE',2);this.addItem(this.exit,'goal',14,'LIFT')
    }
    this.nav();return
   }
+  staffLeave(this)
   const e=this.enemy(type,this.location(4.3,true));this.boss=e
   if(this.challenge){
    for(let i=0;i<2;i++)this.enemy(['toastbot','toastbot','monitor','invite'][this.level],this.location(4+i)).aggro=true
@@ -206,8 +215,12 @@ export class Run{
   this.nav()
  }
  hurt(e,amount){
-  if(e.hp<=0)return
+  if(e.hp<=0||!this.enemies.includes(e)||this.phase==='dinner')return
   if(e.boss&&e.guard>0)return
+  if(e.hp<=amount||amount>=35){
+   let msg=e.hp<=amount&&(!e.boss||e.frenzy)?(e.boss?'SHREDDED!':({invite:'DECLINED!',monitor:'ALT + F4',toastbot:'BURNT!'})[e.type]):'−'+round(amount)
+   this.fx.push({x:e.x,z:e.z,y:e.boss?.94:.66,word:msg,vx:0,vz:0,vy:.98,life:.53,ttl:.53,size:e.hp<=amount?.82:.48})
+  }
   e.hp-=amount;e.hit=.095;this.hits=.12;e.aggro=true
   this.burst(e,e.boss?bosses[e.type][1]:null,3)
   if(e.hp>0||e.boss&&!e.frenzy){
@@ -244,7 +257,7 @@ export class Run{
   if(this.hp===0){this.done=true;this.events.finish(false)}
  }
  ability(){
-  if(this.skill>0||this.done)return
+  if(this.cut||this.skill>0||this.done||this.phase==='dinner')return
   let h=this.hero
   this.skill=this.cooldown;this.active={tal:6,gal:7,sean:7,daniel:6,yehuda:6,michael:.45,yaron:9,elad:2.4,yariv:8}[h]
   if(h==='tal'||h==='yariv')this.protection=this.active
@@ -264,8 +277,8 @@ export class Run{
    this.fx.push({x:this.p.x,z:this.p.z,y:.37,vx:cos(a)*8,vz:sin(a)*8,vy:1,ttl:.6,life:.6,size:.48,icon:crew[this.hero][6]})
   }
  }
- refill(){if(!this.reload&&this.ammo<this.cap){this.reload=this.has(5)?.52:1.04;this.audio('toast',.8,1)}}
- swap(){this.gun=1-this.gun;this.fire=.16;this.audio('toast',.7,1.2);this.pop(this.gun?'TOAST TETRIS  •  SPREAD':'STAPLER  •  AUTO',1)}
+ refill(){if(!this.cut&&this.phase!=='dinner'&&!this.reload&&this.ammo<this.cap){this.reload=this.has(5)?.52:1.04;this.audio('rack',.83,this.has(5)?2:1.05)}}
+ swap(){if(this.cut||this.phase==='dinner')return;this.swapAt=this.time;this.gun=1-this.gun;this.fire=.16;this.audio('toast',.7,1.2);this.pop(this.gun?'PANINI  •  SIX-BARREL SPREAD':'CC-9000  •  AUTO',1)}
  aim(){
   const p=this.p
   return this.enemies.map(e=>{
@@ -274,16 +287,35 @@ export class Run{
   }).filter(o=>o.a<o.w+(this.gun?.18:0)&&this.see(p,o.e)).sort((a,b)=>a.a-b.a+(a.d-b.d)*.012)
  }
  shoot(){
-  if(this.fire>0||this.reload>0||this.done)return
+  if(this.cut||this.fire>0||this.reload>0||this.done||this.phase==='dinner')return
   if(this.ammo<=0){this.refill();return}
   let p=this.p,h=this.active>0?this.hero:'',heavy=this.gun||h==='daniel',spray=h==='sean'||h==='gal'
-  this.rounds++;this.fire=(heavy?.57:.156)*(this.has(7)?.7:1)*(this.toast>0||this.rule===1?.59:1)
-  if(!(this.rule===0||this.bonus>0&&this.level===0))this.ammo=max(0,this.ammo-(this.gun?3:1));this.recoil=1;this.shake=heavy?.032:.012
+  this.shotAt=this.time;this.rounds++;this.fire=(heavy?.57:.156)*(this.has(7)?.7:1)*(this.toast>0||this.rule===1?.59:1)
+  if(!this.unlimited())this.ammo=max(0,this.ammo-(this.gun?3:1));this.recoil=1;this.shake=heavy?.052:.017
   this.audio(heavy?'toast':'pew',heavy?.7:.4,.95+random()*.22)
-  if(heavy)this.audio('pew',.48,.63)
-  const color=heavy?0xffa428:0x65fffd
+  if(heavy)this.audio('blam',.80,.96+random()*.08)
+  else this.audio('blam',.24,1.94+random()*.14)
+  const special=this.charge>=10
+  const color=special?0xff60cf:heavy?0xffa428:0x65fffd
   let targets=this.aim(),hit=targets.length>0
-  if(hit)this.landed++
+  if(hit){
+   this.landed++
+   if(special){
+    this.charge=0;this.overload=.5
+    this.audio('crash',.52,1.44)
+    this.shake=.054;this.pop('REPLY ALL  •  CC’D THE ENTIRE FLOOR',1.6)
+    for(let e of [...this.enemies]){
+     if(this.see(p,e)&&dist(e,p)<10){
+      trace(this,e.x,.55,e.z,color,.22)
+      this.hurt(e,62)
+     }
+    }
+    this.shots.length=0
+   }else{
+    this.charge=min(10,this.charge+(heavy?3:1))
+    if(this.charge===10){this.audio('upgrade',.33,1.8);this.pop('REPLY ALL  •  NEXT HIT',.9)}
+   }
+  }
   for(let o of targets.slice(0,heavy?7:spray?3:1)){
     let value=heavy?max(24,78-o.d*6):19
     if(h==='tal'||h==='daniel'||spray)value*=h==='tal'?2:1.7
@@ -309,10 +341,19 @@ export class Run{
  attack(e){
   let a=angle(e,this.p),type=e.type,f=e.frenzy,s=1+.11*this.save.mode
   e.anim=1.05
+  if(type==='gal'&&f){
+   // The new manager brings in his own flying saucers for the team off-site.
+   e.petition=(e.petition||0)+1
+   if(e.petition%2===1){
+    this.pop(e.petition===1?'GAL APPROVED FIRST CONTACT':'ALIENS  •  TL;DR REQUESTED',1.25)
+    for(let k=-2;k<=2;k++)this.launch(e,a+k*.31,k%2?'gag2':'gag3',2.25*s,1)
+    e.stamp=1.05;return
+   }
+  }
   if(['michael','gal','toastbot'].includes(type)){
     e.rush=type==='toastbot'?.36:.71;e.angle=a
     if(type!=='toastbot')this.audio('toast',.35,.85)
-    if(f)for(let t of [-.34,.34])this.launch(e,a+t,bosses[type][1],2.4*s)
+    if(f)for(let t of [-.34,.34])this.launch(e,a+t,type==='gal'?'gag2':type==='michael'?'gag5':bosses[type][1],2.4*s)
     return
   }
   const count={invite:1,monitor:3,daniel:6,yaron:3,elad:3,yehuda:4,sean:5,yariv:4,tal:3,copier:7}[type]
@@ -323,6 +364,7 @@ export class Run{
  }
  think(e,dt){
   const p=this.p,d=dist(p,e),a=angle(e,p),los=this.see(e,p)
+  e.stamp=max(0,(e.stamp||0)-dt)
   e.hit-=dt;e.anim-=dt;e.guard=max(0,(e.guard||0)-dt)
   if(this.freeze>0)return
   if(!e.aggro&&((los&&d<6.1)||d<2.8))e.aggro=true
@@ -355,15 +397,16 @@ export class Run{
  }
  step(dt,input){
   if(this.done||this.asking)return
-  if(this.phase==='duel'&&!this.endless&&!this.voted&&this.next<=.15){
+  if(this.cut){advance(this,dt);input.mx=input.my=0;return}
+  if(this.phase==='duel'&&!this.endless&&!this.voted&&this.next<=.15&&!(this.watching&&this.watching.clock<4.7&&this.watching.activated<0)){
    this.voted=true;this.asking=true
    if(this.events.vote)this.events.vote()
    else this.decide(0)
    return
   }
-  this.time+=dt;this.tickRadio(dt)
+  this.time+=dt;if(this.awake)this.tickRadio(dt)
   const p=this.p
-  for(let prop of ['bonus','skill','active','protection','ouch','dash','rush','fire','hits','toast','freeze','chainT','fieldT'])this[prop]=max(0,this[prop]-dt)
+  for(let prop of ['bonus','skill','active','protection','ouch','dash','rush','fire','hits','toast','freeze','chainT','fieldT','overload'])this[prop]=max(0,this[prop]-dt)
   this.recoil=max(0,this.recoil-dt*7);this.shake=max(0,this.shake-dt*.32)
   if(this.reload>0){this.reload=max(0,this.reload-dt);if(!this.reload)this.ammo=this.cap}
   if(this.echo&&((this.echoT-=dt)<=0)){this.pulse(6,59);this.echo--;this.echoT=.79}
@@ -379,21 +422,35 @@ export class Run{
   if(this.rush>0)this.move(p,sin(this.dashAngle)*dt*9,-cos(this.dashAngle)*dt*9)
   else this.move(p,(input.x*cos(p.a)+input.y*sin(p.a))*v,(input.x*sin(p.a)-input.y*cos(p.a))*v)
   this.roll+=(input.x*-.022-this.roll)*dt*8
+  if(this.walk||this.rounds||this.helped||this.time>=7.8||this.rush)this.awake=true
+  crewTick(this,dt,input)
+  if(this.cut)return
   if(input.fire)this.shoot()
   for(let i of [...this.items]){
+    if(this.phase==='dinner'&&(i.kind!=='goal'||this.time-this.dinnerAt<1.35))continue
     if(dist(p,i)<.63&&this.see(p,i)){
       if(this.phase==='exit'&&i.kind==='goal'){this.done=true;this.events.finish(true);return}
-      this.collect(i);if(this.done)return
+      this.collect(i);if(this.done||this.cut)return
     }
   }
-  if(this.phase==='duel'&&!this.boss&&(this.next-=dt)<=0)this.nextBoss()
-  for(let e of [...this.enemies])this.think(e,this.bonus>0&&this.level===2?dt*.5:dt)
+  if(this.phase==='duel'&&!this.boss&&(this.endless||this.voted||this.next>.15)&&(this.next-=dt)<=0)this.nextBoss()
+  if(this.awake)for(let e of [...this.enemies]){
+   const x=e.x,z=e.z
+   this.think(e,this.bonus>0&&this.level===2?dt*.5:dt)
+   const dx=e.x-x,dz=e.z-z,m=hypot(dx,dz)
+   e.speed=m/dt
+   if(m>.00001&&m<.3){
+    e.stride=(e.stride||0)+m/1.15
+    const lateral=(dx*cos(p.a)+dz*sin(p.a))/m
+    if(abs(lateral)>.17)e.dir=Math.sign(lateral)
+   }
+  }
   for(let i=this.shots.length-1;i>=0;i--){
     let b=this.shots[i]
     if(!b||this.freeze>0)continue
-    if(this.bonus>0&&this.level===1&&dist(p,b)<1.23){this.score+=10;this.burst(b,12,2);this.shots.splice(i,1);continue}
+    if((this.bonus>0&&this.level===1||this.rescue>0&&this.help==='gal')&&dist(p,b)<1.5){this.score+=10;this.burst(b,12,2);this.shots.splice(i,1);continue}
     b.life-=dt
-    if(!b.reflected&&this.active>0&&this.hero==='yaron'&&dist(p,b)<1.2){
+    if(!b.reflected&&(this.active>0&&this.hero==='yaron'||this.rescue>0&&this.help==='yaron')&&dist(p,b)<1.2){
       let a=angle(b,b.from);b.vx=sin(a)*5;b.vz=-cos(a)*5;b.reflected=true;b.icon=7;this.audio('toast',.35,1.8)
     }
     if('#XB'.includes(this.tile(b.x+b.vx*dt,b.z))){if(b.bounce-->0)b.vx*=-1;else b.life=0}
@@ -405,7 +462,7 @@ export class Run{
     }
     if(b.life<=0)this.shots.splice(i,1)
   }
-  this.fx=this.fx.filter(b=>{b.ttl-=dt;if(!b.line){b.x+=dt*b.vx;b.z+=dt*b.vz;b.y+=dt*b.vy;b.vy-=dt*5}return b.ttl>0})
+  this.fx=this.fx.filter(b=>{b.ttl-=dt;if(!b.line){b.x+=dt*b.vx;b.z+=dt*b.vz;b.y+=dt*b.vy;b.vy-=dt*(b.word?1:5)}return b.ttl>0})
  }
 }
 export {angle,delta,dist}
