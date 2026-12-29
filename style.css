@@ -428,14 +428,15 @@ section.perks{text-align:center;width:min(88vw,132vh)}
 .sky,.sky canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .once{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#4fd5ff;font:clamp(20px,4.4vmin,60px)/1.3 Display;padding:0 12vw;animation:once 3.3s ease-in-out both}
 @keyframes once{0%,100%{opacity:0}18%,80%{opacity:1}}
-.logo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:42vmin/.86 Impactful;letter-spacing:-.01em;color:#000;-webkit-text-stroke:.022em var(--yellow);opacity:0;animation:logo 5.2s 3.3s cubic-bezier(.2,.5,.5,1) both}
+.logo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:42vmin/.86 Impactful;letter-spacing:-.01em;color:#000;-webkit-text-stroke:.022em var(--yellow);opacity:0;animation:logo 5.2s 3.3s cubic-bezier(.2,.5,.5,1) forwards}
 .logo b{font-weight:400}
 @keyframes logo{0%{opacity:1;scale:1.7}78%{opacity:1}100%{opacity:0;scale:.02}}
 .tilt{position:absolute;inset:0;perspective:46vh;perspective-origin:50% 34%;overflow:hidden;-webkit-mask:linear-gradient(transparent 12%,#000 46%);mask:linear-gradient(transparent 12%,#000 46%)}
-.scroll{position:absolute;left:50%;top:100%;width:min(74vw,96vh);margin-left:calc(min(74vw,96vh)/-2);transform-origin:50% 0;color:var(--yellow);font:clamp(20px,5.4vmin,74px)/1.24 Display;text-align:justify;animation:crawl 33s 6.4s linear both}
+.scroll{position:absolute;left:50%;top:100%;width:min(74vw,96vh);margin-left:calc(min(74vw,96vh)/-2);transform-origin:50% 0;color:var(--yellow);font:clamp(20px,5.4vmin,74px)/1.24 Display;text-align:justify;animation:crawl 24s 6.4s linear both}
 .scroll h2,.scroll h3{text-align:center;color:inherit;transform:none;text-shadow:none}.scroll h3{font-size:1.1em;font-family:Display;letter-spacing:.06em}.scroll h2{font-size:1.9em;margin:.1em 0 .6em}
 .scroll p{margin-bottom:1.1em}
-@keyframes crawl{from{transform:rotateX(26deg) translateY(4vh)}to{transform:rotateX(26deg) translateY(-330vh)}}
+/* 128vh up the road is where the mask has swallowed the last line. */
+@keyframes crawl{from{transform:rotateX(26deg) translateY(4vh)}to{transform:rotateX(26deg) translateY(calc(-100% - 128vh))}}
 .skip{position:absolute;right:5.4vw;bottom:9vh;z-index:4;font-size:clamp(16px,2.6vmin,34px)}
 @media(prefers-reduced-motion:reduce){
  .once,.logo{display:none}.tilt{perspective:none;-webkit-mask:none;mask:none}

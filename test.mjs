@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {statSync} from 'node:fs'
+import {statSync,readFileSync} from 'node:fs'
 import {MouseLook} from './src/mouse.js'
 import {Score,trackFor,screenTrack} from './src/score.js'
 import {alignedDisc} from './src/frisbee.js'
@@ -1033,3 +1033,9 @@ test('jumping turns a shockwave green, and stepping aside turns a shot green',()
  g.p.grounded=false;g.p.y=.7;g.p.vy=6;g.time+=.001;assert.ok(!foresee(g,ring).hit)
 })
 test('new art exists',()=>{for(const f of ['doors','rides','bike','sasson'])assert.ok(statSync('assets/'+f+'.webp').size>1e5)})
+test('the opening crawl: the logo waits for the blue line, and the end is the end of the text',()=>{
+ const css=readFileSync('style.css','utf8'),logo=css.match(/animation:logo ([^;}]+)/)[1]
+ // Filling backwards would park a giant logo on top of the first line.
+ assert.ok(/\bforwards\b/.test(logo)&&!/\bboth\b/.test(logo),logo)
+ assert.match(css,/@keyframes crawl\{[^@]*translateY\(calc\(-100% - \d+vh\)\)/)
+})
