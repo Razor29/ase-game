@@ -1,8 +1,23 @@
-const id="ase-office-3f09cfd92e98422b";
-const files=["index.html","manifest.webmanifest","style.css","arcade.js","assets/anton.woff2","assets/arena0.webp","assets/arena1.webp","assets/arena2.webp","assets/barlow-condensed.woff2","assets/blam.mp3","assets/copier.webp","assets/cover.webp","assets/crash.mp3","assets/daniel.webp","assets/elad.webp","assets/gags.webp","assets/gal.webp","assets/gun.webp","assets/ibm-plex-mono.woff2","assets/icon.png","assets/invite.webp","assets/jesse.mp3","assets/jesse.webp","assets/jesse512.png","assets/launcher.webp","assets/loot.webp","assets/michael.webp","assets/monitor.webp","assets/overage.mp3","assets/pew.mp3","assets/rack.mp3","assets/rubik.woff2","assets/rumble.webp","assets/run-daniel.webp","assets/run-elad.webp","assets/run-gal.webp","assets/run-jesse.webp","assets/run-michael.webp","assets/run-sean.webp","assets/run-tal.webp","assets/run-yariv.webp","assets/run-yaron.webp","assets/run-yehuda.webp","assets/sean.webp","assets/show-elad.webp","assets/show-gal.webp","assets/side0.webp","assets/side1.webp","assets/side2.webp","assets/standup.mp3","assets/tal.webp","assets/tlv.webp","assets/toast.mp3","assets/toastbot.webp","assets/upgrade.mp3","assets/walls.webp","assets/yariv.webp","assets/yaron.webp","assets/yehuda.webp","gifs/daniel.gif","gifs/elad.gif","gifs/gal.gif","gifs/jesse.gif","gifs/michael.gif","gifs/sean.gif","gifs/tal.gif","gifs/yariv.gif","gifs/yaron.gif","gifs/yehuda.gif"];
+const id="ase-office-f38adc2bf358c4d0";
+const files=["index.html","manifest.webmanifest","style.css","arcade.js","assets/anton.woff2","assets/arena0.webp","assets/arena1.webp","assets/arena2.webp","assets/barlow-condensed.woff2","assets/blam.mp3","assets/crash.mp3","assets/daniel.webp","assets/elad.webp","assets/gags.webp","assets/gal.webp","assets/ibm-plex-mono.woff2","assets/icon.png","assets/jesse.mp3","assets/jesse.webp","assets/jesse512.png","assets/loot.webp","assets/michael.webp","assets/overage.mp3","assets/pew.mp3","assets/rack.mp3","assets/rubik.woff2","assets/rumble.webp","assets/run-daniel.webp","assets/run-elad.webp","assets/run-gal.webp","assets/run-michael.webp","assets/run-sean.webp","assets/run-tal.webp","assets/run-yariv.webp","assets/run-yaron.webp","assets/run-yehuda.webp","assets/sean.webp","assets/show-elad.webp","assets/show-gal.webp","assets/side0.webp","assets/side1.webp","assets/side2.webp","assets/standup.mp3","assets/tal.webp","assets/tlv.webp","assets/toast.mp3","assets/upgrade.mp3","assets/yariv.webp","assets/yaron.webp","assets/yehuda.webp","gifs/daniel.gif","gifs/elad.gif","gifs/gal.gif","gifs/jesse.gif","gifs/michael.gif","gifs/sean.gif","gifs/tal.gif","gifs/yariv.gif","gifs/yaron.gif","gifs/yehuda.gif"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(id);
- await cache.addAll(files.map(path=>new Request(path,{cache:"reload"})));
+ const queue=files.slice();
+ async function worker(){
+  while(queue.length){
+   const path=queue.shift();
+   for(let i=0;i<3;i++){
+    try{
+     await cache.add(new Request(path,{cache:"reload"}));
+     break;
+    }catch(err){
+     if(i===2)throw err;
+     await new Promise(resolve=>setTimeout(resolve,500*(i+1)));
+    }
+   }
+  }
+ }
+ await Promise.all(Array.from({length:4},worker));
  await self.skipWaiting();
 })()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{

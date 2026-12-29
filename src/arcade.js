@@ -20,12 +20,23 @@ function label(t){return '<div class="kicker">'+t+'</div>'}
 function volumeIcon(){el('audio').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';el('audio').title=muted?'Unmute':'Mute'}
 volumeIcon()
 const loadedAudio=new Map()
+async function loadSound(name){
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const r=await fetch('assets/'+name+'.mp3',{cache:attempt?'reload':'default'})
+   if(!r.ok)throw new Error('Audio response '+r.status)
+   sounds[name]=await ctx.decodeAudioData(await r.arrayBuffer())
+   return
+  }catch{
+   if(attempt<2)await new Promise(r=>setTimeout(r,450*(attempt+1)))
+  }
+ }
+}
 function soundOn(){
  if(!ctx){
   try{ctx=new AudioContext()}catch{return}
   for(let n of ['pew','standup','jesse','overage','upgrade','toast','crash','blam','rack']){
-   let load=fetch('assets/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>{sounds[n]=buf}).catch(()=>{})
-   loadedAudio.set(n,load)
+   loadedAudio.set(n,loadSound(n))
   }
  }
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
