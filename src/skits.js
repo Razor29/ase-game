@@ -2,7 +2,7 @@
 // [interaction, first line, follow-up, prop, postcard title, impact]
 export const acts={
  jesse:['Pet Jesse','I reviewed all 614 pages.','You missed one thing. Second dinner.',-1,'PERFORMANCE REVIEW','GOOD HUMAN'],
- gal:['Approve early leave','Yariv’s plane left the gate. I’m in charge.','Do aliens count toward team outing headcount?',3,'MINISTRY OF GAL','EARLY LEAVE'],
+ gal:['Approve early leave','Yariv’s plane left the gate. I’m in charge.','I’m off to miluim. I’ve appointed myself as my replacement.',3,'MINISTRY OF GAL','EARLY LEAVE'],
  yariv:['Join quick sync','Why is nobody online?','My background? No, the office is the fake one.',7,'MANDATORY BEACH CALL','PTO GRANTED'],
  elad:['Draw a curve','If Earth spins, why is the marker still here?','I need to speak to whoever made this whiteboard.',3,'THE HORIZON INCIDENT','MAP FLATTENED'],
  sean:['Run one more prompt','It said the egg would be free range.','It meant the price range.',0,'THE GOLDEN INVOICE','TOKENS REFUNDED'],
@@ -10,10 +10,14 @@ export const acts={
  michael:['Ring the bell','Phuket. Round one. Me versus one carb.','The bread came out swinging.',5,'CRUMB FIGHT','KETO KO'],
  tal:['Downgrade Tal','My luggage flies business.','It knows what it did.',4,'BOARDING DENIED','UPGRADE FEE'],
  yaron:['Call it ping-pong','I’m here for serious table tennis training.','We’re going to settle this at Lux.',8,'DISCIPLINARY HEARING','MATCH POINT'],
- daniel:['Ship hotfix','I need to squeeze in one tiny feature.','It’s on fire. That’s the hot part.',1,'TOAST IN PRODUCTION','DEPLOYED']
+ daniel:['Soundcheck','They asked me to bring the band.','And if we’re going to jam, we’ll need toast.',1,'SIX STRINGS • SIX SLOTS','ENCORE']
 }
 export function sceneFrame(s){
  const t=s.clock%4.5
+ if(s.h==='daniel'){
+  if(s.activated<0)return [0,1,2,3,0,1,2,3,1,2,3][Math.floor(t*4)]
+  return [5,4,6,4,5,6,7,7,4,5,6,7,7,7,7,7][Math.floor(s.age*5)]
+ }
  if(s.h==='elad')return s.activated>=0?5:t<.33?0:t<.88?1:t<1.29?2:t<1.62?3:t<1.89?2:t<2.45?3:t<2.9?4:5
  if(s.h==='gal')return s.activated>=0?[1,2,3,3,4,5][Math.min(5,Math.floor(s.age*9))]:[0,0,1,1,2,3,3,4,5,5,5][Math.floor(t/4.5*11)]
  return Math.floor(s.clock*(s.h==='michael'?7:3.1))%6
@@ -91,7 +95,14 @@ export function board(c,s,art){
   write('GAL',610,289,102,'#6942ae',300,'Impactful')
   if(v>2.05||on)seal(on?'LEAVE DENIED':'APPROVED BY GAL',626,249,on?428:505)
   if(on||v>2.8)icon(3,833,158+12*Math.sin(7*t),129,.18)
-  text=on?'Gal has rejected your request to appeal to Gal.':'First order of business. Promote Gal.'
+  text=on?'Gal rejected your appeal to Gal.':'First order of business. Promote Gal.'
+  if(a>1.29){
+   fill('#202c22',305,92,600,244)
+   write('WEEK 2    /    MILUIM',605,144,42,sun)
+   write('ACTING TEAM LEAD',607,194,36,cream)
+   seal('ALSO GAL',605,258,417,'#174c38')
+   text='New reporting line. Same guy.'
+  }
  }else if(h==='sean'){
   icon(0,776,209+Math.sin(t*8)*20,234+15*Math.sin(19*t))
   write('COST PER EGG',453,149,46,sun,330)
@@ -132,10 +143,16 @@ export function board(c,s,art){
   if(on)seal('LUX ON YOU',650,203,367)
   text=on?'Menash, make that a table for three.':'One more word and you’re paying for lunch.'
  }else{
-  icon(1,435,214,205+Math.sin(12*t)*10)
-  write('FEATURES',729,163,51,sun)
-  write(on?'7 / 6':'6 / 6',731,286,119,on?red:cream,420,'Impactful')
-  text=on?'Deployment successful. Kitchen unavailable.':'Daniel says there’s room for one more.'
+  for(let i=0;i<33;i++){
+   const height=18+Math.pow(Math.sin(t*9+i*.56),4)*95
+   fill(i%2?'#6a1843':'#84321e',329+i*19,338-height,13,height)
+  }
+  write('LEAD GUITAR',527,142,44,sun)
+  write('DANIEL',783,144,54,cream,250,'Impactful')
+  write('DRUMS',527,216,44,sun)
+  write(on?'DANIEL':'???',783,218,54,cream,250,'Impactful')
+  if(a>.77){icon(1,660,266,168,.12*Math.sin(a*12));seal('SOLD OUT',778,276,271)}
+  text=on?'The drummer would like a word with the guitarist.':'Opening for Daniel tonight… Daniel.'
  }
  fill(on?'#cb2946':'#24385a',0,338,960,78)
  write(text,x,392,43,cream,646)

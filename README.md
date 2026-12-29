@@ -4,7 +4,7 @@
 
 Gal promoted himself while Yariv was at the airport. Get through nine one-on-one fights to reach Jesse’s performance review. Jesse never enters combat.
 
-**Hold Space to shoot and use A / D to dodge.** Aim tracks the boss automatically. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
+**Aim with the mouse, click or hold Space to shoot and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
 
 **Pick a boss** starts a standalone fight and leaves your campaign checkpoint alone. You can link to [Gal’s promotion](https://razor29.github.io/ase-game/?boss=gal), [Elad’s observatory](https://razor29.github.io/ase-game/?boss=elad) or [Yehuda’s inspection](https://razor29.github.io/ase-game/?boss=yehuda) directly.
 
@@ -19,9 +19,11 @@ Gal promoted himself while Yariv was at the airport. Get through nine one-on-one
 | Swap weapons | E, 1, 2 or right click | Swap |
 | Reload | Automatic or R | Automatic |
 | Pause | Esc, P or Ⅱ | Ⅱ |
-| Aim with auto aim off | Mouse or arrow keys | Swipe or drag Fire |
+| Aim | Mouse or left/right arrow keys | Swipe or drag Fire |
 
-Use the CC-9000 at range. Switch to the Panini up close. Both guns build shield charge on hit. The shield clears incoming shots and counters attacks for a short time. Switch off auto aim in Pause for manual headshots.
+Use the CC-9000 at range. Switch to the Panini up close. Both guns build shield charge on hit. The shield clears incoming shots and counters attacks for a short time. Aim high for headshots. Change sensitivity from Pause.
+
+Gal alternates office weeks and miluim. Move out of the stamp circle and strafe across his M16 burst once he raises the rifle. Shoot Elad’s Earth disc on either pass to return it for 86 damage. Dashing or shielding through it works too. In [Daniel’s Jam Session](https://razor29.github.io/ase-game/?boss=daniel), strafe across guitar waves, keep moving for the four drum hits, and watch for toast on the encore.
 
 ## Office Cam
 

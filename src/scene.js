@@ -2,6 +2,8 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
+import {jamPose,soundWave} from './jam.js'
+import {ordnance} from './ordnance.js'
 import {names} from './lore.js'
 const {min,max,cos,sin,floor,PI}=Math
 const white=0xffffff
@@ -23,12 +25,12 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all([...names,'jesse',...[...names,'jesse'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','arena0','arena1','arena2','side0','side1','side2','loot'].map(async n=>{
+export const ready=Promise.all([...names,'jesse',...[...names,'jesse'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','side0','side1','side2','loot'].map(async n=>{
  const t=normal(await texture(n))
- if(names.includes(n)||n==='jesse')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
+ if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='gags'){maps.gagArt=t.image;for(let i=0;i<9;i++)maps['gag'+i]=sub(t,i%3/3+.002,floor(i/3)/3+.002,1/3-.004,1/3-.004)}
- else if(n.startsWith('run-'))for(let i=0;i<8;i++){
+ else if(n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
   const x=i%4*.25+.001,y=floor(i/4)*.5+.001
   maps[n+i]=sub(t,x,y,.248,.498)
   maps[n+i+'L']=sub(t,x+.248,y,-.248,.498)
@@ -55,11 +57,18 @@ export function drawReel(c,h,t){
  const hit=h==='elad'?3.2:2.58
  const s={h,clock:min(t,4.36),age:max(0,t-hit),activated:t>=hit?1:-1}
  c.save();board(c,s,maps.gagArt)
- const f=h==='jesse'?[0,1,2,3,4,5,4,3][floor(t*4)%8]:sceneFrame(s)
- const sheet=maps[(['gal','elad'].includes(h)?'show-':'')+h+f].image
- let w=sheet.width/3,height=sheet.height/2,size=h==='jesse'?338:378
+ let f=h==='jesse'?[0,1,2,3,4,5,4,3][floor(t*4)%8]:sceneFrame(s)
+ let sheetName=['gal','elad'].includes(h)?'show-'+h:h
+ if(h==='gal'&&s.age>.57){
+  if(s.age<1.29){sheetName='gal';f=5}
+  else{sheetName='reserve';f=[0,1,2,3,2,2,3,2,1,0][min(9,floor((s.age-1.29)*6))]}
+ }
+ if(h==='daniel')sheetName='band'
+ const cols=h==='daniel'?4:3
+ const sheet=maps[sheetName+f].image
+ let w=sheet.width/cols,height=sheet.height/2,size=h==='jesse'?338:h==='daniel'?345:378
  c.imageSmoothingEnabled=false
- c.drawImage(sheet,f%3*w,floor(f/3)*height,w,height,h==='daniel'?-58:-27,417-size-abs(sin(t*(h==='jesse'?7:5)))*6,size,size)
+ c.drawImage(sheet,f%cols*w,floor(f/cols)*height,w,height,h==='daniel'?-8:-27,417-size-abs(sin(t*(h==='jesse'?7:5)))*6,size,size)
  c.restore()
 }
 function build(g){
@@ -109,8 +118,9 @@ function build(g){
   c.globalAlpha=.43;c.drawImage(im,im.width*t.offset.x,im.height*(1-t.offset.y-t.repeat.y),im.width*t.repeat.x,im.height*t.repeat.y,-148,-148,296,296)
  })
  floorMap.anisotropy=8
- batch(mat({map:floorMap}),new T.PlaneGeometry(10,10).rotateX(-PI/2),0,0,0)
- const backdrop=maps['vista'+n]
+ const ground=mat({map:floorMap})
+ batch(ground,new T.PlaneGeometry(10,10).rotateX(-PI/2),0,0,0)
+ const backdrop=n===4?maps.amp:maps['vista'+n]
  const dark=mat({map:maps['wing'+n],color:0xe6e0f4})
  const wall=mat({map:backdrop})
  let open=n===2||n===7
@@ -123,6 +133,52 @@ function build(g){
  batch(skyMat,new T.PlaneGeometry(12,12).rotateX(PI/2),0,4.42,0)
  const sticker=mat({map:maps[emblem],transparent:true,alphaTest:.12})
  machines=[]
+ if(n===0){
+  // The throne room goes on reserve duty too. Share the geometry, but
+  // switch the backdrop, floor tint, trim and emergency lights on the call.
+  const officeRim=rim.color.clone(),officeEdge=edge.color.clone()
+  let current=false
+  machines.push(t=>{
+   const active=g.boss.reserve
+   if(active!==current){
+    current=active
+    wall.map=active?maps.miluim:backdrop
+    dark.color.setHex(active?0x8eab86:0xe6e0f4)
+    ground.color.setHex(active?0x98c080:0xffffff)
+    if(active){
+     rim.color.setHex(0xffad37)
+     edge.color.setHex(0xf12622)
+    }else{
+     rim.color.copy(officeRim)
+     edge.color.copy(officeEdge)
+    }
+   }
+   const pulse=1+Math.max(0,1-abs(g.boss.change-.49)*4)**2*.85
+   wall.color.setScalar(pulse)
+   if(active)edge.color.setRGB(.69+.3*sin(t*11),.035,.02)
+  })
+ }
+ if(n===4){
+  // Amplifier meters bounce with the actual attacks.
+  const banks=[-1,1].map(side=>{
+   const bars=[]
+   for(let i=0;i<5;i++){
+    const bar=new T.Mesh(new T.BoxGeometry(.069,1,.046),mat({color:i%2?0xffbc37:0xff3371}))
+    bar.position.set(side*(2.73+.106*i),.85,-4.71)
+    surface.push(bar.geometry);scene.add(bar);bars.push(bar)
+   }
+   return bars
+  })
+  machines.push(t=>{
+   const k=(g.boss.pulse/.31)**1.7
+   wall.color.setRGB(.8+.38*k,.71+.32*k,.77+.37*k)
+   edge.color.setRGB(1,.03+.36*k,.15+.66*k)
+   for(let bars of banks)bars.forEach((bar,i)=>{
+    const h=bar.scale.y=.08+(.22+k*.66)*(.6+.4*sin(t*10+i*2.1))
+    bar.position.y=.36+h*.5
+   })
+  })
+ }
  const led=canvas(2048,72,()=>{})
  ticker={tex:led,last:''}
  const crawl=mat({map:led})
@@ -254,6 +310,7 @@ export function setup(g){
  resize()
  batches=new Map();build(g)
  shadows=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'#000118ed');a.addColorStop(1,'#00011800');c.fillStyle=a;c.fillRect(0,0,64,64)})
+ for(let i=0;i<2;i++)maps['chord'+i]=canvas(512,224,c=>soundWave(c,i))
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
 }
@@ -272,8 +329,13 @@ export function resize(){
  cam.fov=max(60,min(101,68*Math.pow(1.62/ratio,.5)));cam.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
+const head=new T.Vector3()
+export function speechPosition(e){
+ return head.set(e.x,1.63,e.z).project(cam)
+}
+export function halfFov(){return Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)}
 function remove(o){
- for(let m of o.children){m.material.dispose();if(!m.isSprite)m.geometry.dispose()}
+ o.traverse(m=>{m.material?.dispose();if(!m.isSprite)m.geometry?.dispose()})
  scene.remove(o)
 }
 function billboard(group,map){
@@ -295,7 +357,7 @@ function comic(word){
 
 function paintTicker(g){
  const {boss:e,data:d,time}=g
- const title=e.wind?e.label:e.enraged?d.title:d.room
+ const title=e.wind?e.label:e.reserve?'Miluim • Available on Teams':e.type==='gal'?'I report directly to myself':e.enraged?d.title:d.room
  const tick=floor(time*10)
  if(ticker.last===tick)return
  ticker.last=tick
@@ -323,8 +385,9 @@ function stamp(r){
 export function render(g){
  const {p,time:t,boss:e}=g
  const shake=g.shake*(Math.random()-.5),win=g.result==='win',end=win?1.04-g.slow:0
- cam.position.set(p.x,.865+sin(g.bob*2)*.019*g.walk+shake*.27,p.z)
- cam.rotation.set(p.pitch+g.recoil*(g.gun?.05:.021)+shake*.23,-p.a,shake*.43+g.roll,'YXZ')
+ const kick=(g.impact/.45)**2
+ cam.position.set(p.x,.865+sin(g.bob*2)*.019*g.walk+shake*.27-.082*kick,p.z)
+ cam.rotation.set(p.pitch+g.recoil*(g.gun?.033:.012)+shake*.23,-p.a,shake*.43+g.roll+.114*kick*g.thump,'YXZ')
  cam.updateMatrixWorld()
  paintTicker(g)
  for(let update of machines)update(t)
@@ -398,18 +461,73 @@ export function render(g){
  for(let z of g.zones)danger(z,e.wind/e.delay,false)
  let size=1.78,beat=1-(e.wind/e.delay||0),k=e.type
  let action=e.anim>0?min(5,2+floor((.69-e.anim)*6.1)):e.wind>0?floor(beat*2.88):0
- if(e.type==='gal'&&(e.wind||e.anim||e.speed<.3))k='show-gal'
- if(e.type==='elad'&&e.wind&&e.move==='ruler')k='show-elad'
- if(!e.wind&&!e.anim&&e.speed>.42)k='run-'+k+floor(e.stride*8)%8+(e.dir<0?'L':'')
- else k+=action
- if(e.wind>0)size*=1+.09*beat
- if(win){size*=max(.05,1-end**2);k=e.type+'5'}
+ if(e.type==='gal'){
+  if(e.reserve){
+   k='reserve'
+   action=e.muzzle?3:e.wind?beat>.44?2:1:e.recover>.28?2:e.recover?1:0
+  }else{
+   action=e.change>.49?5:e.wind?beat>.57?2:1:e.anim?(e.anim>.39?3:4):0
+  }
+  if(e.change)size*=1+.12*Math.exp(-((e.change-.49)**2)/.008)
+ }else if(e.type==='daniel'){
+  k='band';action=jamPose(e,beat)
+  if(action>=4)size*=1.12
+  size+=e.pulse*.18
+ }else if(e.type==='elad'){
+  k='fling'
+  if(e.wind)action=beat<.16?0:beat<.44?1:beat<.89?2:3
+  else if(e.release)action=e.release>.17?4:e.release>.079?5:6
+  else if(e.recover>.58)action=3
+  else action=e.recover||g.shots.some(b=>b.disc)?7:0
+ }
+ if(!e.wind&&!e.recover&&!e.change&&e.speed>.4){
+  const f=e.type==='gal'?floor(e.stride*7)%4+(e.reserve?4:0):floor(e.stride*8)%8
+  k='run-'+e.type+f+(e.dir<0?'L':'')
+ }else k+=action
+ if(e.wind>0)size*=1+.064*beat
+ if(win){size*=max(.05,1-end**2);k=e.type==='daniel'?'band3':e.type==='elad'?'fling7':(e.reserve?'reserve':e.type)+'5'}
  const model=put(e,k,size*.478+.017*abs(sin(t*8))+(win?sin(end*PI)*.63:0),size,
   {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:win?end*5:e.hit?sin(e.hit*40)*.049*e.turn:0,alpha:win?max(0,1.9-end*2.25):1})
  model.s.material.color.setRGB(e.hit?2:1,e.hit?.67:1,e.hit?.66:1)
  model.s.renderOrder=1
  if(e.rush)model.s.scale.multiplyScalar(1.08)
+ if(e.change&&!win){
+  // A quick vertical band of energy marks the change of uniform.
+  if(!model.wipe){
+   model.wipe=flat(model,maps.ring,0xffdd67,.92);model.wipe.scale.setScalar(1.85)
+  }
+  model.wipe.visible=e.change<.87
+  model.wipe.position.y=(.87-e.change)*2.32
+  model.wipe.material.opacity=min(1,e.change*4)
+ }else if(model.wipe)model.wipe.visible=false
+ if(e.reserve&&(e.wind||e.muzzle)&&!g.result){
+  if(!model.sight){
+   model.sight=new T.Mesh(new T.BoxGeometry(.014,.014,1),new T.MeshBasicMaterial({color:0xff3530,transparent:true,depthWrite:false}))
+   model.add(model.sight)
+   model.flash=billboard(model,maps.fire);model.flash.renderOrder=3
+  }
+  const barrelX=-.54*cos(e.aim)+.17*sin(e.aim),barrelZ=-.54*sin(e.aim)-.17*cos(e.aim)
+  const dx=e.target.x-e.x-barrelX,dz=e.target.z-e.z-barrelZ
+  const line=model.sight
+  line.visible=!!e.wind&&beat>.44
+  line.position.set(barrelX+dx*.44,1,barrelZ+dz*.44)
+  line.scale.z=.88*Math.hypot(dx,dz)
+  line.rotation.y=Math.atan2(dx,dz)
+  line.material.opacity=.4+.25*sin(t*32)+.26*beat
+  model.flash.visible=true;model.flash.position.set(barrelX,1.04,barrelZ)
+  model.flash.scale.setScalar(e.muzzle?.57:.16+.085*beat)
+ }else if(model.sight){model.sight.visible=model.flash.visible=false}
  for(let b of g.shots){
+  if(b.wave){
+   const wave=put(b,b.icon,b.y+.055*sin(t*12),1.44,{rot:.125*sin(b.age*8),ground:true})
+   wave.s.scale.y*=.46;wave.s.renderOrder=3
+   continue
+  }
+  if(b.disc||b.tracer){
+   let o=rendered.get(b)
+   if(!o){o=ordnance(b,maps,shadows);scene.add(o);rendered.set(b,o)}
+   wanted.add(b);o.sync(b);continue
+  }
   let danger=put(b,b.icon,b.y+.078*sin(b.age*8),.46,{rot:b.icon===10?b.age*6:sin(t*7)*.23,ground:true,ring:0xff2040})
   danger.s.renderOrder=3
   if(!danger.glow){

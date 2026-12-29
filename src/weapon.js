@@ -208,10 +208,11 @@ export function viewWeapon(renderer,g,aspect){
  let yaw=sin(p.a-turn);sway+=(max(-.064,min(.064,yaw*.48))-sway)*min(1,dt*17)
  lift+=(max(-.035,min(.035,(p.pitch-pitch)*.44))-lift)*min(1,dt*17)
  pitch=p.pitch;turn=p.a
- const roll=-drop*.84+.045*sin(b)*w+sway*1.8+spring*.084
+ const impact=(g.impact/.45)**2
+ const roll=-impact*g.thump*.38-drop*.84+.045*sin(b)*w+sway*1.8+spring*.084
  o.root.scale.setScalar(.94*size)
  o.root.rotation.set(.082+kick*(heavy?.27:.13)-drop*.06+lift,.171+drop*.36+sway,roll,'YXZ')
- o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014)*size*min(1,aspect*1.12),-.166*size-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.044*(g.rush>0)+.002*spring,(-.483+kick*(heavy?.058:.031))*max(.82,size))
+ o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014)*size*min(1,aspect*1.12),-.185*size-.086*impact-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.044*(g.rush>0)+.002*spring,(-.483+kick*(heavy?.058:.031))*max(.82,size))
  o.slide.position.z=kick*.047+drop*.055
  o.feed.position.set(-drop*.045,-pow(drop,3)*.19,.016*drop)
  o.arm.position.z=(heavy&&age<.43?max(0,sin((age-.11)*10))*.089:0)+drop*.047
