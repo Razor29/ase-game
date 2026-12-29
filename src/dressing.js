@@ -88,14 +88,48 @@ export function combatMaps(canvas,maps){
   c.beginPath();c.arc(64,64,55,0,PI*2);c.fillStyle=gr;c.fill()
   c.strokeStyle='#581226';c.lineWidth=4;c.stroke()
  })
+}
+
+// The calendar doubles as the room emblem, so build it before the floor.
+export function meetingMaps(canvas,maps,level){
  maps.meeting=canvas(256,256,c=>{
   c.translate(128,128);c.rotate(-.15)
   c.fillStyle='#141029';c.fillRect(-105,-95,210,190)
   c.fillStyle='#fff0ba';c.fillRect(-99,-88,198,176)
   c.fillStyle='#ee2e41';c.fillRect(-99,-88,198,57)
   c.textAlign='center';c.fillStyle='#fff';c.font='40px Display';c.fillText('DAILY',0,-46)
-  c.fillStyle='#1a1238';c.font='80px Impactful';c.fillText('06:00',0,61)
+  c.fillStyle='#1a1238';c.font='80px Impactful';c.fillText('5 MIN',0,61,178)
   for(let x of [-68,68])c.fillRect(x,-108,14,32)
+ })
+ maps.envelope=canvas(256,256,c=>{
+  // A big unread badge keeps a spinning message distinct from a calendar.
+  const rect=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
+  rect('#101633',10,51,236,166)
+  rect('#74c8e1',20,61,216,146)
+  c.lineJoin='round';c.lineWidth=12;c.strokeStyle='#243868'
+  c.beginPath();c.moveTo(19,203);c.lineTo(128,113);c.lineTo(237,203);c.stroke()
+  c.beginPath();c.moveTo(18,60);c.lineTo(128,151);c.lineTo(238,60);c.closePath()
+  c.fillStyle='#fff8d9';c.fill();c.stroke()
+  c.beginPath();c.arc(200,62,47,0,2*PI);c.fillStyle='#ff304d';c.fill();c.strokeStyle='#fff8d9';c.lineWidth=6;c.stroke()
+  c.fillStyle='#fff';c.textAlign='center';c.font='47px Impactful';c.fillText('99+',200,80,73)
+ })
+ maps['case'+level]=canvas(384,384,c=>{
+  const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  rect('#050d1d',0,0,384,384)
+  rect('#396584',6,6,372,372)
+  rect('#0e2038',14,14,356,356)
+  rect('#264463',24,24,336,336)
+  for(let y=25;y<360;y+=8)rect('#305072',24,y,336,2)
+  for(let x of [8,334])for(let y of [8,334]){
+   rect('#0a1025',x,y,42,42);rect('#7ea6be',x+4,y+4,34,34)
+   rect('#1d2a44',x+13,y+13,16,16)
+  }
+  for(let x of [30,342])rect('#42eedc',x,70,12,243)
+  for(let y of [30,342])rect('#a5ccdc',72,y,240,9)
+  rect('#061129',59,58,266,268)
+  rect('#15233d',64,64,256,254)
+  c.drawImage(maps.envelope.image,84,62,216,216)
+  c.fillStyle='#9ffff2';c.textAlign='center';c.font='53px Impactful';c.fillText('INBOX',192,304)
  })
 }
 export function actionPose(e,beat){

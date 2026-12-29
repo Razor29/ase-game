@@ -4,7 +4,7 @@ const {sin,cos,PI}=Math
 export function landmarks(g,kit){
  const {cylinder,stamp,painted,lit,box,glow,flat,ao,pool,geo,material,mesh,scene,mat,maps,machines,light,add,color,edge,black,gold,ivory,blue,tint,decal,slogans}=kit
  const {level:n,room:r}=g,{w,h}=r
- const goldTrim=n===0||n===6,open=n===2||n===8
+ const goldTrim=n===0||n===6,open=n===2
  const enamel=tint(color,.21),brass=tint(color,.67)
  const bulb=mat({map:light,color,...add,opacity:.76})
  const icon=mat({map:maps[g.data.emblem],alphaTest:.18})
@@ -26,15 +26,27 @@ export function landmarks(g,kit){
    cylinder(x,y+.14,z,R*1.28,.16,color,true)
    cylinder(x,(y+7.5)/2,z,.36,7.5-y,enamel)
   }else if(n===8){
-   for(let j=0;j<17;j++)cylinder(x,.16+j*.303,z,.29,.317,j%2?0x844734:0xa96738,false,.238,8)
-   for(let j=0;j<11;j++){
-    const a=j*2.4
-    for(let k=0;k<6;k++){
-     const d=.19+.42*k
-     box(x+d*cos(a),y+.12*sin(j)+.35*sin(k*.9)-.06*k,z-d*sin(a),.57,.085,.25+.44*sin(k*PI/6),[0x1ebe77,0x047a6d,0x8adb42][j%3],false,a,.72*cos(k*.75)-.25)
+   // The filing cabinets keep the footprint used for aim and cover.
+   box(x,y*.5,z,R*1.94,y,R*1.94,black)
+   for(let s of [-1,1]){
+    for(let i=0;i<5;i++){
+     const cy=.58+i*1.02
+     box(x,cy,z+s*.97*R,1.76*R,.955,.06,i%2?0x1d3d56:0x305270)
+     box(x,cy+.26,z+s*(R+.03),.68,.087,.093,brass)
+     box(x,cy+.29,z+s*(R+.055),.63,.036,.065,ivory,true)
+     box(x,cy-.17,z+s*(R+.01),.61,.23,.041,i===4?edge:0x99bfc7)
+     for(let k of [0,1])box(x,cy-.13-.08*k,z+s*(R+.034),k?.27:.44,.036,.013,black)
     }
+    for(let t of [-1,1])box(x+t*.92*R,y*.5,z+s*.96*R,.041,y-.03,.08,color,true)
+    decal(icon,x+s*(R+.01),3.68,z,1.36,1.36,s*PI/2)
    }
-   for(let k=0;k<9;k++)cylinder(x,1+.29*k,z,.304,.043,ivory,true)
+   box(x,y-.09,z,2*R,.13,2*R,color,true)
+   // Overflow from the 614-slide agenda.
+   for(let j=0;j<6;j++){
+    const a=sin(j*1.5+x+z)*.24
+    box(x,y+.09+j*.173,z,1.14,.155,.85,ivory,false,a)
+    box(x,y+.166+j*.173,z,1.18,.024,.92,j%2?edge:brass,false,a)
+   }
   }else if(n===4||n===7){
    // Concert trusses, cross-braced on all faces.
    for(let s of [-1,1])for(let d of [-1,1]){
@@ -102,6 +114,27 @@ export function landmarks(g,kit){
    const orbit=ring(1.53+k*.23,.032,mat({color:k===1?edge:color}))
    orbit.rotation.set(1.22,.6,k*PI/3)
   }
+ }else if(n===8){
+  // One minute per second of play, then double speed in overtime.
+  const dial=mat({color:0x08132d}),tick=mat({color})
+  part(new T.CylinderGeometry(1.41,1.41,.23,48).rotateX(PI/2),dial)
+  ring(1.41,.092,shine);ring(1.56,.026,tick)
+  for(let i=0;i<12;i++){
+   const a=i*PI/6
+   part(new T.BoxGeometry(i%3?.063:.13,i%3?.15:.26,.03),i%3?neon:tick,1.18*sin(a),1.18*cos(a),.136).rotation.z=-a
+  }
+  const hand=(size,width,m,z)=>part(new T.BoxGeometry(width,size,.04).translate(0,size*.5-.09,0),m,0,0,z)
+  const hour=hand(.81,.14,neon,.18),minute=hand(1.16,.094,tick,.23)
+  const second=hand(1.39,.037,mat({color:0xff4a44}),.28)
+  part(new T.CylinderGeometry(.121,.121,.09,20).rotateX(PI/2),shine,0,0,.31)
+  let elapsed=0,prev=0
+  machines.push(t=>{
+   elapsed+=Math.max(0,t-prev)*(g.boss.enraged?2:1);prev=t
+   tick.color.set(g.boss.enraged?0xff608f:color)
+   hour.rotation.z=-PI*(9+elapsed/60)/6
+   minute.rotation.z=-PI*elapsed/30
+   second.rotation.z=-PI*elapsed*2
+  })
  }else{
   ring(1.39,.094,shine);ring(1.58,.028,neon)
   part(new T.CircleGeometry(1.38,48),mat({color:black}))

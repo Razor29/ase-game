@@ -211,10 +211,10 @@ export class Run{
   const zone=(x,z,r)=>this.zones.push({y:e.target.y,x:clamp(x,-this.room.x,this.room.x),z:clamp(z,-this.room.z,this.room.z),r,id})
   const lane=(a,w,offset=0)=>this.zones.push({y:e.target.y,x:p.x+cos(a)*offset,z:p.z+sin(a)*offset,w,d:43,a,id})
   switch(id){
-   case 'stamp':case 'sync':case 'hatch':case 'pto':
+   case 'stamp':case 'sync':case 'hatch':case 'replyAll':
     zone(p.x,p.z,id==='stamp'?1.86:1.5)
     if(hot||id!=='stamp')for(let i of [-1,1]){
-     let o=point(p,a+(id==='pto'?1.57:.71)*i,2.52);zone(o.x,o.z,1.04)
+     let o=point(p,a+(id==='replyAll'?1.57:.71)*i,2.52);zone(o.x,o.z,1.04)
     }break
    case 'scan':case 'carpet':case 'clinch':case 'upgrade':case 'smash':
     lane(a,id==='carpet'?2.52:1.53);break
@@ -354,7 +354,11 @@ export class Run{
     break
    }
    case 'sync':fan(5,'meeting',.54,3.75,{bounce:1});this.audio('call');break
-   case 'pto':repeat(3,.31,i=>fan(5,8,.33,3.9,{},.23*i));break
+   case 'replyAll':
+    repeat(3,.31,i=>{
+     this.audio('chirp',.2,1.08+.2*i)
+     fan(5,'envelope',.33,3.9,{},.23*i*e.turn)
+    });break
   }
  }
 

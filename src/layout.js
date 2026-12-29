@@ -101,7 +101,7 @@ export function layout(id){
    deck(0,s*7.88,6.9,2.36,1.4)
   }
   break
- case 'yariv': // Four islands, each with its own approach.
+ case 'yariv': // Four workstations, each with its own approach.
   w=13.85;h=13.65
   for(const s of [-1,1])for(const t of [-1,1]){
    deck(8.12*s,8.12*t,7,6.78,1.34)

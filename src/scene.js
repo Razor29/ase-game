@@ -9,7 +9,7 @@ import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
 import {certificate,fanPapers,flyingPaper} from './certificates.js'
 import {ordnance} from './ordnance.js'
-import {newActions,actionPose,motion,setupProps,combatMaps} from './dressing.js'
+import {newActions,actionPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
 import {names} from './lore.js'
 const {min,max,cos,sin,floor,PI}=Math
@@ -32,7 +32,7 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','side0','side1','side2','loot'].map(async n=>{
+export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','side0','side1','side2','room09','loot'].map(async n=>{
  const t=normal(await texture(n))
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
@@ -44,6 +44,10 @@ export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D'
   maps[n+i+'L']=sub(t,x+.248,y,-.248,.498)
  }
  else if(n==='tlv')for(let i=0;i<9;i++)maps['wall'+(9+i)]=sub(t,i%3/3+.004,floor(i/3)/3+.004,1/3-.008,1/3-.008)
+ else if(n==='room09'){
+  maps.conference=sub(t,.002,.006,.996,.488)
+  maps.skyline=sub(t,.002,.506,.996,.488)
+ }
  else if(n==='loot')for(let i=0;i<16;i++)maps[i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
  else if(n.startsWith('arena'))for(let i=0;i<3;i++)maps['vista'+(+n.slice(-1)*3+i)]=sub(t,.002,i/3+.006,.996,1/3-.012)
  else if(n.startsWith('side'))for(let i=0;i<3;i++)maps['wing'+(+n.slice(-1)*3+i)]=sub(t,.002,i/3+.008,.996,1/3-.016)
@@ -74,7 +78,7 @@ export function drawReel(c,h,t,pet=0){
   }else{sheetName='reserve';f=[0,1,2,3,2,2,3,2,1,0][min(9,floor((s.age-1.82)*7.5))]}
  }
  if(h==='daniel')sheetName='band'
- let left=h==='daniel'?-8:-27,hop=0
+ let left=h==='daniel'?-8:h==='yariv'?0:-27,hop=0
  if(newActions.includes(h)&&t>1.07){
   sheetName='act-'+h
   const start=[0,0,1,1,2,1,2,2,3,3,3,3]
@@ -98,7 +102,7 @@ export function drawReel(c,h,t,pet=0){
  }
  const cols=h==='daniel'||sheetName==='callgal'||sheetName==='run-jesse'||sheetName.startsWith('act-')?4:3
  const sheet=maps[sheetName+f].image
- let w=sheet.width/cols,height=sheet.height/2,size=h==='jesse'?338:h==='daniel'?345:378
+ let w=sheet.width/cols,height=sheet.height/2,size=h==='jesse'?338:h==='daniel'?345:h==='yariv'?354:378
  c.imageSmoothingEnabled=false
  c.drawImage(sheet,f%cols*w,floor(f/cols)*height,w,height,left,417-size-hop-abs(sin(t*(h==='jesse'?7:5)))*6,size,size)
  c.restore()
@@ -108,6 +112,7 @@ function build(g,scene){
  const rim=mat({color}),black=mat({color:0x090b18}),pearl=mat({color:0xfff7d4}),ink=mat({color:base})
  const metal=mat({color:new T.Color(color).multiplyScalar(.34)}),steel=mat({color:0x31344a})
  const edge=mat({color:[0xc646ff,0x0db4ff,0xff342d,0xffae28,0xff420e,0xff173b,0xd59962,0xbc301d,0x2bd0ff][n]})
+ const vista=n===7?maps.conference:maps['vista'+n]
  const floorMap=canvas(2048,2048,(c,w)=>{
   let r=w/2
   c.fillStyle=base;c.fillRect(0,0,w,w)
@@ -129,7 +134,8 @@ function build(g,scene){
   for(let i=0;i<4;i++){
    c.rotate(PI/2)
    c.save();c.beginPath();c.moveTo(-r,-r);c.lineTo(r,-r);c.lineTo(0,0);c.closePath();c.clip()
-   c.globalAlpha=.17;c.drawImage(maps['vista'+n].image,0,(n%3+.01)*maps['vista'+n].image.height/3,maps['vista'+n].image.width,maps['vista'+n].image.height*.325,-r,-90,w,-r+90)
+   const im=vista.image
+   c.globalAlpha=.17;c.drawImage(im,0,(1-vista.offset.y-vista.repeat.y)*im.height,im.width,vista.repeat.y*im.height,-r,-90,w,-r+90)
    c.restore()
    for(const b of g.room.terrain){
     // soft pools of light on the centre tiles
@@ -160,10 +166,10 @@ function build(g,scene){
  floorMap.anisotropy=8
  const ground=mat({map:floorMap})
  batch(ground,new T.PlaneGeometry(10,10).rotateX(-PI/2),0,0,0)
- const backdrop=n===4?maps.amp:maps['vista'+n]
- const dark=mat({map:maps['wing'+n],color:0xe6e0f4})
+ const backdrop=n===4?maps.amp:vista
+ const dark=mat({map:n===7?maps.skyline:maps['wing'+n],color:0xe6e0f4})
  const wall=mat({map:backdrop})
- let open=n===2||n===7
+ const open=n===2
  const sky=canvas(128,300,c=>{
   let f=c.createLinearGradient(0,0,0,300)
   f.addColorStop(0,open?'#3aaefe':'#0a0816');f.addColorStop(1,open?'#cdfaff':base)
@@ -348,6 +354,7 @@ export function setup(g){
  scene.background=new T.Color(g.data.base)
  cam=new T.PerspectiveCamera(67,1,.025,65);cam.rotation.order='YXZ'
  resize()
+ if(g.data.id==='yariv')meetingMaps(canvas,maps,g.level)
  const shell=new T.Group()
  batches=new Map();build(g,shell);scene.add(shell)
  shell.scale.set(g.room.w/5,1.83,g.room.h/5)
@@ -682,7 +689,7 @@ export function render(g){
    wanted.add(b);o.sync(b,cam);continue
   }
   const reflectable=b.ball||b.hatch||b.back
-  const diameter=b.ball?.34:b.hatch?.52:b.icon===11?.65:b.gold?.37:.5
+  const diameter=b.ball?.34:b.hatch?.52:b.icon===11?.65:b.gold?.37:b.icon==='envelope'?.64:.5
   let danger=put(b,b.icon,b.y+(reflectable?0:.078*sin(b.age*8)),diameter,{rot:b.icon===5?b.age*8:sin(t*7)*.23,ground:true,ring:reflectable?0x35fffa:0xff2040})
   if(b.ball||b.gold||b.hatch||b.swing){
    if(!danger.streak){

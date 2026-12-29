@@ -29,7 +29,7 @@ function flank({room,p,boss},j){
  const bearing=atan2(boss.x-p.x,p.z-boss.z)
  let to
  // Prefer a spot alongside Yariv in the player's view. Try the other
- // shoulder or a wider angle when a post or the beach wall is in the way.
+ // shoulder or a wider angle when a post or the back wall is in the way.
  for(const offset of [.29,-.29,.68,-.68,1.18,-1.18,1.75,-1.75,2.36,-2.36,2.87,-2.87]){
   const a=bearing+j.side*offset
   const x=p.x+sin(a)*3.8,z=p.z-cos(a)*3.8
@@ -39,7 +39,7 @@ function flank({room,p,boss},j){
   to=spot;break
  }
  // From opposite corners several posts may line up. The middle of the
- // beach is open, so take the first clear waypoint and try again there.
+ // room is open, so take the first clear waypoint and try again there.
  if(!to){
   to=[{x:0,z:j.z},{x:j.x,z:0},{x:0,z:0}].filter(q=>distance(q,j)>1&&!postBetween(room,j,q))
    .sort((a,b)=>distance(a,p)-distance(b,p))[0]||position(j)

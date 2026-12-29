@@ -13,7 +13,7 @@ const signs=[
  ['RIBEYE CONTROL','PASSPORTS OPEN AT THE COW'],
  ['TERMINAL 1A','ECONOMY  ↓  SEE OTHER PLANE'],
  ['LUX OPEN','11 – 0   /   STILL WARMING UP'],
- ['YARIV BEACH CLUB','06:00  /  MANDATORY SUNRISE']
+ ['ROOM 09   /   QUICK SYNC','SLIDE 1 OF 614   /   WELCOME']
 ]
 export function structure(g,{scene,mat,maps,canvas,surface,machines,shadows}){
  const {room,data}=g,{w,h}=room,{color,base}=data,level=g.level

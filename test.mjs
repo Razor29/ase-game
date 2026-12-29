@@ -517,6 +517,39 @@ test('late decodes never start a previous score, failed downloads fall back, pha
  score.stop()
 })
 
+test('Yariv telegraphs calendar invites and sends three reply-all volleys',()=>{
+ for(const [cycle,move,icon] of [[0,'sync','meeting'],[2,'replyAll','envelope']]){
+  const g=new Run(8,silent)
+  g.boss.cycle=cycle
+  g.windup()
+  assert.equal(g.boss.move,move)
+  assert.equal(g.zones.length,3)
+  assert.ok(g.zones.every(z=>z.id===move))
+  assert.equal(g.shots.length,0)
+  const fired=[],launch=g.launch.bind(g)
+  g.launch=(...args)=>{fired.push([g.time,args[2]]);launch(...args)}
+  for(let k=0;k<110;k++)g.step(1/60,idle())
+  assert.equal(fired.length,move==='sync'?5:15)
+  assert.ok(fired.every(([,key])=>key===icon))
+  assert.equal(new Set(fired.map(([t])=>t)).size,move==='sync'?1:3)
+ }
+})
+test('Jesse’s entrance cancels pending replies and clears flying mail',()=>{
+ const g=new Run(8,silent)
+ g.boss.cycle=2;g.windup()
+ for(let i=0;i<90&&!g.shots.length;i++)g.step(1/60,idle())
+ assert.equal(g.shots.length,5)
+ assert.ok(g.queued.length>=2)
+ g.hurt(g.boss.max/2)
+ assert.ok(g.cutIn)
+ for(let i=0;i<50;i++)g.step(1/60,idle())
+ assert.equal(g.shots.length,5)
+ g.continueFight()
+ assert.equal(g.shots.length+g.queued.length+g.zones.length,0)
+ for(let i=0;i<50;i++)g.step(1/60,idle())
+ assert.ok(g.jesse)
+ assert.equal(g.shots.length,0)
+})
 function yarivFight(){
  const g=new Run(8,silent)
  g.hurt(g.boss.max/2)
@@ -642,7 +675,7 @@ test('the first pounce has the stage to itself and Yariv remains vulnerable',()=
  assert.ok(g.boss.flight)
  assert.equal(g.hp,88)
 })
-test('Jesse can flank a post and reach a player up on an island',()=>{
+test('Jesse can flank a post and reach a player up on a platform',()=>{
  const g=new Run(8,silent)
  Object.assign(g.boss,{x:-6.38,z:-6.64,y:4.8})
  Object.assign(g.p,{x:10,z:10,y:2.4})

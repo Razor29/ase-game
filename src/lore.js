@@ -48,12 +48,12 @@ export const tour = [
   ko:'Yaron insists that was warm-up. Lux insists a reservation is a reservation.',
   loss:'The score is love–eleven. The bill is yours.',
   moves:['serve','smash','rally','serve'],enrage:'Somebody said ping-pong.'},
- {id:'yariv',title:'The Final Out of Office',room:'Mandatory beach sync',wall:7,color:'#61ffe2',base:'#18405a',icon:'gag7',emblem:8,
-  line:'“I’m on leave. Why is nobody else on my 6 a.m. call?”',
-  tip:'Dodge the calendar invites and the attacks Yariv delegates to his team.',
-  ko:'Yariv finally turned off his phone. Jesse has taken over performance reviews.',
+ {id:'yariv',title:'The Five-Minute Sync',room:'Conference room 09',wall:7,color:'#61ffe2',base:'#173149',icon:'meeting',emblem:'meeting',
+  line:'“I booked an hour in case the five minutes run over.”',
+  tip:'Dodge the invites and reply-all volleys. Yariv also delegates attacks to his team.',
+  ko:'Yariv left the meeting. Jesse made you the host.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
-  moves:['sync','handover','pto','sync'],enrage:'“I’m on leave. Please escalate to my dog.”',
+  moves:['sync','handover','replyAll','sync'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
   phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}
 ]
 export const names=tour.map(t=>t.id)
@@ -62,5 +62,5 @@ export const moveNames={
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
  carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
- sync:'Recurring invite',handover:'614-page handover',pto:'Paid time off'
+ sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all'
 }

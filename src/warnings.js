@@ -22,8 +22,8 @@ export function detailZone(o,z,maps){
    o.scanner.position.y=.628
    o.laser=beam(o,.046,.046,z.d,0xff735d)
   }
- }else if(z.id==='hatch'||z.id==='sync'||z.id==='pto'||z.drum){
-  const mark=z.drum?'note':z.id==='hatch'?2:'meeting'
+ }else if(z.id==='hatch'||z.id==='sync'||z.id==='replyAll'||z.drum){
+  const mark=z.drum?'note':z.id==='hatch'?2:z.id==='replyAll'?'envelope':'meeting'
   o.holo=new T.Sprite(new T.SpriteMaterial({map:maps[mark],transparent:true,depthWrite:false}))
   o.add(o.holo)
  }

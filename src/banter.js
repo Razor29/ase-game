@@ -43,8 +43,8 @@ const replies={
   smash:['That’s table tennis.','The lighting\nis terrible here.']
  },
  yariv:{
-  sync:['Same time\nevery morning.','Attendance\nis optional.*'],
-  pto:['Adding you to\nthe handover.','You read all\n614 pages?']
+  sync:['I can see your\ncalendar is free.','Who gave you\ndecline rights?'],
+  replyAll:['Please stop\nreplying all.','I said REPLY\nTO ME ONLY.']
  }
 }
 export function react(g,id,hit){

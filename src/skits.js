@@ -2,8 +2,8 @@
 // [interaction, first line, follow-up, prop, postcard title, impact]
 export const acts={
  jesse:['Pet Jesse','I reviewed all 614 pages.','You missed one thing. Second dinner.',-1,'PERFORMANCE REVIEW','GOOD HUMAN'],
- gal:['Approve early leave','Yariv’s plane left the gate. I’m in charge.','I’m off to miluim. I’ve appointed myself as my replacement.',3,'MINISTRY OF GAL','EARLY LEAVE'],
- yariv:['Join quick sync','Why is nobody online?','My background? No, the office is the fake one.',7,'MANDATORY BEACH CALL','PTO GRANTED'],
+ gal:['Approve early leave','Yariv went for coffee. I’m in charge.','I’m off to miluim. I’ve appointed myself as my replacement.',3,'MINISTRY OF GAL','EARLY LEAVE'],
+ yariv:['Join quick sync','Relax. Five minutes, tops.','Per slide.',-1,'THE QUICK SYNC','REPLY ALL'],
  elad:['Draw a curve','If Earth spins, why is the marker still here?','I need to speak to whoever made this whiteboard.',3,'THE HORIZON INCIDENT','MAP FLATTENED'],
  sean:['Run one more prompt','It said the egg would be free range.','It meant the price range.',0,'THE GOLDEN INVOICE','TOKENS REFUNDED'],
  yehuda:['Scan cow passport','There’s a gap in her CV.','Three months in a field. Which field?',6,'PASSPORT CONTROL','STEAK CLEARED'],
@@ -90,7 +90,7 @@ export function board(c,s,art){
   text=on?'Promotion approved. Bring snacks.':'Supervisor   /   Jesse from Canine Resources'
  }else if(h==='gal'){
   fill(cream,305,92,600,244)
-  write('YARIV   ✈   OFFLINE',606,145,43,navy)
+  write('YARIV   /   COFFEE BREAK',606,145,43,navy)
   write('ACTING TEAM LEAD',607,192,37,navy)
   write('GAL',610,289,102,'#6942ae',300,'Impactful')
   if(v>2.05||on)seal(on?'LEAVE DENIED':'APPROVED BY GAL',626,249,on?428:505)
@@ -110,11 +110,20 @@ export function board(c,s,art){
   if(on)seal('FREE TRIAL',542,270)
   text=on?'The chicken is now a paid contractor.':'Prompt 1 of 50,000   /   Boil an egg.'
  }else if(h==='yariv'){
-  let r=on?1:Math.sin(t*2)
-  icon(7,471,211,253,.057*r)
-  write('QUICK SYNC',749,153,47,sun,310)
-  write(on?'DECLINED':'06:'+(10+Math.floor(t)%50)+':00',749,243,72,cream,316,'Impactful')
-  text=on?'Host left the meeting. Host is still typing.':'You’re on mute. I can still hear the sea.'
+  // One five-minute slot for every slide, including the title page.
+  const elapsed=on?300+Math.floor(a*60):Math.min(299,Math.floor(v*120))
+  const timer=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')
+  fill('#142f4a',339,93,580,224)
+  fill(on?red:teal,339,93,580,6)
+  write(on?'OVERTIME':'ELAPSED',485,151,36,on?'#ff8291':teal,229)
+  write(timer,485,243,84,cream,233,'Impactful')
+  fill('#476687',629,126,3,141)
+  write('SLIDE',778,151,36,teal)
+  write(on?'1 / 614':'1 / ?',778,243,81,cream,230,'Impactful')
+  fill('#06162a',370,279,515,13)
+  fill(on?red:sun,370,279,515*Math.min(1,elapsed/300),13)
+  if(on&&a>1.03)seal('51 HRS 10 MIN',486,207,296)
+  text=on?'We’re still on the title slide.':'Agenda item 1   /   Agree on the agenda.'
  }else if(h==='yehuda'){
   icon(6,476,206,231,.08*Math.sin(t*4))
   write('COW  0007',760,149,56,sun,304)
