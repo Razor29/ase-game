@@ -15,6 +15,15 @@ export function radar(g,el,fov){
  c.fillRect(-room.w,-room.h,2*room.w,2*room.h)
  c.strokeRect(-room.w,-room.h,2*room.w,2*room.h)
  c.beginPath();c.rect(-room.w,-room.h,2*room.w,2*room.h);c.clip()
+ for(const b of room.terrain){
+  c.fillStyle=b.style==='post'?'#bbcbdd':b.style==='ramp'?'#87accd':'#5c668d'
+  c.fillRect(b.x-b.rx,b.z-b.rz,2*b.rx,2*b.rz)
+ }
+ for(const b of [...room.pads,...room.prizes]){
+  if(b.wait)continue
+  c.fillStyle=b.wait===undefined?'#5cffff':'#ffca3a'
+  c.beginPath();c.arc(b.x,b.z,5.25/s,0,2*PI);c.fill()
+ }
  c.beginPath();c.moveTo(p.x,p.z)
  c.arc(p.x,p.z,22,-PI/2+p.a-fov,-PI/2+p.a+fov);c.closePath()
  c.fillStyle='#4dfcff35';c.fill()

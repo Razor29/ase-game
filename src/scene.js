@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {structure} from './structure.js'
+import {floorAt} from './layout.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
@@ -12,7 +14,7 @@ const white=0xffffff
 const loader=new T.TextureLoader(),maps={},rendered=new Map(),labels=new Map()
 let props=[],machines=[],scene,renderer,cam,surface=[],materials=[],textures=[],batches,shadows,ticker
 const img=name=>'assets/'+name+'.webp'
-function normal(t){t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return t}
+function normal(t){t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return t}
 function canvas(w,h,fn){
  const el=document.createElement('canvas');el.width=w;el.height=h
  fn(el.getContext('2d'),w,h)
@@ -98,12 +100,12 @@ export function drawReel(c,h,t,pet=0){
  c.drawImage(sheet,f%cols*w,floor(f/cols)*height,w,height,left,417-size-hop-abs(sin(t*(h==='jesse'?7:5)))*6,size,size)
  c.restore()
 }
-function build(g){
+function build(g,scene){
  const {color,base,wall:n,emblem,room}=g.data
  const rim=mat({color}),black=mat({color:0x090b18}),pearl=mat({color:0xfff7d4}),ink=mat({color:base})
  const metal=mat({color:new T.Color(color).multiplyScalar(.34)}),steel=mat({color:0x31344a})
  const edge=mat({color:[0xc646ff,0x0db4ff,0xff342d,0xffae28,0xff420e,0xff173b,0xd59962,0xbc301d,0x2bd0ff][n]})
- const floorMap=canvas(1536,1536,(c,w)=>{
+ const floorMap=canvas(2048,2048,(c,w)=>{
   let r=w/2
   c.fillStyle=base;c.fillRect(0,0,w,w)
   const halo=c.createRadialGradient(r,r,60,r,r,994)
@@ -126,6 +128,14 @@ function build(g){
    c.save();c.beginPath();c.moveTo(-r,-r);c.lineTo(r,-r);c.lineTo(0,0);c.closePath();c.clip()
    c.globalAlpha=.17;c.drawImage(maps['vista'+n].image,0,(n%3+.01)*maps['vista'+n].image.height/3,maps['vista'+n].image.width,maps['vista'+n].image.height*.325,-r,-90,w,-r+90)
    c.restore()
+   for(const b of g.room.terrain){
+    // soft pools of light on the centre tiles
+    if(i||b.style!=='post')continue
+    let x=b.x*r/g.room.w,z=b.z*r/g.room.h
+    let gradient=c.createRadialGradient(z,-x,0,z,-x,300)
+    gradient.addColorStop(0,color+'85');gradient.addColorStop(.32,color+'2a');gradient.addColorStop(1,color+'00')
+    c.fillStyle=gradient;c.fillRect(z-300,-x-300,600,600)
+   }
    for(let [pos,width] of [[655,5],[670,2],[729,9]]){
     c.fillStyle=color+'b0';c.fillRect(-pos,-pos,2*pos,width)
    }
@@ -327,7 +337,7 @@ function build(g){
 
 export function setup(g){
  if(!renderer){
-  renderer=new T.WebGLRenderer({canvas:document.querySelector('#world'),antialias:false,alpha:false,powerPreference:'high-performance'})
+  renderer=new T.WebGLRenderer({canvas:document.querySelector('#world'),antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'})
   renderer.setPixelRatio(1)
  }
  disposeScene()
@@ -336,15 +346,15 @@ export function setup(g){
  cam=new T.PerspectiveCamera(67,1,.025,65);cam.rotation.order='YXZ'
  resize()
  const shell=new T.Group()
- const original=scene
- scene=shell;batches=new Map();build(g)
- scene=original;scene.add(shell)
- shell.scale.set(g.room.w/5,1.15,g.room.h/5)
+ batches=new Map();build(g,shell);scene.add(shell)
+ shell.scale.set(g.room.w/5,1.83,g.room.h/5)
+ scene.fog=new T.Fog(new T.Color(g.data.base).multiplyScalar(.47),8.4,38)
  shadows=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'#000118ed');a.addColorStop(1,'#00011800');c.fillStyle=a;c.fillRect(0,0,64,64)})
  for(let i=0;i<2;i++)maps['chord'+i]=canvas(512,224,c=>soundWave(c,i))
  maps.fire=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#ffffff');a.addColorStop(.34,'#ffff9e');a.addColorStop(.48,'#ff4d13');a.addColorStop(1,'#ea0a0000');c.fillStyle=a;c.fillRect(0,0,64,64)})
  maps.ring=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(64,64,56,0,2*PI);c.stroke()})
  combatMaps(canvas,maps);laneMaps(canvas,maps)
+ structure(g,{scene,mat,maps,surface,canvas,machines,shadows})
  setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows})
 }
 function disposeScene(){
@@ -357,14 +367,14 @@ function disposeScene(){
 export function resize(){
  if(!renderer)return
  let ratio=innerWidth/innerHeight
- let h=min(810,Math.round(innerHeight*min(1.5,devicePixelRatio)))
+ let h=min(matchMedia('(pointer:coarse)').matches?920:1260,Math.round(innerHeight*min(1.6,devicePixelRatio)))
  renderer.setSize(Math.round(h*ratio),h,false);cam.aspect=ratio
  cam.baseFov=cam.fov=max(59,min(98,66*Math.pow(1.62/ratio,.5)));cam.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 const head=new T.Vector3()
 export function speechPosition(e){
- return head.set(e.x,1.63,e.z).project(cam)
+ return head.set(e.x,e.y+1.63,e.z).project(cam)
 }
 export function halfFov(){return Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)}
 function remove(o){
@@ -420,10 +430,19 @@ export function render(g){
  const shake=g.shake*(Math.random()-.5),win=g.result==='win',end=win?1.04-g.slow:0
  const kick=(g.impact/.45)**2
  const surge=sin(PI*g.rush/.235)
- const fov=cam.baseFov+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil
+ const inFly=(g.introTime||0)/.86
+ const approach=inFly*inFly*(3-2*inFly)
+ const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil
  if(abs(cam.fov-fov)>.015){cam.fov=fov;cam.updateProjectionMatrix()}
- cam.position.set(p.x,.865+sin(g.bob*2)*.019*g.walk+shake*.27-.082*kick-.044*surge-.036*sin(PI*g.stinger/.49),p.z)
+ cam.position.set(p.x,p.y+.865-.075*sin(PI*g.land/.205)+sin(g.bob*2)*.019*g.walk+shake*.27-.082*kick-.044*surge-.036*sin(PI*g.stinger/.49),p.z)
  cam.rotation.set(p.pitch+g.recoil*(g.gun?.033:.012)+shake*.23,-p.a,shake*.43+g.roll+.114*kick*g.thump,'YXZ')
+ if(approach){
+  cam.position.x-=1.55*approach
+  cam.position.y+=4.48*approach
+  cam.position.z+=5.12*approach
+  cam.rotation.x-=.47*approach
+  cam.rotation.y-=.15*approach
+ }
  cam.updateMatrixWorld()
  paintTicker(g)
  for(let update of machines)update(t)
@@ -476,7 +495,7 @@ export function render(g){
      }
     }
    }else node.rotation.y=-z.a
-   node.position.set(z.x,.023,z.z)
+   node.position.set(z.x,.034+(z.y||0),z.z)
    detailZone(node,z,maps)
   }
   wanted.add(z)
@@ -502,7 +521,7 @@ export function render(g){
   o.s.renderOrder=3
  }
  for(let z of g.zones)danger(z,e.wind/e.delay,false)
- let size=1.92,beat=1-(e.wind/e.delay||0),k=e.type
+ let size=2.04,beat=1-(e.wind/e.delay||0),k=e.type
  let action=e.anim>0?min(5,2+floor((.69-e.anim)*6.1)):e.wind>0?floor(beat*2.88):0
  if(e.type==='gal'){
   if(e.change){
@@ -533,7 +552,9 @@ export function render(g){
  }else if(newActions.includes(e.type)){
   k='act-'+e.type;action=actionPose(e,beat)
  }
- if(!e.wind&&!e.recover&&!e.change&&e.speed>.4){
+ if(e.flight&&!win){
+  k='run-'+e.type+(e.reserve?6:2)+(e.dir<0?'L':'')
+ }else if(!e.wind&&!e.recover&&!e.change&&e.speed>.4){
   const f=e.type==='gal'?floor(e.stride*7)%4+(e.reserve?4:0):floor(e.stride*8)%8
   k='run-'+e.type+f+(e.dir<0?'L':'')
  }else k+=action
@@ -549,6 +570,14 @@ export function render(g){
  const jump=win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
  const model=put(e,k,size*.478+jump,size,
   {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:win?.125*sin(end*11)*e.turn:motionKey.tilt,alpha:1})
+ model.position.y=e.y
+ if(e.flight){
+  const dy=floorAt(g.room,e.x,e.z,0,e.y)-e.y
+  model.sh.position.y=dy+.02;model.ring.position.y=dy+.025
+  model.s.material.rotation=.18*sin(PI*2*e.flight.t)
+ }else{
+  model.sh.position.y=.018;model.ring.position.y=.021
+ }
  const flash=e.hit/.089
  model.s.material.color.setRGB(1+flash*1.98,1-flash*.21,1-flash*.31)
  if(!win){
@@ -676,11 +705,11 @@ export function render(g){
  }
  for(const [o,node]of rendered)if(!wanted.has(o)){remove(node);rendered.delete(o)}
  renderer.render(scene,cam)
- viewWeapon(renderer,g,cam.aspect)
+ if(!approach)viewWeapon(renderer,g,cam.aspect)
 }
 const abs=Math.abs
 export function trace(g,x,y,z,color,bolt=false){
  const ttl=bolt?.135:g.gun?.079:.058,width=bolt?.061:g.gun?.019:.013
- let {p}=g,src=new T.Vector3(p.x+sin(p.a)*.44+cos(p.a)*.064,.77+p.pitch*.43,p.z-cos(p.a)*.44+sin(p.a)*.064),target=new T.Vector3(x,y,z)
+ let {p}=g,src=new T.Vector3(p.x+sin(p.a)*.44+cos(p.a)*.064,p.y+.77+p.pitch*.43,p.z-cos(p.a)*.44+sin(p.a)*.064),target=new T.Vector3(x,y,z)
  g.fx.push({line:true,width,target,pos:src.clone().lerp(target,.5),len:src.distanceTo(target),color,ttl,life:ttl})
 }

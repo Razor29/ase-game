@@ -9,8 +9,8 @@ export function volleyPath(g,returnTarget,power){
  let landed=0,high=0,wall
  for(const [dx,dy] of gun?pattern:[pattern[0]]){
   const a=p.a+dx,slope=tan(p.pitch+dy),x=sin(a),z=-cos(a)
-  const side=ex*cos(a)+ez*sin(a),front=ex*x+ez*z,y=front*slope
-  const barrier=ray(room,p,x,z,24,0,slope)
+  const side=ex*cos(a)+ez*sin(a),front=ex*x+ez*z,y=p.y-e.y+front*slope
+  const barrier=ray(room,p,x,z,48,0,slope)
   let length
   if(returnTarget){
    length=Math.hypot(returnTarget.x-p.x,returnTarget.z-p.z)
@@ -25,10 +25,10 @@ export function volleyPath(g,returnTarget,power){
   }else{
    const vx=(room.x+.36-p.x*Math.sign(x))/(abs(x)||.0001)
    const vz=(room.z+.36-p.z*Math.sign(z))/(abs(z)||.0001)
-   length=min(vx,vz,slope>0?3.64/slope:slope<0?-.84/slope:32)
-   wall={x:p.x+x*length,z:p.z+z*length,y:.865+slope*length}
+   length=min(vx,vz,slope>0?(7.35-p.y)/slope:slope<0?(-.84-p.y)/slope:48)
+   wall={x:p.x+x*length,z:p.z+z*length,y:p.y+.865+slope*length}
   }
-  g.traces.push({x:p.x+x*length,z:p.z+z*length,y:.865+slope*length,color:power?0xf078ff:gun?0xffb740:0x63f5ff,bolt:power})
+  g.traces.push({x:p.x+x*length,z:p.z+z*length,y:p.y+.865+slope*length,color:power?0xf078ff:gun?0xffb740:0x63f5ff,bolt:power})
  }
  return {landed,crit:high>landed/2,hits,wall}
 }

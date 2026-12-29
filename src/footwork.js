@@ -21,7 +21,7 @@ function plan(g){
  const [optimal,sprint,shift,beats]=styles[e.type]
  const advance=e.type==='michael',fast=e.enraged
  const turn=beats[e.cycle%beats.length],speed=sprint*(fast?1.12:1)
- const windTime=max(.36,e.cd-.13),reach=min(3.46,speed*windTime*.87)
+ const windTime=max(.36,e.cd-.13),reach=min(4.35,speed*windTime*(range(p.x-e.x,p.z-e.z)>6?1.52:1.02))
  const rangeTarget=e.reserve?4.7:optimal+(advance&&e.cycle%2?.58:0)
  const dx=e.x-p.x,dz=e.z-p.z,d=max(.1,range(dx,dz)),fx=-dx/d,fz=-dz/d
  const close=d<2.55,edge=abs(e.x)>g.room.x-1.5||abs(e.z)>g.room.z-1.5
@@ -34,7 +34,7 @@ function plan(g){
  let score=Infinity,best
  for(let n=0;n<=3;n++)for(let j=0;j<(n?24:1);j++){
   const a=j*PI/12,x=e.x+cos(a)*reach*n/3,z=e.z+sin(a)*reach*n/3
-  if(abs(x)>g.room.x-.21||abs(z)>g.room.z-.21||blocked(g.room,e,{x,z},.405))continue
+  if(abs(x)>g.room.x-.21||abs(z)>g.room.z-.21||blocked(g.room,e,{x,z},.405,.02,.02))continue
   const wall=min(g.room.x-abs(x),g.room.z-abs(z)),space=range(x-p.x,z-p.z)
   if(space<min(d,2.33)-.001)continue
   // Do not cross the player, crowd the near plane, or back into a corner.
@@ -87,7 +87,7 @@ export function charge(g,dt){
  const run=t*(2-t)*e.drive
  const x=clamp(e.fromX+sin(e.aim)*run,-g.room.x+.21,g.room.x-.21)
  const z=clamp(e.fromZ-cos(e.aim)*run,-g.room.z+.21,g.room.z-.21)
- const cover=blocked(g.room,e,{x,z},.41)
+ const cover=blocked(g.room,e,{x,z},.41,.02,.02)
  if(cover){
   smash(g,cover.block,3,e)
   e.rush=0;e.exposed=1.2;e.recover=.92;e.route=null
@@ -101,7 +101,7 @@ export function charge(g,dt){
  const d=range(p.x-e.x,p.z-e.z)
  if(d<1.92||!e.rush){
   const flank=abs((p.x-e.x)*cos(e.aim)+(p.z-e.z)*sin(e.aim))
-  if(flank<e.path.w*.5&&d<2.3){
+  if(flank<e.path.w*.5&&d<2.3&&p.y<e.y+1.32){
    const prior=g.hp
    g.damage(23)
    if(g.hp<prior){

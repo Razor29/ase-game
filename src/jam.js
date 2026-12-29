@@ -5,7 +5,7 @@ const guitar=id=>id==='riff'||id==='solo'
 export const isJam=id=>drums(id)||guitar(id)
 function markBeat(g){
  const {p,boss:e}=g
- g.zones=[{x:p.x,z:p.z,r:e.beatIndex===3?1.08:.93,drum:true}]
+ g.zones=[{x:p.x,z:p.z,y:g.p.grounded?g.p.y:0,r:e.beatIndex===3?1.08:.93,drum:true}]
  e.label=(e.move==='encore'?'Encore':'Drum fill')+'   '+(e.beatIndex+1)+' / 4'
 }
 export function soundcheck(g){
@@ -29,7 +29,7 @@ export function downbeat(g){
   g.burst(z,null,12,.14,last?0xff9c3f:0xea42ff)
   g.audio(last?'crashkit':'kit',.99,[.91,1.06,.79,1][e.beatIndex])
   g.shake=last?.064:.027
-  if(hypot(p.x-z.x,p.z-z.z)<z.r)g.damage(last?19:12)
+  if(p.y<=z.y+.45&&hypot(p.x-z.x,p.z-z.z)<z.r)g.damage(last?19:12)
   if(g.result)return
   if(!last){
    e.beatIndex++

@@ -61,7 +61,7 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
   })
   const volume=geometry(new T.CylinderGeometry(.085,1.44,5.55,12,1,true).translate(0,-2.775,0))
   for(const side of [-1,1]){
-   const cone=mesh(scene,volume,mat({map:fade,color:g.data.color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),side*g.room.w*.61,4.63,-g.room.h*.59)
+   const cone=mesh(scene,volume,mat({map:fade,color:g.data.color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),side*g.room.w*.49,5.79,-g.room.h*.34)
    machines.push(t=>{
     cone.rotation.z=-side*(.39+sin(t*.97)*.33)
     cone.rotation.x=-.12*sin(t*.84)

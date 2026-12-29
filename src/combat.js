@@ -1,3 +1,5 @@
+import {jump,fall,startVault,vault} from './air.js'
+import {floorAt} from './layout.js'
 import {volleyPath} from './ballistics.js'
 import {isJam,soundcheck,downbeat} from './jam.js'
 import {react} from './banter.js'
@@ -13,6 +15,7 @@ const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const clamp=(x,a,b)=>max(a,min(b,x))
 const point=(p,a,d)=>({x:p.x+sin(a)*d,z:p.z-cos(a)*d})
 export function inside(zone,p){
+ if((p.y||0)>(zone.y||0)+(zone.id==='stamp'?5:zone.id==='scan'||zone.id==='cross'?1.23:.48))return false
  if(zone.r)return dist(zone,p)<zone.r
  let dx=p.x-zone.x,dz=p.z-zone.z
  return abs(dx*cos(zone.a)+dz*sin(zone.a))<zone.w*.5&&abs(dx*sin(zone.a)-dz*cos(zone.a))<zone.d*.5
@@ -25,8 +28,8 @@ export class Run{
   Object.assign(this,{level,events,data,room:arena(data.id),focus:0,boost:0,perfects:0,stinger:0,enemyBearing:0,bolt:0,hitScore:0,press:0,streak:0,streakTime:0,bestStreak:0,crit:0,said:new Set(),talk:0,talkAfter:0,pvx:0,pvz:0,knockX:0,knockZ:0,hitstop:0,impact:0,thump:1,denied:0,time:0,cutIn:0,hp:100,shield:0,protection:0,ouch:0,
    roll:0,shake:0,bob:0,walk:0,recoil:0,stuck:0,rush:0,dash:0,charge:0,parries:0,
    gun:0,cap:24,ammo:24,fire:0,reload:0,shotAt:-10,swapAt:-10,rounds:0,hit:0,
-   fx:[],shots:[],zones:[],queued:[],traces:[],popTime:0,p:{x:0,z:2.92,a:0,pitch:0},
-   boss:{type:data.id,x:0,z:-.48,hp,max:hp,stride:0,speed:0,anim:0,hit:0,dir:1,
+   jumpBuffer:0,grace:0,land:0,high:0,padLock:0,fx:[],shots:[],zones:[],queued:[],traces:[],popTime:0,p:{x:0,y:0,vy:0,grounded:true,z:3.38,a:0,pitch:0},
+   boss:{type:data.id,x:0,y:0,z:-.48,hp,max:hp,stride:0,speed:0,anim:0,hit:0,dir:1,
     cd:1.65,cycle:0,wind:0,rush:0,recover:0,enraged:false,turn:1,route:null,flinch:0,flinchLock:0,exposed:0,strike:0,change:0,reserve:false,muzzle:0,release:0,pulse:0,week:1,move:''}})
  }
  audio(...a){this.events.play(...a)}
@@ -40,14 +43,14 @@ export class Run{
  }
  word(o,word,size=.77){
   const a=angle(this.p,o),ttl=.47
-  this.fx.push({...point(o,a+PI*.5,(this.rounds%2?1:-1)*.52),y:1.19,vy:.76,word,size,ttl,life:ttl})
+  this.fx.push({...point(o,a+PI*.5,(this.rounds%2?1:-1)*.52),y:1.19+(o.y||0),vy:.76,word,size,ttl,life:ttl})
  }
  finish(won){
   this.talk=0;this.cutIn=0;this.result=won?'win':'lose';this.endTime=this.time;this.slow=won?1.04:.63
   this.queued=[];this.shots=[];this.zones=[];this.boss.wind=0;this.popTime=0
   this.audio(won?'blam':'hurt',1,.8)
   if(won){
-   this.burst(this.boss,this.data.icon,22,1.03);this.burst(this.boss,null,28)
+   this.burst(this.boss,this.data.icon,22,this.boss.y+1.03);this.burst(this.boss,null,28)
    this.hitstop=.064;this.shake=.073
   }else this.ouch=.6
  }
@@ -67,13 +70,13 @@ export class Run{
    this.hitstop=max(this.hitstop,crit?.031:.024)
   }else if(this.rounds%2)this.audio('clink',.12,1.17)
   const a=angle(e,this.p)
-  const q=point(e,a,.25),h=clamp(.865+Math.tan(this.p.pitch)*dist(this.p,e),.37,1.5)
+  const q=point(e,a,.25),h=clamp(this.p.y+.865+Math.tan(this.p.pitch)*dist(this.p,e),e.y+.37,e.y+1.5)
   this.fx.push({...q,y:h,life:.154,ttl:.154,star:true,size:n>25?.74:.38,crit})
   if(this.gun||crit||this.rounds%3===1||n>24)this.word(e,crit?'−'+n+'!':'−'+n,n>=30?.94:.76)
-  this.burst({x:e.x+.26*(random()-.5),z:e.z},null,3,.65+.48*random())
+  this.burst({x:e.x+.26*(random()-.5),z:e.z},null,3,e.y+.65+.48*random())
   if(!e.hp)return this.finish(true)
   if(!e.enraged&&e.hp<=e.max*.5){
-   e.enraged=true;this.talk=0;this.cutIn=2.28;this.popTime=0;this.audio('upgrade',.56,.85)
+   e.enraged=true;e.takeOff=true;this.talk=0;this.cutIn=2.28;this.popTime=0;this.audio('upgrade',.56,.85)
    this.burst(e,this.data.icon,7);this.events.song(1)
   }
  }
@@ -120,14 +123,14 @@ export class Run{
  }
  onTarget(){
   const {p,boss:e}=this,d=dist(p,e)
-  const h=Math.tan(p.pitch)*d
+  const h=p.y-e.y+Math.tan(p.pitch)*d
   const obstacle=facing(this)
   if(obstacle&&obstacle.range<d)return false
   return abs(delta(angle(p,e)-p.a))<atan2(this.gun?.79:.49,d)+.012&&h<.81&&h>-.85
  }
  trigger(){
   if(this.result||this.cutIn)return
-  this.press=.145;this.shoot()
+  this.introTime=0;this.press=.145;this.shoot()
  }
  shoot(){
   if(this.reload||this.fire||this.result||this.cutIn||this.hitstop)return
@@ -143,7 +146,7 @@ export class Run{
   const {landed,crit,hits,wall}=volleyPath(this,disc||target,bolt)
   this.audio(gun?'toast':'pew',gun?.7:.39,.98+random()*.075)
   for(const [box,count] of hits){
-   const impact=point(box,angle(box,p),box.r+.13)
+   const impact=box.solid?{...point(p,p.a,max(0,(facing(this)?.range??1)-.04)),y:p.y+.865+Math.tan(p.pitch)*(facing(this)?.range??1)}:point(box,angle(box,p),box.r+.13)
    smash(this,box,bolt?3:count,impact)
    if(this.result)return
   }
@@ -153,12 +156,13 @@ export class Run{
    let n=gun?landed*(d<3.05?8:d<4.6?6:5):9
    if(e.exposed)n*=1.65
    else if(e.recover>.05)n*=1.32
+   n*=this.high?2:!p.grounded?1.5:1
    const damage=round(n*(crit?1.4:1))+(bolt?24:0)
    this.hurt(damage,crit||bolt)
    if(!this.result&&!this.cutIn){
     if(this.streak%8===7)this.audio('clink',.38,1.72)
     if(bolt){
-     this.burst(e,null,13,1.2,0xf878ff)
+     this.burst(e,null,13,e.y+1.2,0xf878ff)
      this.shake=.069;this.hitstop=.047
      this.pop('8 HITS   •   POWER SHOT',.6)
     }
@@ -187,10 +191,10 @@ export class Run{
   }
   e.move=id;e.label=moveNames[id];e.wind=e.delay=(hot?.87:1.12)+(this.level===0?.19:0)
   if(e.reserve)e.wind=e.delay=hot?.78:1.01
-  e.aim=a;e.target={x:p.x,z:p.z};e.speed=0;e.echo=null;e.strike=0
+  e.aim=a;e.target={x:p.x,z:p.z,y:floorAt(this.room,p.x,p.z,.29,p.y+.02)};e.speed=0;e.echo=null;e.strike=0
   if(isJam(id)){soundcheck(this);return}
-  const zone=(x,z,r)=>this.zones.push({x:clamp(x,-this.room.x,this.room.x),z:clamp(z,-this.room.z,this.room.z),r,id})
-  const lane=(a,w,offset=0)=>this.zones.push({x:p.x+cos(a)*offset,z:p.z+sin(a)*offset,w,d:43,a,id})
+  const zone=(x,z,r)=>this.zones.push({y:e.target.y,x:clamp(x,-this.room.x,this.room.x),z:clamp(z,-this.room.z,this.room.z),r,id})
+  const lane=(a,w,offset=0)=>this.zones.push({y:e.target.y,x:p.x+cos(a)*offset,z:p.z+sin(a)*offset,w,d:43,a,id})
   switch(id){
    case 'stamp':case 'sync':case 'hatch':case 'pto':
     zone(p.x,p.z,id==='stamp'?1.86:1.5)
@@ -205,7 +209,11 @@ export class Run{
   this.audio('warn',.1,hot?1.2:1)
  }
  launch(origin,a,icon,speed=3.55,properties={}){
-  this.shots.push({x:origin.x,z:origin.z,icon,vx:sin(a)*speed,vz:-cos(a)*speed,y:.78,age:0,damage:13,bounce:0,...properties})
+  const base=origin.y??this.boss.y,aim=this.boss.target
+  const distance=aim?dist(aim,origin):0
+  speed*=clamp(1+(distance-5)*.103,1,2.42)
+  this.shots.push({x:origin.x,z:origin.z,icon,vx:sin(a)*speed,vz:-cos(a)*speed,age:0,damage:13,bounce:0,...properties,
+   y:base+(properties.y??.78),base,lift:(aim?.y??0)-base,travel:max(.125,distance/speed)})
  }
  attack(){
   let {p,boss:e,zones}=this,id=e.move,a=e.aim,hot=e.enraged
@@ -220,7 +228,7 @@ export class Run{
   let fan=(count,icon,spread=.29,speed=3.6,options={},offset=0)=>{for(let i=0;i<count;i++)
    this.launch(e,a+offset+(i-(count-1)/2)*spread,icon,speed,options)}
   let repeat=(n,delay,fn)=>{fn(0);for(let i=1;i<n;i++)this.later(delay*i,()=>fn(i))}
-  let rushing=['clinch','upgrade','smash'].includes(id)
+  let rushing=!e.perch&&['clinch','upgrade','smash'].includes(id)
   if(rushing){
    e.path=zones[0]
    e.rush=.49;e.drive=dist(e.target,e)+.72;e.fromX=e.x;e.fromZ=e.z;e.recover=.98;e.cd=2.01
@@ -320,6 +328,14 @@ export class Run{
 
  think(dt){
   const e=this.boss
+  if(e.takeOff){e.takeOff=false;startVault(this,true)}
+  if(!e.perch&&!e.flight&&!e.wind&&!e.rush&&!e.change&&!e.recover&&!this.queued.length&&dist(this.p,e)>11.75){
+   startVault(this,false)
+  }
+  if(e.flight){vault(this,dt);return}
+  if(e.perch&&e.move&&!e.wind&&!e.recover&&e.cd<.54&&!this.queued.length){
+   e.perch=false;startVault(this,false);if(e.flight)return
+  }
   if(e.wind>0){e.wind=max(0,e.wind-dt);if(!e.wind)this.attack();return}
   if(e.rush>0){charge(this,dt);return}
   if(e.change>0){
@@ -340,11 +356,16 @@ export class Run{
   }
   e.cd-=dt
   if(e.cd<=0){this.windup();return}
-  footwork(this,dt)
+  if(!e.perch)footwork(this,dt)
  }
  projectiles(dt){volley(this,dt)}
  step(dt,input){
   let {p,boss:e}=this
+  if(input.doJump){if(!this.cutIn&&!this.result)this.jumpBuffer=.16;input.doJump=false}
+  if(this.introTime){
+   if(input.mx||input.my||input.fire||input.x||input.y||input.turn||input.doDash||this.jumpBuffer||this.rounds)this.introTime=0
+   else{this.introTime=max(0,this.introTime-dt);return}
+  }
   if(this.hitstop>0){this.hitstop=max(0,this.hitstop-dt);return}
   if(this.cutIn){
    this.cutIn=max(0,this.cutIn-dt);input.mx=input.my=0;input.doDash=false
@@ -367,8 +388,12 @@ export class Run{
    return b.ttl>0
   })
   if(this.result){
+   // A midair knockout must actually land on the floor below.
+   if(e.flight){
+    e.y=max(floorAt(this.room,e.x,e.z,0,e.y),e.y-7.5*dt)
+   }
    if(this.result==='win'&&!this.landed&&this.slow<=.495){
-    this.landed=true;this.burst(e,null,19,.23);this.audio('blam',.49,.69);this.shake=.048
+    this.landed=true;this.burst(e,null,19,e.y+.23);this.audio('blam',.49,.69);this.shake=.048
    }
    if((this.slow-=dt)<=0&&!this.done){this.done=true;this.events.finish(this.result==='win')}
    return
@@ -377,7 +402,8 @@ export class Run{
   const x=clamp(input.x,-1,1),y=clamp(input.y,-1,1)
   const px=p.x,pz=p.z
   p.a+=(input.mx||0)+dt*(input.turn||0)*2.5
-  p.pitch=clamp(p.pitch-(input.my||0),-.56,.56)
+  p.pitch=clamp(p.pitch-(input.my||0),-1.27,1.17)
+  jump(this,dt)
   input.mx=input.my=0
   if(input.doDash&&!this.dash){
    this.dash=1.12;this.rush=.235;this.stuck=0;this.audio('dash')
@@ -386,19 +412,21 @@ export class Run{
   input.doDash=false
   this.walk+=(min(1,hypot(x,y))-this.walk)*min(1,dt*11)
   this.bob+=dt*7.65*this.walk;this.roll+=(-.029*x-this.roll)*dt*10
-  let speed=dt*(this.stuck?.63:3.21)/max(1,hypot(x,y))
-  if(this.rush)slide(this,p,dt*(7.35+6.7*this.rush/.235)*sin(this.dir),-dt*(7.35+6.7*this.rush/.235)*cos(this.dir))
+  let speed=dt*(this.stuck?.85:p.grounded?4.64:5.22)/max(1,hypot(x,y))
+  if(this.rush)slide(this,p,dt*(9.9+9.35*this.rush/.235)*sin(this.dir),-dt*(9.9+9.35*this.rush/.235)*cos(this.dir))
   else slide(this,p,(cos(p.a)*x+sin(p.a)*y)*speed,(sin(p.a)*x-cos(p.a)*y)*speed)
   slide(this,p,dt*this.knockX,dt*this.knockZ)
   this.knockX*=Math.exp(-dt*9);this.knockZ*=Math.exp(-dt*9)
   // Resolve movement against the rival, preserving the player's view.
   const gap=1.78-dist(p,e)
-  if(gap>0){
+  if(gap>0&&abs(p.y-e.y)<1.55){
    const normal=angle(e,p)
-   slide(this,p,sin(normal)*gap,-cos(normal)*gap)
-   if(dist(p,e)<1.775){p.x=px;p.z=pz}
+   const push=min(gap,dt*7.6)
+   slide(this,p,sin(normal)*push,-cos(normal)*push)
+   if(dist(p,e)<min(1.775,dist({x:px,z:pz},e))){p.x=px;p.z=pz}
   }
   if(this.result||this.cutIn)return
+  fall(this,dt)
   supplies(this,dt)
   readMovement(this,px,pz,dt)
   this.queued=this.queued.filter(q=>{if((q.t-=dt)<=0){q.fn();return false}return true})

@@ -268,3 +268,14 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
  #hud.knockout #pop{animation:knockout .24s cubic-bezier(.1,.96,.48,1.48) both}
  @keyframes knockout{from{scale:.45;opacity:.28}to{scale:1;opacity:1}}
 }
+#touch #jump{left:calc(6vw + 22vmin);bottom:39vmin;color:#0b1629;border-color:#afffff;background:#50e8f6eb;font:3vmin Impactful}
+#altitude{left:var(--safe);top:20.6vh;color:#54fffe;background:#06081ccc;padding:.25em .5em;transform:skew(-7deg);font:1.16em Display;letter-spacing:.03em}
+#altitude:empty{display:none}
+@media(orientation:portrait){
+ #touch #jump{bottom:calc(14vh + 28vw);left:29vw}
+ #altitude{font-size:3vw;top:23vh}
+}
+@media(max-height:540px) and (orientation:landscape){#altitude{top:23vh;font-size:.95em}}
+#hud.approach :is(#target,#runner,#chain,#belt,#radar){visibility:hidden}
+#hud.approach #hint{bottom:14%;color:#affeef;background:#0b1025dc;font-size:1.37em}
+#world{image-rendering:auto}

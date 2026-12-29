@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {alignedDisc} from './src/frisbee.js'
 import {Run,inside,angle,delta,dist} from './src/combat.js'
 import {tour,names,moveNames} from './src/lore.js'
+import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
 import {trickShot} from './src/volley.js'
 import {acts} from './src/skits.js'
@@ -46,7 +47,7 @@ test('no free win for standing still, and the result is emitted once',()=>{
  for(let k=0;k<2400;k++)g.step(1/60,idle())
  assert.equal(calls,1)
 })
-test('the whole campaign is winnable using movement, fire, dash and shield',()=>{
+test('the whole campaign is winnable with manual horizontal and vertical aim',()=>{
  const oldRandom=Math.random
  try{
   // Reproduce the same turn timing across runs.
@@ -58,7 +59,9 @@ test('the whole campaign is winnable using movement, fire, dash and shield',()=>
     if(g.charge===10)g.ability()
     // Simulate player mouse input at a limited turn speed.
     const mx=Math.max(-.045,Math.min(.045,delta(angle(g.p,g.boss)-g.p.a)*.22))
-    g.step(1/60,{...idle(),mx,x:Math.sign(Math.sin(1.56*g.time)),fire:true,doDash:g.boss.wind>0&&g.boss.wind<.19})
+    const distance=dist(g.p,g.boss)
+    const my=(g.p.pitch-Math.atan2(g.boss.y-g.p.y,distance))*.24
+    g.step(1/60,{...idle(),mx,my,x:.7*Math.sign(Math.sin(1.56*g.time)),y:distance>4.5?1:0,doJump:distance>6&&k%60===0,fire:true,doDash:g.boss.wind>0&&g.boss.wind<.19})
    }
    assert.ok(g.done&&g.result==='win'&&g.boss.enraged,data.id)
   }
@@ -151,7 +154,7 @@ test('the rivals plant their feet and stay within the playable floor',()=>{
    assert.ok(Math.abs(g.p.x)<=g.room.x&&Math.abs(g.p.z)<=g.room.z)
    for(const b of g.room.blocks){
     if(!b.hp)continue
-    for(const o of [e,g.p])assert.ok(Math.max(Math.abs(o.x-b.x),Math.abs(o.z-b.z))>=b.r+.2899,g.data.id+" at "+n)
+    for(const o of [e,g.p])assert.ok(o.y>=b.height-.012||Math.max(Math.abs(o.x-b.x),Math.abs(o.z-b.z))>=b.r+.2899,g.data.id+" at "+n)
    }
    if(old.wind>0)assert.equal(dist(old,e),0)
    if(!old.rush)assert.ok(dist(old,e)<.075)
@@ -299,4 +302,92 @@ test('each character can be knocked out and the landing event fires exactly once
 test('Gal changes his office routine after his first tour of reserve duty',()=>{
  const g=new Run(0,silent)
  g.boss.cycle=5;g.windup();assert.equal(g.boss.move,'soda')
+})
+
+test('jump has a single apex, no midair reset, no camera aim assist and a grounded landing',()=>{
+ const g=new Run(0,silent)
+ let apex=0
+ for(let k=0;k<54;k++){
+  g.step(1/60,{...idle(),doJump:k===0||k===17})
+  apex=Math.max(apex,g.p.y)
+  assert.equal(g.p.a,0);assert.equal(g.p.pitch,0)
+ }
+ assert.ok(apex>1.6&&apex<1.72)
+ assert.ok(g.p.grounded&&g.p.y===0&&g.land>0)
+})
+test('jump clears a low guitar wave but does not prevent a hit at the same height',()=>{
+ const g=new Run(4,silent)
+ for(let k=0;k<20;k++)g.step(1/60,{...idle(),doJump:k===0})
+ for(const h of [.6,2.09]){
+  g.launch({x:0,z:g.p.z-.35,y:0},Math.PI,0,4,{wave:true,y:h})
+  g.projectiles(.01)
+  assert.equal(g.hp,h<1?100:87)
+ }
+})
+test('the same crate supports landing, shooting from above and falling after it breaks',()=>{
+ const g=new Run(0,silent),b=g.room.blocks[0]
+ g.p.x=b.x;g.p.z=b.z+1.75
+ for(let k=0;k<54;k++)g.step(1/60,{...idle(),doJump:k===0,y:k<24?1:0})
+ assert.equal(g.p.y,b.height);assert.ok(g.p.grounded)
+ b.hp=0
+ for(let k=0;k<30;k++)g.step(1/60,idle())
+ assert.equal(g.p.y,0)
+})
+test('shots from the air require pitch and get the air damage bonus',()=>{
+ const g=new Run(0,silent)
+ g.p.y=1.57;g.p.grounded=false
+ g.shoot()
+ assert.equal(g.boss.hp,g.boss.max)
+ g.p.pitch=Math.atan2(-g.p.y,dist(g.p,g.boss))
+ g.fire=0;g.shoot()
+ assert.equal(g.boss.hp,g.boss.max-14)
+})
+test('each map has open pads, reachable power-ups and enough floor for long routes',()=>{
+ for(const i of tour.keys()){
+  const g=new Run(i,silent),room=g.room
+  assert.ok(room.x*room.z>90&&room.pads.length>=2&&room.prizes.length>=2)
+  for(const b of room.pads)assert.equal(floorAt(room,b.x,b.z,.29),0)
+  for(const b of room.prizes)assert.ok(b.y>1&&b.y<=2.7)
+  for(const b of room.blocks)for(const t of room.terrain){
+   assert.ok(Math.abs(b.x-t.x)>=t.rx+b.r||Math.abs(b.z-t.z)>=t.rz+b.r,g.data.id)
+  }
+  Object.assign(g.p,room.pads[0])
+  for(let k=0;k<34;k++)g.step(1/60,idle())
+  assert.ok(g.p.y>3.6)
+  Object.assign(g.p,room.prizes[0],{vy:0,grounded:true});g.ammo=3
+  g.step(1/60,idle())
+  assert.ok(g.high>5.8&&room.prizes[0].wait>13&&g.ammo===g.cap)
+ }
+})
+test('ramps climb continuously from floor to deck and landing on the side never teleports',()=>{
+ const g=new Run(0,silent)
+ g.p.x=7.95;g.p.z=6.74
+ for(let n=0;n<60;n++){
+  const y=g.p.y
+  g.step(1/60,{...idle(),y:1})
+  assert.ok(Math.abs(y-g.p.y)<.1)
+ }
+ assert.equal(g.p.y,1.5)
+ const m=new Run(2,silent)
+ Object.assign(m.p,{x:1.36,z:4.87,y:.6,vy:-5,grounded:false})
+ for(let k=0;k<30;k++){
+  const old={...m.p}
+  m.step(1/60,{...idle(),x:1})
+  assert.ok(dist(old,m.p)<.1)
+ }
+})
+test('all nine bosses reposition vertically on phase two and return to ground combat',()=>{
+ for(const i of tour.keys()){
+  const g=new Run(i,silent)
+  g.hurt(Math.ceil(g.boss.max*.51))
+  let peak=0,perched=false
+  for(let j=0;j<910;j++){
+   g.protection=1;g.step(1/60,idle())
+   const e=g.boss
+   peak=Math.max(peak,e.y)
+   if(e.perch&&e.wind)perched=true
+   if(perched&&e.y===0)break
+  }
+  assert.ok(peak>2.6&&perched&&g.boss.y===0,g.data.id)
+ }
 })

@@ -15,7 +15,7 @@ export function toss(g,index){
  const tx=bound(e.target.x+cos(a)*offset,g.room.x),tz=bound(e.target.z+sin(a)*offset,g.room.z)
  const d=hypot(tx-sx,tz-sz),bend=side*min(1.18,.27*d)
  e.release=.27
- g.shots.push({disc:true,x:sx,y:.94,z:sz,sx,sz,tx,tz,age:0,trail:[],a,bend,
+ g.shots.push({disc:true,x:sx,y:e.y+.94,base:e.y,rise:e.target.y-e.y,z:sz,sx,sz,tx,tz,age:0,trail:[],a,bend,
   yaw:a,bank:.66,side,travel:clamp(d/(e.enraged?5.65:4.85),.65,1.36)})
  g.audio('orbit',.66,1.17+.1*index)
 }
@@ -25,9 +25,9 @@ export function alignedDisc(g){
  for(const s of g.shots){
   if(!s.disc||s.reflected||s.age<.135)continue
   const dx=s.x-p.x,dz=s.z-p.z,d=dx*sin(p.a)-dz*cos(p.a)
-  const side=dx*cos(p.a)+dz*sin(p.a),dy=eye+d*tan(p.pitch)-s.y
+  const side=dx*cos(p.a)+dz*sin(p.a),dy=p.y+eye+d*tan(p.pitch)-s.y
   const tolerance=g.gun?.66:.49
-  if(d>.18&&d<range&&hypot(side,dy*1.32)<tolerance&&!blocked(g.room,p,s)){
+  if(d>.18&&d<range&&hypot(side,dy*1.32)<tolerance&&!blocked(g.room,p,s,0,p.y+eye,s.y)){
    closest=s;range=d
   }
  }
@@ -54,7 +54,7 @@ function impact(g,s){
  return false
 }
 export function fly(g,s,dt){
- const e=g.boss,p=g.p,x=s.x,z=s.z
+ const e=g.boss,p=g.p,x=s.x,z=s.z,y=s.y
  s.age+=dt
  const u=s.age/s.travel
  if(!s.trail.length||s.age-s.trail[0].age>=.017){
@@ -64,7 +64,7 @@ export function fly(g,s,dt){
   const t=min(1,u),bend=sin(t*PI)*s.side*.4
   s.x=mix(s.sx,e.x,t)+cos(s.a)*bend
   s.z=mix(s.sz,e.z,t)+sin(s.a)*bend
-  s.y=mix(s.sy,1.1,t)+sin(t*PI)*.44
+  s.y=mix(s.sy,1.1+e.y,t)+sin(t*PI)*.44
   if(t>=1){
    g.hurt(86,true);g.burst(e,null,17,1.15,0xffdf3e)
    g.audio('blam',.82,1.24);g.shake=.052;g.hitstop=.057
@@ -81,20 +81,20 @@ export function fly(g,s,dt){
   const overshoot=sin(PI*v)*1.1*(1-v)
   s.x=bound(mix(mix(s.sx,s.tx,t),e.x,v*v)+cos(s.a)*bend+sin(s.a)*overshoot,g.room.x)
   s.z=bound(mix(mix(s.sz,s.tz,t),e.z,v*v)+sin(s.a)*bend-cos(s.a)*overshoot,g.room.z)
-  s.y=.94+.18*sin(PI*t)+.33*sin(PI*v)
+  s.y=s.base+s.rise*t*(1-v)+.94+.18*sin(PI*t)+.33*sin(PI*v)
   if(v===1)return false
  }
- const cover=blocked(g.room,{x,z},s,.19)
+ const cover=blocked(g.room,{x,z},s,.19,y,s.y)
  if(cover){
   smash(g,cover.block,3,s)
-  if(!s.reflected)return false
+  if(!s.reflected||cover.block.solid)return false
  }
  if(hypot(s.x-x,s.z-z)>.0001)s.yaw=Math.atan2(s.x-x,z-s.z)
  s.bank=.62+.19*sin(s.age*8)+.06*sin(s.age*23)
  if(!s.reflected){
   const d=hypot(p.x-s.x,p.z-s.z)
   if(!s.near&&d<1.55){s.near=true;g.audio('orbit',.46,1.78)}
-  if(d<.59)return impact(g,s)
+  if(d<.59&&p.y<s.y+.1&&p.y+1.77>s.y)return impact(g,s)
  }
  return true
 }

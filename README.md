@@ -4,7 +4,7 @@
 
 Gal promoted himself while Yariv was at the airport. Get through nine one-on-one fights to reach Jesse’s performance review. Jesse never enters combat.
 
-**Aim with the mouse, click or hold Space to shoot and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
+**Aim with the mouse, click or hold F to shoot, press Space to jump and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
 
 **Pick a boss** starts a standalone fight and leaves your campaign checkpoint alone. You can link to [Gal’s promotion](https://razor29.github.io/ase-game/?boss=gal), [Elad’s observatory](https://razor29.github.io/ase-game/?boss=elad) or [Yehuda’s inspection](https://razor29.github.io/ase-game/?boss=yehuda) directly.
 
@@ -13,13 +13,20 @@ Gal promoted himself while Yariv was at the airport. Get through nine one-on-one
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Move | WASD | Left stick |
-| Shoot | Hold left click or Space | Hold Fire |
+| Shoot | Hold left click or F | Hold Fire |
+| Jump | Space or J | Jump |
 | Dash | Shift | Dash |
 | Shield | Q when charged | Shield |
 | Swap weapons | E, 1, 2 or right click | Swap |
 | Reload | Automatic or R | Automatic |
 | Pause | Esc, P or Ⅱ | Ⅱ |
 | Aim | Mouse or left/right arrow keys | Swipe or drag Fire |
+
+## High ground
+
+Each boss has a different layout. Explore the side ramps, vault onto intact cover and step on blue launch pads to reach the upper decks. Airborne hits deal 50% extra damage. Collect a gold token to double damage for six seconds and refill your weapon and dash. The two damage bonuses do not stack.
+
+Jump over low shots and drum beats. Gal’s stamp comes from above, so move out of its circle. Watch the radar when a boss takes the high ground in phase two and aim up to keep hitting them. The opening flyover ends immediately on movement or fire.
 
 ## Winning a duel
 

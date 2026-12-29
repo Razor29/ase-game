@@ -55,6 +55,9 @@ function tone(f,q,d,type='triangle',vol=.12){
 }
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
+ if(n==='hop'){tone(106,410,.2,'triangle',.27);tone(69,42,.1,'sine',.28);return}
+ if(n==='land'){tone(118,34,.19,'sine',level);tone(309,46,.086,'triangle',level*.53);return}
+ if(n==='launch'){tone(99,780,.47,'triangle',.29);tone(295,1260,.37,'sine',.126);return}
  if(n==='call'){tone(720,1230,.22,'sine',.19);tone(1080,1845,.29,'sine',.13);return}
  if(n==='clink'){
   tone(1950*rate,635*rate,.073,'sine',level*.57)
@@ -165,8 +168,8 @@ function gallery(i){
  cue(h)
 }
 function guide(){
- return '<div class="keys">'+(touch?'<b>Drag Fire</b> to aim and shoot &nbsp; <b>Stick</b> move &nbsp; <b>Dash</b> dodge':
- '<b>Mouse</b> aim &nbsp; <b>Click / Space</b> fire &nbsp; <b>WASD</b> move &nbsp; <b>Shift</b> dash')+
+ return '<div class="keys">'+(touch?'<b>Drag Fire</b> to aim and shoot &nbsp; <b>Stick</b> move &nbsp; <b>Jump</b> vault':
+ '<b>Mouse</b> aim &nbsp; <b>Click / F</b> fire &nbsp; <b>Space</b> jump &nbsp; <b>WASD</b> move &nbsp; <b>Shift</b> dash')+
  '</div><p class="fine">'+(touch?'Swipe to look':'← → turn')+' &nbsp; / &nbsp; '+(touch?'Swap for shotgun &nbsp; / &nbsp; Shield when full':'E swap gun &nbsp; / &nbsp; Q shield when full')+'</p>'
 }
 function intro(i,one=false){
@@ -174,7 +177,7 @@ function intro(i,one=false){
  let d=tour[level]
  view('intro','<section class="brief"><div class="reelwrap">'+film()+'</div><div class="info">'+label((quick?'Single fight':'Boss '+num(level)+' / 09')+'  •  '+d.room)+
  '<h2>'+d.id+'</h2><h3>'+d.title+'</h3><p class="tip">'+d.tip+'</p><div class="row">'+button('Fight '+d.id,'go')+nav('Back',quick?'choose':'home')+'</div></div>'+
- '<div class="instructions">'+guide()+'</div></section>','Break cover for supplies. Dash through attacks to counter.',records[d.id]?'Best   '+seconds(records[d.id]):'')
+ '<div class="instructions">'+guide()+'</div></section>','Jump over shots. Land an airborne hit for 50% more damage.',records[d.id]?'Best   '+seconds(records[d.id]):'')
  cue(d.id)
 }
 function finish(won){
@@ -200,11 +203,13 @@ function review(){
 function pause(){
  if(!playing||game.result)return
  view('pause','<div class="paused">'+label('Round paused  /  '+game.data.room)+'<h2>Beat <span>'+game.data.id+'</span></h2>'+
- '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav('Retry','retry')+nav('Menu')+'</div></div>','Dash through shots to counter. Break crates for health or rapid fire.')
+ '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav('Retry','retry')+nav('Menu')+'</div></div>','Blue pads launch you. Gold pickups double damage for 6 seconds.')
 }
 function go(resume=false){
  if(!resume)try{
-  game=new Run(level,{play,song,finish});setup(game);render(game)
+  game=new Run(level,{play,song,finish})
+  if(screen==='intro'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)game.introTime=.86
+  setup(game);render(game)
  }catch(err){
   console.error(err);view('error','<div><h2>Renderer offline</h2><p class="tip">Enable WebGL 2 in your browser and reload the page.</p>'+button('Menu','home')+'</div>');return
  }
@@ -248,7 +253,7 @@ function cmd(s){
 content.addEventListener('click',e=>cmd(e.target.closest('[data-cmd]')?.dataset.cmd))
 const held={},input={x:0,y:0,mx:0,my:0,turn:0,fire:false,doDash:false}
 let pressing=false,stick=null,look=null,joyX=0,joyY=0
-function resetInput(){Object.keys(held).forEach(k=>delete held[k]);pressing=false;stick=look=null;joyX=joyY=0;input.mx=input.my=0;input.doDash=false;el('stick').firstChild.style.transform=''}
+function resetInput(){Object.keys(held).forEach(k=>delete held[k]);pressing=false;stick=look=null;joyX=joyY=0;input.mx=input.my=0;input.doDash=input.doJump=false;el('stick').firstChild.style.transform=''}
 
 el('pause').onclick=pause
 document.addEventListener('keydown',e=>{
@@ -266,7 +271,8 @@ document.addEventListener('keydown',e=>{
  switch(e.code){
  case 'Escape':case 'KeyP':pause();break
  case 'ShiftLeft':case 'ShiftRight':input.doDash=true;break
- case 'Space':game.trigger();break
+ case 'Space':case 'KeyJ':input.doJump=true;break
+ case 'KeyF':game.trigger();break
  case 'KeyQ':game.ability();break
  case 'KeyE':game.swap();break
  case 'KeyR':game.refill();break
@@ -317,6 +323,7 @@ function release(e){
 document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
 el('stick').onpointerdown=e=>{stick=e.pointerId;e.target.setPointerCapture(stick);moveStick(e)}
 el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;game.trigger()}
+el('jump').onpointerdown=()=>input.doJump=true
 el('dash').onpointerdown=()=>input.doDash=true
 el('power').onpointerdown=()=>game.ability()
 el('swap').onpointerdown=()=>game.swap()
@@ -340,6 +347,7 @@ function updateHUD(){
  if(g.time>.025)el('lastHP').style.transition=''
  scale(el('lastHP'),e.hp/e.max)
  const burst=g.boost>0
+ hud.classList.toggle('approach',!!g.introTime)
  hud.classList.toggle('boosted',burst)
  hud.classList.toggle('knockout',g.result==='win')
  hud.classList.toggle('focus',g.focus>0)
@@ -348,6 +356,7 @@ function updateHUD(){
  el('runner').classList.toggle('empty',!!g.dash)
  scale(el('runner').querySelector('i'),1-g.dash/1.12)
  put(el('dashStatus'),g.dash?'Dash '+seconds(g.dash):touch?'Dash ready':'Shift  /  Dash')
+ put(el('altitude'),g.result?'':g.high?'2× DAMAGE   /   '+seconds(g.high):!g.p.grounded?'AIRBORNE   /   +50%':g.p.y>1?'HIGH GROUND':'')
  put(el('chain'),!g.result&&g.streak>=3?g.streak%8===7?'POWER SHOT READY':g.streak+'×   HIT STREAK':'')
  el('chain').style.opacity=min(1,g.streakTime*4)
  el('chain').style.transform='skew(-8deg) scale('+(1+e.hit*.85)+')'
@@ -369,7 +378,7 @@ function updateHUD(){
   if(['ruler','discs','return'].includes(e.move))avoid='Shoot it back!'
   if(['serve','rally'].includes(e.move))avoid='Shoot it back!'
   if(['eggs','prompt'].includes(e.move))avoid='Shoot the eggs!'
-  if(e.reserve||e.move==='riff'||e.move==='solo')avoid='Strafe sideways'
+  if(e.reserve||e.move==='riff'||e.move==='solo')avoid='Jump or strafe'
   if(e.move==='fill'||e.move==='encore')avoid=insideZone?'Keep moving':'Clear!'
   put(warning.children[1],avoid);warning.classList.toggle('clear',avoid==='Clear!')
   scale(warning.children[2],e.wind/e.delay)
@@ -394,9 +403,9 @@ function updateHUD(){
  el('blood').style.color=g.ouch?'#ff2025':'#39faf0';el('blood').style.opacity=g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:0
  if(insideZone&&!g.shield&&!g.rush)el('blood').style.color='#ff2840'
  put(el('pop'),g.result?(g.result==='win'?'K.O.!':'DOWN!'):g.popTime>0?g.banner:'')
- let tip=!g.rounds&&g.time<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
-  g.reload?'Reloading…':returning?'Fire to return!':facing(g)&&!g.onTarget()?'Break cover for supplies':
-  g.time<6&&!telegraph?(touch?'Dash through shots to counter':'Shift   •   Dash through shots to counter'):''
+ let tip=g.introTime?'Blue pads launch   •   Gold tokens double damage':!g.rounds&&g.time<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
+  g.reload?'Reloading…':returning?'Fire to return!':facing(g)&&!g.onTarget()?facing(g)?.block.solid?'Jump to climb   /   Dash to flank':'Break cover for supplies':
+  g.time<6&&!telegraph?(touch?'Jump over shots   /   Dash to counter':'Space   •   Jump      /      Shift   •   Dash'):''
  put(el('hint'),g.result||telegraph||g.popTime?'':tip)
  put(el('hp'),g.hp+' HP');put(el('gunname'),burst?'Rapid '+Math.ceil(g.boost)+'s':g.gun?'Panini':'CC-9000');put(el('ammo'),g.ammo+' / '+g.cap)
  put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
@@ -414,7 +423,7 @@ function loop(now){
  input.x=Number(!!held.KeyD)-Number(!!held.KeyA)+joyX
  input.y=Number(!!(held.KeyW||held.ArrowUp))-Number(!!(held.KeyS||held.ArrowDown))+joyY
  input.turn=Number(!!held.ArrowRight)-Number(!!held.ArrowLeft)
- input.fire=!!(pressing||held.Space)
+ input.fire=!!(pressing||held.KeyF)
  while(playing&&dt>0){let slice=min(dt,.02);game.step(slice,input);dt-=slice}
  if(playing){if(!game.cutIn||el('rage').hidden)render(game);updateHUD()}
 }

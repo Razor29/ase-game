@@ -11,8 +11,8 @@ export function trickShot(g){
   if(!(s.ball||s.hatch)||s.back||s.age<.11)continue
   const x=s.x-p.x,z=s.z-p.z,f=x*sin(p.a)-z*cos(p.a)
   if(f<.15||f>=range)continue
-  const dx=x*cos(p.a)+z*sin(p.a),dy=.865+Math.tan(p.pitch)*f-s.y
-  if(hypot(dx,dy*.74)>(g.gun?.65:.41)||blocked(room,p,s))continue
+  const dx=x*cos(p.a)+z*sin(p.a),dy=p.y+.865+Math.tan(p.pitch)*f-s.y
+  if(hypot(dx,dy*.74)>(g.gun?.65:.41)||blocked(room,p,s,0,p.y+.865,s.y))continue
   range=f;target=s
  }
  return target
@@ -28,7 +28,10 @@ function advance(g,s,dt,newborn){
  if(s.disc)return fly(g,s,dt)
  const {room,p,boss:e}=g
  s.age+=dt
- const start={x:s.x,z:s.z}
+ const start={x:s.x,z:s.z,y:s.y}
+ const y=(s.base||0)+(s.lift||0)*min(1,s.age/(s.travel||1))
+ if(!s.back)s.y+=y-(s.lastY??s.base??0)
+ s.lastY=y
  if(s.back){
   const d=hypot(e.x-s.x,e.z-s.z)
   if(d<.44){
@@ -37,19 +40,19 @@ function advance(g,s,dt,newborn){
    return false
   }
   s.vx=(e.x-s.x)*9/d;s.vz=(e.z-s.z)*9/d
-  s.y+=dt*(1.16-s.y)*6
- }else if(s.ball)s.y=.28+.68*abs(sin(s.age*5.1+1.1))
- else if(s.hatch)s.y=.75+.22*sin(PI*s.age/s.hatch)
- else if(s.gold)s.y=.71+.18*sin(s.age*6+s.phase)
+  s.y+=dt*(e.y+1.16-s.y)*6
+ }else if(s.ball)s.y=y+.28+.68*abs(sin(s.age*5.1+1.1))
+ else if(s.hatch)s.y=y+.75+.22*sin(PI*s.age/s.hatch)
+ else if(s.gold)s.y=y+.71+.18*sin(s.age*6+s.phase)
  else if(s.swing){
   const t=s.age*.75
   s.vx=sin(s.bearing+t*s.swing)*s.speed;s.vz=-cos(s.bearing+t*s.swing)*s.speed
  }
  s.x+=s.vx*dt;s.z+=s.vz*dt
- const hit=blocked(room,start,s,s.wave?.34:.08)
+ const hit=blocked(room,start,s,s.wave?.34:.08,start.y,s.y)
  if(hit){
   smash(g,hit.block,s.wave||s.back?3:1,s)
-  if(!s.back)return false
+  if(!s.back||hit.block.solid)return false
  }
  for(const i of ['x','z']){
   const border=room[i]+.29
@@ -65,7 +68,7 @@ function advance(g,s,dt,newborn){
  }
  if(s.hatch&&s.age>s.hatch){newborn.push(s);g.burst(s,null,5,s.y,0xffc746);return false}
  const near=hypot(s.x-p.x,s.z-p.z)
- if(!s.back&&near<(s.wave?.61:.34)){
+ if(!s.back&&s.y+.145>p.y&&s.y<p.y+1.79&&near<(s.wave?.61:.34)){
   if(g.rush&&(s.ball||s.hatch)){sendBack(g,s);g.perfect();return true}
   g.damage(s.damage,s.freeze,{x:s.x-s.vx*.32,z:s.z-s.vz*.32})
   return false
