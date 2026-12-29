@@ -25,7 +25,7 @@ export class Run{
  constructor(level,events){
   const data=tour[level],hp=880+level*62
   if(!data)throw Error('Unknown arena')
-  Object.assign(this,{level,events,data,room:arena(data.id),focus:0,boost:0,perfects:0,stinger:0,enemyBearing:0,bolt:0,hitScore:0,press:0,streak:0,streakTime:0,bestStreak:0,crit:0,said:new Set(),talk:0,talkAfter:0,pvx:0,pvz:0,knockX:0,knockZ:0,hitstop:0,impact:0,thump:1,denied:0,time:0,cutIn:0,hp:100,shield:0,protection:0,ouch:0,
+  Object.assign(this,{level,events,data,room:arena(data.id),focus:0,boost:0,perfects:0,stinger:0,enemyBearing:0,bolt:0,hitScore:0,press:0,streak:0,streakTime:0,bestStreak:0,crit:0,said:new Set(),talk:0,talkAfter:0,pvx:0,pvz:0,knockX:0,knockZ:0,hitstop:0,impact:0,thump:1,denied:0,time:0,cutIn:false,hp:100,shield:0,protection:0,ouch:0,
    roll:0,shake:0,bob:0,walk:0,recoil:0,stuck:0,rush:0,dash:0,charge:0,parries:0,
    gun:0,cap:24,ammo:24,fire:0,reload:0,shotAt:-10,swapAt:-10,rounds:0,hit:0,
    jumpBuffer:0,grace:0,land:0,high:0,padLock:0,fx:[],shots:[],zones:[],queued:[],traces:[],popTime:0,p:{x:0,y:0,vy:0,grounded:true,z:3.38,a:0,pitch:0},
@@ -46,7 +46,7 @@ export class Run{
   this.fx.push({...point(o,a+PI*.5,(this.rounds%2?1:-1)*.52),y:1.19+(o.y||0),vy:.76,word,size,ttl,life:ttl})
  }
  finish(won){
-  this.talk=0;this.cutIn=0;this.result=won?'win':'lose';this.endTime=this.time;this.slow=won?1.04:.63
+  this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time;this.slow=won?1.04:.63
   this.queued=[];this.shots=[];this.zones=[];this.boss.wind=0;this.popTime=0
   this.audio(won?'blam':'hurt',1,.8)
   if(won){
@@ -76,9 +76,15 @@ export class Run{
   this.burst({x:e.x+.26*(random()-.5),z:e.z},null,3,e.y+.65+.48*random())
   if(!e.hp)return this.finish(true)
   if(!e.enraged&&e.hp<=e.max*.5){
-   e.enraged=true;e.takeOff=true;this.talk=0;this.cutIn=2.28;this.popTime=0;this.audio('upgrade',.56,.85)
-   this.burst(e,this.data.icon,7);this.events.song(1)
+   e.enraged=true;e.takeOff=true;this.talk=0;this.cutIn=true;this.popTime=0;this.audio('upgrade',.56,.85)
+   this.burst(e,this.data.icon,7)
   }
+ }
+ continueFight(){
+  if(!this.cutIn||this.result)return
+  this.cutIn=false
+  this.press=this.jumpBuffer=0
+  this.protection=max(.54,this.protection)
  }
  perfect(){
   if(this.focus||this.result)return
@@ -361,17 +367,13 @@ export class Run{
  projectiles(dt){volley(this,dt)}
  step(dt,input){
   let {p,boss:e}=this
-  if(input.doJump){if(!this.cutIn&&!this.result)this.jumpBuffer=.16;input.doJump=false}
+  if(this.cutIn)return
+  if(input.doJump){if(!this.result)this.jumpBuffer=.16;input.doJump=false}
   if(this.introTime){
    if(input.mx||input.my||input.fire||input.x||input.y||input.turn||input.doDash||this.jumpBuffer||this.rounds)this.introTime=0
    else{this.introTime=max(0,this.introTime-dt);return}
   }
   if(this.hitstop>0){this.hitstop=max(0,this.hitstop-dt);return}
-  if(this.cutIn){
-   this.cutIn=max(0,this.cutIn-dt);input.mx=input.my=0;input.doDash=false
-   if(!this.cutIn)this.protection=max(.54,this.protection)
-   return
-  }
   if(this.focus&&!this.result){
    this.focus=max(0,this.focus-dt)
    dt*=.35+.65*(1-this.focus/.49)**2

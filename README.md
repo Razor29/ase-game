@@ -4,9 +4,9 @@
 
 Gal promoted himself while Yariv was at the airport. Get through nine one-on-one fights to reach Jesse’s performance review. Jesse never enters combat.
 
-**Aim with the mouse, click or hold F to shoot, press Space to jump and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the boss interrupts with a second joke and speeds up. Defeating a boss saves the next fight in this browser. Retry as often as you like.
+**Aim with the mouse, click or hold F to shoot, press Space to jump and use A / D to dodge.** On a phone, drag Fire to aim while firing. Each red warning marks an incoming attack. Get clear before the timer runs out. At half health, the fight and timer pause for the boss’s joke. Click or tap Continue, or press Enter, to start phase two. In campaign mode, defeating a boss saves the next fight in this browser. Retry as often as you like.
 
-**Pick a boss** starts a standalone fight and leaves your campaign checkpoint alone. You can link to [Gal’s promotion](https://razor29.github.io/ase-game/?boss=gal), [Elad’s observatory](https://razor29.github.io/ase-game/?boss=elad) or [Yehuda’s inspection](https://razor29.github.io/ase-game/?boss=yehuda) directly.
+[Level Select](https://razor29.github.io/ase-game/?levels) lets you start at any of the nine arenas and play onward without moving your saved campaign checkpoint. Choose a stage with a click, a tap, the 1–9 keys, or the arrows and Enter. You can link to [Gal’s promotion](https://razor29.github.io/ase-game/?boss=gal), [Elad’s observatory](https://razor29.github.io/ase-game/?boss=elad) or [Yehuda’s inspection](https://razor29.github.io/ase-game/?boss=yehuda) directly.
 
 ## Controls
 

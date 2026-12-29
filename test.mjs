@@ -35,11 +35,23 @@ test('player and attacks pause during the second phase reveal',()=>{
  g.windup()
  const wind=g.boss.wind
  g.hurt(g.boss.max/2)
- for(let i=0;i<90;i++)g.step(1/60,{...idle(),fire:true,x:1})
- assert.ok(g.cutIn>0)
+ const t=g.time
+ for(let i=0;i<60*60;i++)g.step(1/60,{...idle(),fire:true,x:1,doJump:true,doDash:true,mx:.5})
+ assert.equal(g.cutIn,true)
+ assert.equal(g.time,t)
+ assert.equal(g.p.a,0)
+ assert.equal(g.p.y,0)
  assert.equal(g.boss.wind,wind)
  assert.equal(g.p.x,0)
  assert.equal(g.rounds,0)
+ g.continueFight()
+ assert.equal(g.cutIn,false)
+ const shield=g.protection
+ // Advance past the few frames of hit stop from the triggering shot.
+ for(let i=0;i<6;i++)g.step(1/60,idle())
+ assert.ok(g.time>t&&g.protection>0)
+ g.continueFight()
+ assert.ok(g.protection<shield)
 })
 test('no free win for standing still, and the result is emitted once',()=>{
  let calls=0
@@ -56,6 +68,7 @@ test('the whole campaign is winnable with manual horizontal and vertical aim',()
    const g=new Run(i,silent)
    g.swap()
    for(let k=0;k<2400&&!g.done;k++){
+    if(g.cutIn)g.continueFight()
     if(g.charge===10)g.ability()
     // Simulate player mouse input at a limited turn speed.
     const mx=Math.max(-.045,Math.min(.045,delta(angle(g.p,g.boss)-g.p.a)*.22))
@@ -380,6 +393,7 @@ test('all nine bosses reposition vertically on phase two and return to ground co
  for(const i of tour.keys()){
   const g=new Run(i,silent)
   g.hurt(Math.ceil(g.boss.max*.51))
+  assert.ok(g.cutIn);g.continueFight()
   let peak=0,perched=false
   for(let j=0;j<910;j++){
    g.protection=1;g.step(1/60,idle())

@@ -21,7 +21,10 @@
 <div id="hud" hidden>
  <div id="blood"></div><canvas id="cracks" width="1280" height="720" hidden></canvas><div id="denied" hidden>DENIED</div>
  <canvas id="sprint" width="960" height="540" hidden></canvas><canvas id="radar" width="256" height="256" aria-label="Arena radar"></canvas>
- <div id="rage" hidden></div>
+ <div id="rage" role="dialog" aria-modal="true" aria-labelledby="joke" aria-describedby="punchline" hidden>
+  <div class="slash" id="reveal"></div>
+  <button class="btn" id="advance">Continue <kbd>Enter</kbd></button>
+ </div>
  <div id="stage"></div>
  <div id="chain"></div><div id="altitude"></div>
  <div id="runner"><b id="dashStatus">Dash</b><i></i></div>
