@@ -1,0 +1,18 @@
+const id="ase-office-c1a449f2ce14e57b";
+const files=["index.html","manifest.webmanifest","style.css","arcade.js","assets/anton.woff2","assets/barlow-condensed.woff2","assets/copier.webp","assets/cover.webp","assets/crash.mp3","assets/daniel.webp","assets/elad.webp","assets/gal.webp","assets/gun.webp","assets/ibm-plex-mono.woff2","assets/icon.png","assets/invite.webp","assets/jesse.mp3","assets/jesse.webp","assets/jesse512.png","assets/launcher.webp","assets/loot.webp","assets/michael.webp","assets/monitor.webp","assets/overage.mp3","assets/pew.mp3","assets/rubik.woff2","assets/sean.webp","assets/standup.mp3","assets/tal.webp","assets/toast.mp3","assets/toastbot.webp","assets/upgrade.mp3","assets/walls.webp","assets/yariv.webp","assets/yaron.webp","assets/yehuda.webp","gifs/daniel.gif","gifs/elad.gif","gifs/gal.gif","gifs/jesse.gif","gifs/michael.gif","gifs/sean.gif","gifs/tal.gif","gifs/yariv.gif","gifs/yaron.gif","gifs/yehuda.gif"];
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const cache=await caches.open(id);
+ await cache.addAll(files.map(path=>new Request(path,{cache:"reload"})));
+ await self.skipWaiting();
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ for(let key of await caches.keys())if(key.startsWith("ase-office-")&&key!==id)await caches.delete(key);
+ await self.clients.claim();
+})()));
+self.addEventListener("fetch",event=>{
+ const url=new URL(event.request.url),base=self.registration.scope;
+ if(event.request.method!=="GET"||!url.href.startsWith(base))return;
+ const local=url.href.slice(base.length).split("?")[0]||"index.html";
+ if(!files.includes(local))return;
+ event.respondWith(caches.open(id).then(cache=>cache.match(local)).then(response=>response||fetch(event.request)));
+});
