@@ -1,3 +1,4 @@
+import {blocked,smash} from './arena.js'
 // Select a firing position once per exchange, then commit to it.
 // The player's view direction never enters the planner.
 const {min,max,abs,sin,cos,hypot,atan2,exp,PI}=Math
@@ -20,10 +21,10 @@ function plan(g){
  const [optimal,sprint,shift,beats]=styles[e.type]
  const advance=e.type==='michael',fast=e.enraged
  const turn=beats[e.cycle%beats.length],speed=sprint*(fast?1.12:1)
- const windTime=max(.36,e.cd-.13),reach=min(2.22,speed*windTime*.76)
+ const windTime=max(.36,e.cd-.13),reach=min(3.46,speed*windTime*.87)
  const rangeTarget=e.reserve?4.7:optimal+(advance&&e.cycle%2?.58:0)
  const dx=e.x-p.x,dz=e.z-p.z,d=max(.1,range(dx,dz)),fx=-dx/d,fz=-dz/d
- const close=d<2.55,edge=max(abs(e.x),abs(e.z))>3.05
+ const close=d<2.55,edge=abs(e.x)>g.room.x-1.5||abs(e.z)>g.room.z-1.5
  const lateral=fx*g.pvz-fz*g.pvx
  const lead=clamp(lateral*.32,-.72,.72)
  // A boxer cuts across the player's path. Ranged fighters try to open a new angle.
@@ -33,18 +34,19 @@ function plan(g){
  let score=Infinity,best
  for(let n=0;n<=3;n++)for(let j=0;j<(n?24:1);j++){
   const a=j*PI/12,x=e.x+cos(a)*reach*n/3,z=e.z+sin(a)*reach*n/3
-  if(abs(x)>3.78||abs(z)>3.78)continue
-  const wall=max(abs(x),abs(z)),space=range(x-p.x,z-p.z)
+  if(abs(x)>g.room.x-.21||abs(z)>g.room.z-.21||blocked(g.room,e,{x,z},.405))continue
+  const wall=min(g.room.x-abs(x),g.room.z-abs(z)),space=range(x-p.x,z-p.z)
   if(space<min(d,2.33)-.001)continue
   // Do not cross the player, crowd the near plane, or back into a corner.
   const width=range(x-e.x-targetX,z-e.z-targetZ)
   const cost=width*.84+abs(space-rangeTarget)*(close?1.5:.66)
-    +max(0,wall-2.81)**2*2.3+wall*(edge?.52:.07)
+    +max(0,1.14-wall)**2*2.3-wall*(edge?.37:.07)
+    +(blocked(g.room,{x,z},p,.14)?4.6:0)
     +(space<2.48?(2.48-space)*4:0)
   if(cost<score){score=cost;best={x,z}}
  }
  const end=best||e,travel=range(end.x-e.x,end.z-e.z)
- const seconds=min(windTime,max(.31,travel*1.47/speed))
+ const seconds=min(windTime,max(.37,travel*1.44/speed))
  e.route={x:e.x,z:e.z,dx:end.x-e.x,dz:end.z-e.z,seconds,time:0,travel}
  if(travel>.1)e.turn=(-fz*(end.x-e.x)+fx*(end.z-e.z))>0?1:-1
 }
@@ -58,7 +60,11 @@ export function footwork(g,dt){
  const blend=t*t*(3-2*t)
  const x=r.x+r.dx*blend,z=r.z+r.dz*blend
  const dx=x-e.x,dz=z-e.z,step=range(dx,dz)
- if(step<.00001||r.travel<.2){e.speed=0;return}
+ if(step<.00001||r.travel<.2){
+  e.speed=0
+  if(e.cd>.42&&r.time>.23&&(blocked(g.room,e,p,.12)||range(e.x-p.x,e.z-p.z)>6.1))e.route=null
+  return
+ }
  if(range(x-p.x,z-p.z)<2.05&&range(x-p.x,z-p.z)<range(e.x-p.x,e.z-p.z)){
   e.speed=0;r.travel=0;return
  }
@@ -78,14 +84,32 @@ export function charge(g,dt){
  const {boss:e,p}=g
  e.rush=max(0,e.rush-dt)
  const t=1-e.rush/.49
- const run=(1-(1-t)**2)*e.drive
- e.x=clamp(e.fromX+sin(e.aim)*run,-3.7,3.7)
- e.z=clamp(e.fromZ-cos(e.aim)*run,-3.7,3.7)
+ const run=t*(2-t)*e.drive
+ const x=clamp(e.fromX+sin(e.aim)*run,-g.room.x+.21,g.room.x-.21)
+ const z=clamp(e.fromZ-cos(e.aim)*run,-g.room.z+.21,g.room.z-.21)
+ const cover=blocked(g.room,e,{x,z},.41)
+ if(cover){
+  smash(g,cover.block,3,e)
+  e.rush=0;e.exposed=1.2;e.recover=.92;e.route=null
+  g.pop('CRASH!   •   SHOOT NOW');g.audio('blam',.54,.78)
+  return
+ }
+ if(!e.echo||e.echo[0]?.at<g.time-.042){
+  e.echo??=[];e.echo.unshift({x:e.x,z:e.z,at:g.time});e.echo.length=min(4,e.echo.length)
+ }
+ e.x=x;e.z=z
  const d=range(p.x-e.x,p.z-e.z)
  if(d<1.92||!e.rush){
   const flank=abs((p.x-e.x)*cos(e.aim)+(p.z-e.z)*sin(e.aim))
-  if(flank<e.path.w*.5&&d<2.3)g.damage(23)
+  if(flank<e.path.w*.5&&d<2.3){
+   const prior=g.hp
+   g.damage(23)
+   if(g.hp<prior){
+    g.knockX=sin(e.aim)*9.3;g.knockZ=-cos(e.aim)*9.3
+    g.hitstop=.064;g.shake=.106;g.audio('blam',.75,.78);g.thump=e.turn;g.impact=.32
+   }
+  }
   else{g.pop('WHIFF!   •   SHOOT NOW',.7);e.exposed=.96}
-  e.rush=0;g.burst(e,null,10);e.route=null
+  e.rush=0;e.anim=.56;g.burst(e,null,10);e.route=null
  }
 }

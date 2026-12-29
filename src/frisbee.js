@@ -1,7 +1,8 @@
+import {blocked,smash} from './arena.js'
 import {react} from './banter.js'
 const {sin,cos,hypot,min,max,PI,tan}=Math
 const clamp=(x,lo,hi)=>max(lo,min(x,hi))
-const bound=x=>clamp(x,-4.42,4.42)
+const bound=(x,v)=>clamp(x,-v-.13,v+.13)
 const mix=(a,b,t)=>a+(b-a)*t
 const eye=.865
 
@@ -11,7 +12,7 @@ export function toss(g,index){
  const e=g.boss,a=e.aim,side=(index%2?-1:1)*e.turn
  const sx=e.x-.34*cos(a)+.17*sin(a),sz=e.z-.34*sin(a)-.17*cos(a)
  const offset=index?side*(index===1?1.22:-1.14):0
- const tx=bound(e.target.x+cos(a)*offset),tz=bound(e.target.z+sin(a)*offset)
+ const tx=bound(e.target.x+cos(a)*offset,g.room.x),tz=bound(e.target.z+sin(a)*offset,g.room.z)
  const d=hypot(tx-sx,tz-sz),bend=side*min(1.18,.27*d)
  e.release=.27
  g.shots.push({disc:true,x:sx,y:.94,z:sz,sx,sz,tx,tz,age:0,trail:[],a,bend,
@@ -26,7 +27,7 @@ export function alignedDisc(g){
   const dx=s.x-p.x,dz=s.z-p.z,d=dx*sin(p.a)-dz*cos(p.a)
   const side=dx*cos(p.a)+dz*sin(p.a),dy=eye+d*tan(p.pitch)-s.y
   const tolerance=g.gun?.66:.49
-  if(d>.18&&d<range&&hypot(side,dy*1.32)<tolerance){
+  if(d>.18&&d<range&&hypot(side,dy*1.32)<tolerance&&!blocked(g.room,p,s)){
    closest=s;range=d
   }
  }
@@ -42,7 +43,7 @@ export function reflect(g,s){
  g.pop('RETURN TO SENDER!',.55)
 }
 function impact(g,s){
- if(g.shield||g.rush){reflect(g,s);return true}
+ if(g.shield||g.rush){reflect(g,s);if(g.rush)g.perfect();return true}
  if(g.protection)return false
  const forward=sin(s.yaw),back=-cos(s.yaw)
  g.damage(19);g.audio('blam',.85,.64);g.audio('crash',.58,.87)
@@ -78,10 +79,15 @@ export function fly(g,s,dt){
   const t=min(1,u),v=clamp((u-1)/1.25,0,1)
   const bend=s.bend*(sin(PI*t)-1.48*sin(PI*v))
   const overshoot=sin(PI*v)*1.1*(1-v)
-  s.x=bound(mix(mix(s.sx,s.tx,t),e.x,v*v)+cos(s.a)*bend+sin(s.a)*overshoot)
-  s.z=bound(mix(mix(s.sz,s.tz,t),e.z,v*v)+sin(s.a)*bend-cos(s.a)*overshoot)
+  s.x=bound(mix(mix(s.sx,s.tx,t),e.x,v*v)+cos(s.a)*bend+sin(s.a)*overshoot,g.room.x)
+  s.z=bound(mix(mix(s.sz,s.tz,t),e.z,v*v)+sin(s.a)*bend-cos(s.a)*overshoot,g.room.z)
   s.y=.94+.18*sin(PI*t)+.33*sin(PI*v)
   if(v===1)return false
+ }
+ const cover=blocked(g.room,{x,z},s,.19)
+ if(cover){
+  smash(g,cover.block,3,s)
+  if(!s.reflected)return false
  }
  if(hypot(s.x-x,s.z-z)>.0001)s.yaw=Math.atan2(s.x-x,z-s.z)
  s.bank=.62+.19*sin(s.age*8)+.06*sin(s.age*23)

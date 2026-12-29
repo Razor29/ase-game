@@ -236,3 +236,35 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
 #bubble.right:after{left:10%}
 @keyframes retort{0%{scale:.8;opacity:.2}65%{scale:1.05}100%{scale:1;opacity:1}}
 @media(orientation:portrait){#bubble{font-size:3.8vw}}
+
+/* Keep feedback around the edges. The centre belongs to the fight. */
+#sprint{inset:0;width:100%;height:100%}
+#radar{width:15.4vmin;height:15.4vmin;top:2.1vh;right:calc(var(--safe) + 3.7em);filter:drop-shadow(0 3px 2px #04031d66)}
+#lastHP{position:absolute;inset:0;transform-origin:left;background:#ffec9a;transition:transform .34s cubic-bezier(.35,.25,.5,1) .13s}
+#boss .meter i{position:relative}
+#chain{left:var(--safe);top:14vh;font:1.48em Impactful;transform-origin:left;color:var(--yellow);text-shadow:1px 2px #080517,-1px -1px #0c0c22;letter-spacing:.04em}
+#runner{left:var(--safe);bottom:calc(max(env(safe-area-inset-bottom),3.7vmin) + 5.32em);background:#07081bd9;color:#7afffe;min-width:7.3em;transform:skew(-7deg);padding:.28em .53em .31em;text-transform:uppercase}
+#runner b{font:1.01em Display;letter-spacing:.04em}
+#runner i{display:block;transform-origin:left;height:.21em;background:#69fffc}
+#runner.empty{color:#dee6ee}
+#hud.touch #runner{display:none}
+#hud.boosted #gun,#hud.focus #skill{border-color:#54fffb;box-shadow:0 0 1.15em #51fff499}
+#hud.boosted #gunname,#hud.focus #pop,#hud.critical #hit{color:#64ffff}
+#hud.boosted #gun .meter i{background:#5afff8}
+#hud.chargedShot #chain{color:#ffadff;text-shadow:2px 2px #380846,-1px -1px #1e103d}
+#hud.critical #hit{width:3.1em;height:3.1em}
+@media(max-aspect-ratio:1/1){
+ #radar{width:21.3vw;height:21.3vw;right:var(--safe);top:18vh}
+ #chain{font-size:3.85vw;top:18.7vh}
+}
+@media(max-height:540px) and (orientation:landscape){#chain{font-size:1.19em;top:16.6vh}#radar{width:18vmin;height:18vmin}}
+#hud.knockout #pop{
+ top:15.5vh;bottom:auto;transform:translateX(-50%) skew(-9deg) rotate(-5deg);
+ font:9.3vmin/1 Impactful;letter-spacing:.02em;color:#ffed62;
+ -webkit-text-stroke:.045em #190e2f;paint-order:stroke fill;
+ text-shadow:.045em .04em #f74726,.095em .095em #180b27
+}
+@media(prefers-reduced-motion:no-preference){
+ #hud.knockout #pop{animation:knockout .24s cubic-bezier(.1,.96,.48,1.48) both}
+ @keyframes knockout{from{scale:.45;opacity:.28}to{scale:1;opacity:1}}
+}

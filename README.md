@@ -21,7 +21,13 @@ Gal promoted himself while Yariv was at the airport. Get through nine one-on-one
 | Pause | Esc, P or Ⅱ | Ⅱ |
 | Aim | Mouse or left/right arrow keys | Swipe or drag Fire |
 
-Use the CC-9000 at range. Switch to the Panini up close. Both guns build shield charge on hit. The shield clears incoming shots and counters attacks for a short time. Aim high for headshots. Change sensitivity from Pause.
+## Winning a duel
+
+- Aim manually. The radar tracks the boss, incoming shots, cover and pickups while you turn. Adjust sensitivity from Pause.
+- Hold the CC-9000 on target at range. Up close, center the Panini to land all six pellets. Aim high for headshots. Land seven hits in a row to power up your eighth shot.
+- Use the side lanes to flank. Cover stops projectiles. Shoot a case or dash through it when the boss is close and the blast deals 36 damage. Pick up the drop for a reload, a fresh dash and either up to 24 HP or four seconds of rapid fire.
+- Dash through an incoming attack at the last second to slow time and counter. Both guns also build shield charge on hit. Press Q when charged to clear incoming shots and counter attacks.
+- Shoot Sean’s eggs before they hatch and volley Yaron’s ping-pong balls back at him. Sidestep Michael’s punch so he crashes into cover.
 
 Gal alternates office weeks and miluim. Move out of the stamp circle and strafe across his M16 burst once he raises the rifle. Shoot Elad’s Earth disc on either pass to return it for 86 damage. Dashing or shielding through it works too. In [Daniel’s Jam Session](https://razor29.github.io/ase-game/?boss=daniel), strafe across guitar waves, keep moving for the four drum hits, and watch for toast on the encore.
 

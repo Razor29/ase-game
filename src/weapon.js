@@ -165,14 +165,15 @@ function rig(heavy){
 }
 function display(o,g,heavy){
  const text=g.reload?'LOAD':String(g.ammo).padStart(2,'0')
- let key=text+':'+g.charge
+ const charged=g.streak%8===7
+ let key=text+':'+g.charge+':'+charged
  if(key===o.last)return
  o.last=key
- const c=o.lcd.image.getContext('2d'),tint=g.charge===10?'#ff48c8':heavy?'#ffbd3e':'#5ffff0'
+ const c=o.lcd.image.getContext('2d'),tint=charged?'#f690ff':g.charge===10?'#ff48c8':heavy?'#ffbd3e':'#5ffff0'
  c.fillStyle='#020717';c.fillRect(0,0,240,112);c.fillStyle=tint
  c.font='74px Impactful';c.fillText(text,9,78,102)
- c.font='bold 29px Display';c.fillText(heavy?'PANINI':'CC-9000',126,39,102)
- c.fillStyle='#fff2da';c.fillText(g.charge===10?'ALL!':'REPLY',126,73,102)
+ c.font='bold 29px Display';c.fillText(charged?'POWER':heavy?'PANINI':'CC-9000',126,39,102)
+ c.fillStyle='#fff2da';c.fillText(charged?'SHOT':g.charge===10?'ALL!':'REPLY',126,73,102)
  for(let i=0;i<10;i++){c.fillStyle=i<g.charge?tint:'#263441';c.fillRect(7+23*i,91,19,13)}
  o.lcd.needsUpdate=true
 }
@@ -203,29 +204,33 @@ export function viewWeapon(renderer,g,aspect){
  gear[0].root.visible=!shown;gear[1].root.visible=!!shown
  let o=gear[shown],size=min(1,aspect*1.1),reloading=g.reload/1.04,drop=sin(PI*reloading)
  const swap=change<.18?sin(change/.18*PI):0
- const kick=sin(min(PI,age*(heavy?19:36)))*exp(-age*(heavy?10:14))
+ const hot=g.bolt>.11,sprint=sin(PI*g.rush/.235)
+ const kick=sin(min(PI,age*(heavy?20:38)))*exp(-age*(heavy?8:13))*(hot?1.28:1)
+ const jolt=sin(g.stinger/.49*PI)*sin(g.enemyBearing-p.a)
+ const pump=heavy&&age<.43?max(0,sin((age-.115)*10)):0
  let spring=sin(age*32)*exp(-age*8),w=g.walk,b=g.bob
  let yaw=sin(p.a-turn);sway+=(max(-.064,min(.064,yaw*.48))-sway)*min(1,dt*17)
  lift+=(max(-.035,min(.035,(p.pitch-pitch)*.44))-lift)*min(1,dt*17)
  pitch=p.pitch;turn=p.a
  const impact=(g.impact/.45)**2
- const roll=-impact*g.thump*.38-drop*.84+.045*sin(b)*w+sway*1.8+spring*.084
+ const roll=-impact*g.thump*.38-drop*.81+.048*sin(b)*w+sway*1.8+spring*.098-jolt*.34-.11*pump-.24*sprint
  o.root.scale.setScalar(.94*size)
  o.root.rotation.set(.082+kick*(heavy?.27:.13)-drop*.06+lift,.171+drop*.36+sway,roll,'YXZ')
- o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014)*size*min(1,aspect*1.12),-.185*size-.086*impact-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.044*(g.rush>0)+.002*spring,(-.483+kick*(heavy?.058:.031))*max(.82,size))
- o.slide.position.z=kick*.047+drop*.055
+ o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014+.03*jolt+.035*sprint)*size*min(1,aspect*1.12),-.185*size-.086*impact-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.049*sprint+.004*spring-.011*pump,(-.483+kick*(heavy?.058:.031))*max(.82,size))
+ o.slide.position.z=kick*.06+drop*.055
  o.feed.position.set(-drop*.045,-pow(drop,3)*.19,.016*drop)
- o.arm.position.z=(heavy&&age<.43?max(0,sin((age-.11)*10))*.089:0)+drop*.047
+ o.arm.position.z=pump*.092+drop*.047
  if(!shown)o.wheel.rotation.z=(g.rounds-Math.exp(-age*19))*PI/3
  else o.wheel.position.y=.061*spring-drop*.055
  display(o,g,shown)
  const power=max(0,1-age/(heavy?.127:.086))
  strobe.intensity=power*(heavy?.76:.42)
  if(power){
-  strobe.color.setHex(heavy?amber:ice)
+  strobe.color.setHex(hot?0xd61eff:heavy?amber:ice)
+  o.flash.material.color.setHex(hot?0xff71fa:0xffffff)
   o.flash.getWorldPosition(strobe.position);strobe.position.y+=.11
   o.flash.material.rotation=t*21;o.flash.material.opacity=min(1,power*1.7)
-  o.flash.scale.setScalar(size*(heavy?.42:.32)*Math.sqrt(power))
+  o.flash.scale.setScalar(size*(hot?.57:heavy?.425:.262)*Math.sqrt(power))
  }
  o.flash.visible=power>0
  if(lastShot!==g.rounds){

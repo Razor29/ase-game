@@ -2,6 +2,8 @@
 const replies={
  gal:{
   stamp:['That includes\nworking from home.','Who approved\nthat dodge?'],
+  soda:['Free refills.\nMandatory refills.','I approve my own\nexpense reports.'],
+  saucers:['They came for Earth.\nI sent them to Elad.','Even the aliens\nasked to work remote.'],
   burst:['You’re on mute.\nI checked.','Can you all\nsee my scope?'],
   sweep:['Forwarding you\nto HR.','I’ll just send\nthe recording.']
  },
@@ -26,6 +28,7 @@ const replies={
  },
  yehuda:{
   scan:['State the cow’s\nmaiden name.','Where was this\nsteak last Shabbat?'],
+  cross:['Two signatures.\nBoth from the cow.','I see a gap in\nthe marinade.'],
   steak:['Now show me\nthe cow’s ID.','Who inspected\nthe inspector?']
  },
  tal:{
@@ -33,6 +36,7 @@ const replies={
   fizz:['That was a ’96.','I have a guy\nfor the stains.']
  },
  yaron:{
+  rally:['Loser pays for Lux.','Can I review that\nwith VAR?'],
   serve:['Eleven–zero.\nYou owe me Lux.','That was\na practice ball.'],
   smash:['That’s table tennis.','The lighting\nis terrible here.']
  },

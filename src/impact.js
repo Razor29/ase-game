@@ -7,10 +7,28 @@ export function drawImpact(g,canvas,stamp){
   stamp.style.transform='translate(-50%,-50%) rotate(-13deg) scale('+(.9+.5*t**8)+')'
   stamp.style.opacity=Math.min(.95,3*t)
  }
- canvas.hidden=!g.impact
+ canvas.hidden=!g.impact&&!g.stinger
  if(canvas.hidden)return
  const c=canvas.getContext('2d'),k=g.impact/.45,t=1-k
  c.clearRect(0,0,1280,720)
+ if(g.stinger){
+  // Two concentric wedges indicate the world angle of the last hit,
+  // including a hit that came from outside the camera frustum.
+  const strength=g.stinger/.49,dir=g.enemyBearing-g.p.a
+  c.save();c.translate(640,360);c.rotate(dir-1.571)
+  c.globalAlpha=Math.min(1,strength*2.7)
+  const r=95+24*strength
+  c.beginPath();c.arc(0,0,r,-.56,.56);c.lineTo(r+14,0)
+  c.closePath();c.fillStyle='#e70b36';c.strokeStyle='#480c24';c.lineWidth=4;c.stroke();c.fill()
+  c.beginPath();c.arc(0,0,r-9,-.36,.36);c.strokeStyle='#ff6553';c.lineWidth=4;c.stroke()
+  c.restore()
+  c.save();c.globalAlpha=Math.min(1,2.4*strength)
+  c.textAlign='center';c.lineWidth=6;c.strokeStyle='#36061b';c.fillStyle='#ff675f'
+  c.font='italic 38px Impactful'
+  const x=552,y=440+36*(1-strength)
+  c.strokeText('−'+g.hitScore,x,y);c.fillText('−'+g.hitScore,x,y);c.restore()
+ }
+ if(!g.impact)return
  c.save()
  c.translate(640+g.thump*164,353)
  const pulse=c.createRadialGradient(0,0,10,0,0,565)

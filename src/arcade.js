@@ -2,6 +2,9 @@ import {tour,names} from './lore.js'
 import {acts,reels} from './skits.js'
 import {Run,angle,delta,inside} from './combat.js'
 import {alignedDisc} from './frisbee.js'
+import {radar,rushLines} from './radar.js'
+import {trickShot} from './volley.js'
+import {facing} from './arena.js'
 import {drawImpact} from './impact.js'
 import {setup,render,ready,drawReel,halfFov,speechPosition} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
@@ -37,7 +40,7 @@ async function loadSound(name){
 function soundOn(){
  if(!ctx){
   try{ctx=new AudioContext()}catch{return}
-  for(let n of ['pew','standup','jesse','overage','upgrade','toast','crash','blam','rack','orbit','royal','riff','kit','crashkit']){
+  for(let n of ['pew','standup','jesse','overage','upgrade','toast','crash','blam','rack','orbit','royal','riff','kit','crashkit','paddle','hen','perfect','bottle']){
    loadedAudio.set(n,loadSound(n))
   }
  }
@@ -53,8 +56,22 @@ function tone(f,q,d,type='triangle',vol=.12){
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
  if(n==='call'){tone(720,1230,.22,'sine',.19);tone(1080,1845,.29,'sine',.13);return}
+ if(n==='clink'){
+  tone(1950*rate,635*rate,.073,'sine',level*.57)
+  tone(611*rate,96,.052,'triangle',level*.44);return
+ }
+ if(n==='scan'){
+  tone(1250,1350,.104,'square',level*.25);tone(2540,2090,.15,'sine',level*.34);return
+ }
+ if(n==='ping'){
+  tone(984*rate,618*rate,.077,'sine',level*.37)
+  tone(1230*rate,985*rate,.035,'triangle',level*.24)
+  n='paddle'
+ }
+ if(n==='chirp')n='hen'
+ if(n==='parry'){tone(85,41,.33,'sine',.42);n='perfect';level=.87}
  if(n==='warn')return tone(338*rate,190*rate,.34,'triangle',.21)
- if(n==='dash')return tone(130,990,.18,'sine',.22)
+ if(n==='dash'){tone(130,990,.18,'sine',.22);tone(190,53,.16,'triangle',.28);return}
  if(n==='pew'&&level>=.3){tone(176,39,.137,'sine',.33);tone(720,110,.06,'triangle',.17)}
  if(n==='toast'&&level===.7&&rate<1.2){tone(115,31,.255,'sine',.46);tone(268,52,.124,'triangle',.29)}
  if(n==='hurt')return tone(115,42,.27,'sawtooth',.18)
@@ -113,12 +130,21 @@ function cue(h){
 }
 function runReel(dt){
  let r=reel,t=r.time+=dt
+ if(r.pet)r.pet=max(0,r.pet-dt)
  if(t>r.hit+3.13){r.time=t=0;r.impact=false}
  if(floor(t*16)===r.frame)return
  r.frame=floor(t*16)
  if(t>=r.hit&&!r.impact){
   r.impact=true;if(r.h!=='daniel')play(r.h==='jesse'?'jesse':r.h==='gal'?'royal':r.h==='michael'?'blam':'rack',.43,1.13)
  }
+ if(r.impact&&!r.effect){
+  r.effect=true
+  if(r.h==='sean')play('hen',.45,1.17)
+  if(r.h==='tal')play('bottle',.88,1)
+  if(r.h==='yaron')play('ping',.48,1)
+  if(r.h==='yehuda')play('scan',.29)
+ }
+ if(!r.impact)r.effect=false
  if(r.h==='daniel'){
   const hits=[.5,1.5,2.25,2.58,2.98,3.38,3.58,3.78,4.38,4.58,4.78]
   const i=hits.findLastIndex(at=>t>=at)
@@ -127,7 +153,7 @@ function runReel(dt){
  }
  if(r.h==='gal'&&t<r.hit+.57)r.rang=false
  if(r.h==='gal'&&t>=r.hit+.57&&!r.rang){r.rang=true;play('call')}
- drawReel(r.ctx,r.h,t)
+ drawReel(r.ctx,r.h,t,r.pet)
  el('caption').textContent='“'+acts[r.h][r.impact?2:1]+'”'
  el('progress').style.transform='scaleX('+t/(r.hit+3.13)+')'
 }
@@ -148,7 +174,7 @@ function intro(i,one=false){
  let d=tour[level]
  view('intro','<section class="brief"><div class="reelwrap">'+film()+'</div><div class="info">'+label((quick?'Single fight':'Boss '+num(level)+' / 09')+'  •  '+d.room)+
  '<h2>'+d.id+'</h2><h3>'+d.title+'</h3><p class="tip">'+d.tip+'</p><div class="row">'+button('Fight '+d.id,'go')+nav('Back',quick?'choose':'home')+'</div></div>'+
- '<div class="instructions">'+guide()+'</div></section>','Shoot '+d.id+' until the red bar is empty.',records[d.id]?'Best   '+seconds(records[d.id]):'')
+ '<div class="instructions">'+guide()+'</div></section>','Break cover for supplies. Dash through attacks to counter.',records[d.id]?'Best   '+seconds(records[d.id]):'')
  cue(d.id)
 }
 function finish(won){
@@ -162,7 +188,7 @@ function finish(won){
  view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n)+'</div><div>'+
  label((quick?'Single fight':'Boss '+num(level)+' / 09')+'   •   '+d.room)+
  '<h2>'+n+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
- '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters':d.tip)+'</p>'+
+ '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters   •   '+game.bestStreak+' hit streak':d.tip)+'</p>'+
  '<div class="row">'+(won?next:button('Retry','retry'))+nav(won?'Rematch':'See intro',won?'retry':'intro')+nav('Menu')+'</div></div></section>',
  won?'Rival defeated':'Move sideways to dodge',count()+' / 9   DEFEATED')
 }
@@ -174,7 +200,7 @@ function review(){
 function pause(){
  if(!playing||game.result)return
  view('pause','<div class="paused">'+label('Round paused  /  '+game.data.room)+'<h2>Beat <span>'+game.data.id+'</span></h2>'+
- '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav('Retry','retry')+nav('Menu')+'</div></div>','Reload is automatic. Shield blocks attacks and clears shots.')
+ '<p class="tip">'+game.data.tip+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav('Retry','retry')+nav('Menu')+'</div></div>','Dash through shots to counter. Break crates for health or rapid fire.')
 }
 function go(resume=false){
  if(!resume)try{
@@ -189,6 +215,7 @@ function go(resume=false){
   el('rage').innerHTML='<div class="slash">'+art(d.id)+'<div><b>'+d.id+' &nbsp; / &nbsp; PHASE 2</b><h3>'+d.enrage+'</h3><p>'+d.line+'</p></div></div>'
  }
  el('stage').innerHTML=(quick?'DUEL':num(level)+' / 09')+'<span>'+game.data.room+'</span>'
+ if(!resume){el('lastHP').style.transition='none';scale(el('lastHP'),1)}
  song(+game.boss.enraged);updateHUD();prev=performance.now()
 }
 function cmd(s){
@@ -201,7 +228,7 @@ function cmd(s){
  case 'choose':choose();break
  case 'reels':gallery(0);break
  case 'next':case 'prev':gallery(reels.indexOf(reel.h)+(a==='next'?1:-1));break
- case 'pet':play('jesse',.9);el('foot').textContent='JESSE APPROVES   /   +1 GOOD HUMAN';break
+ case 'pet':if(reel)reel.pet=1;play('jesse',.9);el('foot').textContent='JESSE APPROVES   /   +1 GOOD HUMAN';break
  case 'duel':intro(+v,true);break
  case 'nextboss':intro(level+1);break
  case 'intro':intro(level,quick);break
@@ -239,6 +266,7 @@ document.addEventListener('keydown',e=>{
  switch(e.code){
  case 'Escape':case 'KeyP':pause();break
  case 'ShiftLeft':case 'ShiftRight':input.doDash=true;break
+ case 'Space':game.trigger();break
  case 'KeyQ':game.ability();break
  case 'KeyE':game.swap();break
  case 'KeyR':game.refill();break
@@ -255,7 +283,7 @@ world.onpointerdown=e=>{
  if(!playing)return
  if(e.pointerType==='mouse'){
   if(e.button===2)game.swap()
-  if(e.button===0){pressing=true;game.shoot()}
+  if(e.button===0){pressing=true;game.trigger()}
   if(!document.pointerLockElement)try{world.requestPointerLock?.()?.catch(()=>{})}catch{}
  }else{
   if(e.clientX<innerWidth*.42&&stick==null){stick=e.pointerId;moveStick(e)}
@@ -288,7 +316,7 @@ function release(e){
 }
 document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
 el('stick').onpointerdown=e=>{stick=e.pointerId;e.target.setPointerCapture(stick);moveStick(e)}
-el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;game.shoot()}
+el('blast').onpointerdown=e=>{if(look==null&&e.pointerType!=='mouse')look=e.pointerId;e.target.setPointerCapture(e.pointerId);pressing=true;game.trigger()}
 el('dash').onpointerdown=()=>input.doDash=true
 el('power').onpointerdown=()=>game.ability()
 el('swap').onpointerdown=()=>game.swap()
@@ -307,10 +335,27 @@ function updateHUD(){
  const hp=Math.ceil(100*e.hp/e.max),telegraph=e.wind>0,insideZone=g.zones.some(z=>inside(z,g.p))
  put(el('bossName'),data.id+(data.id==='gal'?'  •  '+(e.reserve?'MILUIM':'OFFICE'):'')+'   /   '+hp+'%')
  drawImpact(g,el('cracks'),el('denied'))
+ rushLines(g,el('sprint'))
+ radar(g,el('radar'),halfFov())
+ if(g.time>.025)el('lastHP').style.transition=''
+ scale(el('lastHP'),e.hp/e.max)
+ const burst=g.boost>0
+ hud.classList.toggle('boosted',burst)
+ hud.classList.toggle('knockout',g.result==='win')
+ hud.classList.toggle('focus',g.focus>0)
+ hud.classList.toggle('critical',!!g.crit)
+ hud.classList.toggle('chargedShot',g.streak%8===7)
+ el('runner').classList.toggle('empty',!!g.dash)
+ scale(el('runner').querySelector('i'),1-g.dash/1.12)
+ put(el('dashStatus'),g.dash?'Dash '+seconds(g.dash):touch?'Dash ready':'Shift  /  Dash')
+ put(el('chain'),!g.result&&g.streak>=3?g.streak%8===7?'POWER SHOT READY':g.streak+'×   HIT STREAK':'')
+ el('chain').style.opacity=min(1,g.streakTime*4)
+ el('chain').style.transform='skew(-8deg) scale('+(1+e.hit*.85)+')'
  scale(health,e.hp/e.max);scale(life,g.hp/100);scale(charge,g.charge/10);scale(ammo,g.ammo/g.cap)
  el('boss').classList.toggle('mad',e.enraged)
  el('hit').hidden=!g.hit;el('target').style.transform='translate(-50%,-50%) scale('+(1+g.recoil*(g.gun?.81:.31))+')'
- el('target').style.color=alignedDisc(g)?'#70fff6':g.onTarget()?'#ffdf42':'#fff'
+ const returning=alignedDisc(g)||trickShot(g)
+ el('target').style.color=returning?'#70fff6':g.onTarget()?'#ffdf42':'#fff'
  let warning=el('warning')
  warning.hidden=!telegraph
  if(telegraph){
@@ -322,6 +367,8 @@ function updateHUD(){
   }
   let avoid=g.zones.length?(insideZone?(e.move==='cross'?'Dodge diagonally':'Move sideways'):'Clear!'):'Dodge the volley'
   if(['ruler','discs','return'].includes(e.move))avoid='Shoot it back!'
+  if(['serve','rally'].includes(e.move))avoid='Shoot it back!'
+  if(['eggs','prompt'].includes(e.move))avoid='Shoot the eggs!'
   if(e.reserve||e.move==='riff'||e.move==='solo')avoid='Strafe sideways'
   if(e.move==='fill'||e.move==='encore')avoid=insideZone?'Keep moving':'Clear!'
   put(warning.children[1],avoid);warning.classList.toggle('clear',avoid==='Clear!')
@@ -347,10 +394,11 @@ function updateHUD(){
  el('blood').style.color=g.ouch?'#ff2025':'#39faf0';el('blood').style.opacity=g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:0
  if(insideZone&&!g.shield&&!g.rush)el('blood').style.color='#ff2840'
  put(el('pop'),g.result?(g.result==='win'?'K.O.!':'DOWN!'):g.popTime>0?g.banner:'')
- let tip=!g.rounds?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
-  g.reload?'Reloading…':g.time<6&&!telegraph?(touch?'Use the stick to dodge':'A / D   •   Dodge sideways'):''
+ let tip=!g.rounds&&g.time<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
+  g.reload?'Reloading…':returning?'Fire to return!':facing(g)&&!g.onTarget()?'Break cover for supplies':
+  g.time<6&&!telegraph?(touch?'Dash through shots to counter':'Shift   •   Dash through shots to counter'):''
  put(el('hint'),g.result||telegraph||g.popTime?'':tip)
- put(el('hp'),g.hp+' HP');put(el('gunname'),g.gun?'Panini':'CC-9000');put(el('ammo'),g.ammo+' / '+g.cap)
+ put(el('hp'),g.hp+' HP');put(el('gunname'),burst?'Rapid '+Math.ceil(g.boost)+'s':g.gun?'Panini':'CC-9000');put(el('ammo'),g.ammo+' / '+g.cap)
  put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
  put(el('skill').children[1],g.shield?seconds(g.shield):round(g.charge*10)+'%')
  el('skill').classList.toggle('charged',g.charge===10||g.shield>0)

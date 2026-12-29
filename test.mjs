@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {alignedDisc} from './src/frisbee.js'
 import {Run,inside,angle,delta,dist} from './src/combat.js'
 import {tour,names,moveNames} from './src/lore.js'
+import {blocked,supplies} from './src/arena.js'
+import {trickShot} from './src/volley.js'
 import {acts} from './src/skits.js'
 
 const silent={play(){},song(){},finish(){}}
@@ -145,7 +147,12 @@ test('the rivals plant their feet and stay within the playable floor',()=>{
    g.protection=1
    const e=g.boss,old={...e}
    g.step(1/60,{...idle(),x:Math.sin(n*.024),y:Math.cos(n*.026),doDash:n%156===0})
-   assert.ok(Math.abs(e.x)<4&&Math.abs(e.z)<4)
+   assert.ok(Math.abs(e.x)<g.room.x&&Math.abs(e.z)<g.room.z)
+   assert.ok(Math.abs(g.p.x)<=g.room.x&&Math.abs(g.p.z)<=g.room.z)
+   for(const b of g.room.blocks){
+    if(!b.hp)continue
+    for(const o of [e,g.p])assert.ok(Math.max(Math.abs(o.x-b.x),Math.abs(o.z-b.z))>=b.r+.2899,g.data.id+" at "+n)
+   }
    if(old.wind>0)assert.equal(dist(old,e),0)
    if(!old.rush)assert.ok(dist(old,e)<.075)
   }
@@ -200,4 +207,96 @@ test('drum beats lock successive positions and the fourth hit launches six toast
   assert.equal(g.shots.length,cycle===3?6:0)
   assert.ok(g.boss.exposed)
  }
+})
+
+test('arena geometry changes between fights and always starts with an open line of fire',()=>{
+ const layouts=new Set()
+ for(const i of tour.keys()){
+  const g=new Run(i,silent)
+  assert.equal(blocked(g.room,g.p,g.boss,.35),null)
+  assert.ok(g.onTarget())
+  assert.ok(g.room.x*g.room.z>4.18**2)
+  layouts.add(JSON.stringify(g.room.blocks))
+ }
+ assert.equal(layouts.size,9)
+})
+test('cover blocks both sides until it breaks, then releases a single refill',()=>{
+ const g=new Run(0,silent),b=g.room.blocks[0]
+ g.p.x=g.boss.x=b.x;g.boss.z=b.z-2.68
+ assert.equal(g.onTarget(),false)
+ g.shoot()
+ assert.equal(b.hp,2);assert.equal(g.boss.hp,g.boss.max)
+ g.launch(g.boss,Math.PI,11,5)
+ for(let n=0;n<55;n++)g.projectiles(1/60)
+ assert.equal(g.hp,100);assert.equal(b.hp,1);assert.equal(g.shots.length,0)
+ g.fire=0;g.shoot()
+ assert.equal(g.boss.hp,g.boss.max)
+ assert.ok(b.drop&&g.onTarget())
+ g.hp=41;g.p.z=b.z
+ supplies(g,.016);supplies(g,.016)
+ assert.equal(g.ammo,g.cap);assert.equal(g.hp,65);assert.ok(!b.drop)
+ g.fire=0;g.shoot();assert.equal(g.boss.hp,g.boss.max-9)
+})
+test('dashing breaks a crate, refills the dash and catches nearby enemies in the blast',()=>{
+ const g=new Run(0,silent),b=g.room.blocks[1]
+ g.p.x=b.x;g.p.z=b.z+1.1
+ g.boss.x=b.x-2;g.boss.z=b.z
+ for(let i=0;i<10;i++)g.step(.016,{...idle(),y:1,doDash:i===0})
+ assert.equal(b.hp,0);assert.equal(g.hp,100);assert.ok(g.boost>3)
+ assert.equal(g.dash,0);assert.equal(g.boss.hp,g.boss.max-36)
+})
+test('time a dash through a projectile to refill and expose a boss without rotating',()=>{
+ const g=new Run(4,silent)
+ g.ammo=3;g.launch({x:.17,z:g.p.z-.28},Math.PI,3,4)
+ g.step(.016,{...idle(),x:1,doDash:true})
+ assert.ok(g.focus>0&&g.boss.exposed>0)
+ assert.equal(g.hp,100);assert.equal(g.ammo,g.cap);assert.equal(g.perfects,1)
+ assert.equal(g.p.a,0);assert.equal(g.boss.hp,g.boss.max-45)
+})
+test('an aimed return saves the player from an egg or a bouncing serve',()=>{
+ for(const i of [3,7]){
+  const g=new Run(i,silent)
+  g.launch(g.boss,Math.PI,2,3,i===3?{hatch:.84}:{bounce:2,ball:true})
+  for(let j=0;j<18;j++)g.projectiles(1/60)
+  const target=trickShot(g)
+  assert.ok(target)
+  g.shoot()
+  assert.ok(target.back)
+  for(let j=0;j<48;j++)g.projectiles(1/60)
+  assert.equal(g.hp,100);assert.equal(g.parries,1)
+  assert.equal(g.boss.hp,g.boss.max-(i===3?38:54));assert.equal(g.shots.length,0)
+ }
+})
+test('the shotgun pellet pattern rewards centered close shots and partial hits',()=>{
+ function shoot(x,z){
+  const g=new Run(1,silent)
+  g.gun=1;g.boss.x=x;g.boss.z=z
+  g.shoot()
+  assert.equal(g.traces.length,6)
+  assert.equal(g.ammo,21)
+  return g.boss.max-g.boss.hp
+ }
+ const close=shoot(0,.27),edge=shoot(.61,.27),far=shoot(0,-2.3)
+ assert.ok(close>edge&&close>far&&far>0&&edge>0)
+})
+test('one power shot every eight consecutive hits, break the string on a miss',()=>{
+ const g=new Run(0,silent)
+ for(let i=0;i<8;i++){g.fire=0;g.shoot()}
+ assert.equal(g.boss.hp,g.boss.max-(9*8+24))
+ assert.equal(g.bestStreak,8)
+ g.hitstop=0;g.fire=0;g.p.a=Math.PI;g.shoot()
+ assert.equal(g.streak,0)
+})
+test('each character can be knocked out and the landing event fires exactly once',()=>{
+ for(const level of tour.keys()){
+  let done=0
+  const g=new Run(level,{...silent,finish(won){assert.ok(won);done++}})
+  g.hurt(g.boss.max,true)
+  for(let j=0;j<130;j++)g.step(.016,idle())
+  assert.equal(done,1);assert.ok(g.landed)
+ }
+})
+test('Gal changes his office routine after his first tour of reserve duty',()=>{
+ const g=new Run(0,silent)
+ g.boss.cycle=5;g.windup();assert.equal(g.boss.move,'soda')
 })

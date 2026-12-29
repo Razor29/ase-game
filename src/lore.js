@@ -2,7 +2,7 @@
 export const tour = [
  {id:'gal',title:'Alternate-Week Dictator',room:'The throne room',wall:0,color:'#ffc64a',base:'#36174e',icon:'gag3',emblem:4,
   line:'“One week I report for duty. The next week you report to me.”',
-  tip:'Dodge the stamp. When Gal gets called up for miluim, strafe past the M16 bursts.',
+  tip:'Dodge the stamp. When Gal gets called up for miluim, duck behind a crate to block the M16.',
   ko:'Gal is out of office. For urgent matters, contact Gal.',
   loss:'Your request to win was declined by Gal, then escalated to Gal.',
   moves:['stamp','saucers','stamp','soda'],enrage:'He’s still green on Teams.'},
@@ -14,13 +14,13 @@ export const tour = [
   moves:['ruler','discs','ruler','return'],enrage:'He’s got a backup Earth.'},
  {id:'michael',title:'The Phuket Clinch',room:'Koh No Carbs',wall:2,color:'#ffc540',base:'#8e3224',icon:11,emblem:'gag5',
   line:'“I moved to Thailand to fight. Do you know how hard it is to dodge rice?”',
-  tip:'Dodge his charge, then switch to the Panini for a close-range hit.',
+  tip:'Lure his punch into a red pad, then hit him with the Panini while he’s stunned.',
   ko:'The judges award the fight to a slice of sourdough. Michael appeals on net carbs.',
   loss:'Michael logged you as 0 g carbs and 38 g protein.',
   moves:['clinch','bread','clinch','combo'],enrage:'Someone put sugar in the marinade.'},
  {id:'sean',title:'The Token Incinerator',room:'The $50,000 egg',wall:3,color:'#aaff46',base:'#143e42',icon:'gag0',emblem:2,
   line:'“I told the AI to hide an Easter egg. It hid the invoice instead.”',
-  tip:'Keep moving. Eggs hatch into a second wave of tiny chicks.',
+  tip:'Shoot the gold eggs back at Sean before they hatch into angry chickens.',
   ko:'Sean has hit the free tier. His next comeback is available in 23 hours.',
   loss:'Sean billed this attempt to your cost center.',
   moves:['hatch','prompt','hatch','eggs'],enrage:'He found another API key.'},
@@ -44,7 +44,7 @@ export const tour = [
   moves:['carpet','fizz','upgrade','fizz'],enrage:'He’s buying the whole arena.'},
  {id:'yaron',title:'Return to Sender',room:'Lux Invitational',wall:8,color:'#ff87ce',base:'#272360',icon:'gag8',emblem:7,
   line:'“Call it ping-pong one more time. Menash, book Lux. He’s paying.”',
-  tip:'Serves bounce off the walls. Fire your shield to clear a rally.',
+  tip:'Fire at the ball to return a serve. Miss and it can still get you on the bounce.',
   ko:'Yaron insists that was warm-up. Lux insists a reservation is a reservation.',
   loss:'The score is love–eleven. The bill is yours.',
   moves:['serve','smash','rally','serve'],enrage:'Somebody said ping-pong.'},
@@ -58,7 +58,7 @@ export const tour = [
 export const names=tour.map(t=>t.id)
 export const moveNames={
  burst:'M16 • Miluim',sweep:'Covering fire',stamp:'Leave denied',saucers:'Alien offsite',soda:'Soda on tap',ruler:'Flat Earth',discs:'Parallel worlds',return:'Triple orbit',
- clinch:'Flying knee',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
+ clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',audit:'Show your papers',
  carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
  sync:'Recurring invite',handover:'614-page handover',pto:'Paid time off'
