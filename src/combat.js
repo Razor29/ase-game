@@ -3,6 +3,10 @@ import {floorAt} from './layout.js'
 import {callJesse,stepJesse,settleJesse} from './jesse.js'
 import {secretWeapon,stepSasson} from './sasson.js'
 import {arrive,stepArrival} from './arrivals.js'
+import {spill,tumble} from './cans.js'
+import {ouch,curtain} from './heel.js'
+import {say,comment} from './voice.js'
+import {strain,resting,calmDown,finisher} from './burnout.js'
 import {volleyPath} from './ballistics.js'
 import {isJam,soundcheck,downbeat} from './jam.js'
 import {react} from './banter.js'
@@ -22,7 +26,7 @@ const clamp=(x,a,b)=>max(a,min(b,x))
 // Bearings, relative to the aim, that each volley will leave on.
 const lines={saucers:[{a:-.54},{a:0},{a:.54}],ruler:[{a:0}],discs:[{a:0}],return:[{a:0}],combo:[{a:0}],eggs:[-2,-1,0,1,2].map(i=>({a:i*.39})),
  prompt:[{a:-.44},{a:.44}],steak:[{a:-.44},{a:0},{a:.44}],serve:[{a:0}],rally:[{a:0}],papers:[{a:0}],
- riff:[{a:0}],solo:[{a:0}],paperJam:Array.from({length:11},(_,i)=>({a:(i/10-.5)*2.1})),hallucinate:[-3,-2,-1,0,1,2,3].map(i=>({a:i*.27}))}
+ riff:[{a:0}],solo:[{a:0}],tasks:[{a:-.36},{a:0},{a:.36}],paperJam:Array.from({length:11},(_,i)=>({a:(i/10-.5)*2.1})),hallucinate:[-3,-2,-1,0,1,2,3].map(i=>({a:i*.27}))}
 const point=(p,a,d)=>({x:p.x+sin(a)*d,z:p.z-cos(a)*d})
 export function inside(zone,p){
  if((p.y||0)>(zone.y||0)+(zone.id==='stamp'?5:zone.id==='scan'||zone.id==='cross'?1.23:.48))return false
@@ -52,7 +56,7 @@ export class Run{
   this.foes=ids.map((id,i)=>{
    const index=roster.findIndex(d=>d.id===id),hp=round((880+(opts.round??index)*62)*t.foeHP),[x,z]=spots[i]
    return {type:id,data:roster[index],index,slot:i,zones:[],preview:null,x,y:0,z,hp,max:hp,stride:0,speed:0,anim:0,hit:0,dir:1,
-    cd:1.65*t.foeTime+i*.95,cycle:i*2,wind:0,rush:0,recover:0,enraged:false,turn:i%2?-1:1,route:null,flinch:0,flinchLock:0,exposed:0,strike:0,change:0,reserve:false,muzzle:0,release:0,pulse:0,week:1,move:''}
+    cd:1.65*t.foeTime+i*.95,cycle:i*2,wind:0,rush:0,recover:0,enraged:false,turn:i%2?-1:1,route:null,flinch:0,flinchLock:0,heel:0,heelLock:0,exposed:0,strike:0,change:0,reserve:false,muzzle:0,release:0,pulse:0,week:1,move:''}
   })
   // Two of the same person: the second one is on the other half of the rota.
   if(ids.length>1&&ids[0]===ids[1]){
@@ -95,14 +99,16 @@ export class Run{
   this.fx.push({...point(o,a+PI*.5,(this.rounds%2?1:-1)*.52),y:1.19+(o.y||0),vy:.76,word,size,ttl,life:ttl})
  }
  finish(won){
-  this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time-this.began;this.slow=won?1.04:.63
+  this.talk=0;this.cutIn=false;this.result=won?'win':'lose';this.endTime=this.time-this.began;this.slow=.63
   this.queued=[];this.shots=[];this.hazards=[];this.popTime=0
   for(const e of this.foes){e.zones=[];e.wind=0;e.preview=null}
   if(this.jesse)settleJesse(this.jesse)
   // Sasson only works here. The result belongs to A.M.I.R.
   if(this.sasson)this.boss=this.sasson.host
   this.audio(won?'blam':'hurt',1,.8)
+  if(this.boss.type==='amir')say(this,won?'limit':'lost',true)
   if(won){
+   this.slow=(curtain[this.boss.type]||curtain.anyone).ends
    const icon=this.boss.data.icon
    this.burst(this.boss,icon,22,this.boss.y+1.03);this.burst(this.boss,null,28)
    this.hitstop=.064;this.shake=.073
@@ -113,6 +119,8 @@ export class Run{
   e.downAt=this.time||.0001;e.zones=[];e.wind=e.rush=e.change=0;e.preview=null
   this.queued=this.queued.filter(q=>q.owner!==e)
   flair(this,1,1000)
+  if(e.type==='tal')spill(this,e,18,{y:2.6,tall:3.4,up:0,out:1.2,ttl:3.4})
+  if(e.type==='yariv')this.audio('snap',.8)
   const left=this.living
   if(!left.length)return this.finish(true)
   this.shots=this.shots.filter(s=>s.owner!==e)
@@ -133,6 +141,9 @@ export class Run{
   this.bestStreak=max(this.bestStreak,this.streak)
   if(!e.flinchLock&&(this.streak===1||crit||n>=25||this.streak%4===0)){
    e.flinch=n>=30?.215:.123;e.flinchLock=.46
+   if(e.type==='amir'&&n>=25)comment(this,'hurt',14)
+   if(e.type==='yariv'&&!e.heelLock&&e.hp)ouch(this,e,crit||n>=25)
+   if(e.type==='tal'&&(crit||n>=25))spill(this,e,1,{y:1.1,up:3})
   }
   if(crit)this.crit=.17
   if(crit||n>=30){
@@ -149,12 +160,14 @@ export class Run{
   if(!e.hp)return this.fell(e)
   if(!e.enraged&&e.hp<=e.max*.5){
    e.enraged=true;e.takeOff=true;this.talk=0
+   if(e.type==='amir')say(this,'archive',true)
    this.burst(e,e.data.icon,7)
    if(this.story){this.cutIn=true;this.popTime=0;this.audio('upgrade',.56,.85);return}
    // Outside the campaign nobody waits for the punchline.
    this.audio('upgrade',.56,.85);this.pop(e.data.enrage.toUpperCase(),1.6)
    if(e.type==='yariv'&&!this.jesse)this.as(e,()=>callJesse(this))
   }
+  strain(this,e,dealt,crit)
  }
  heal(n){
   if(this.result||this.hp<=0)return
@@ -312,7 +325,8 @@ export class Run{
   let {p,boss:e}=this,data=e.data,t=this.tune,a=angle(e,p)
   const index=e.cycle++,hot=e.enraged
   let id=data.moves[index%4]
-  this.talk=0;e.delegate=null;e.route=null;e.preview=null;e.locked=false
+  if(!(this.voiced>this.time))this.talk=0
+  e.delegate=null;e.route=null;e.preview=null;e.locked=false
   if(e.reserve)id=index%2?'sweep':'burst'
   else if(e.type==='gal'&&index%8===5)id='soda'
   if(e.type==='yariv'&&(id==='handover'||hot&&index%2===0)){
@@ -346,6 +360,7 @@ export class Run{
   }
   this.audio('rack',.43,hot?1.56:1.34)
   this.audio('warn',.1,hot?1.2:1)
+  if(e.type==='amir')comment(this,e.delegate?'copy':id,e.delegate?16:0)
  }
  // Where you will be when it arrives, scaled by how hard they are trying.
  ahead(e,speed=5.4){
@@ -379,10 +394,11 @@ export class Run{
  // Up, over the furniture and down on a marked spot.
  lob(origin,spot,icon,properties={}){
   const e=this.boss,d=dist(origin,spot),{room}=this
-  const x=clamp(spot.x,-room.x,room.x),z=clamp(spot.z,-room.z,room.z)
+  const x=clamp(spot.x,-room.x,room.x),z=clamp(spot.z,-room.z,room.z),ty=floorAt(room,x,z)
+  if(properties.falls)origin={x,z,y:4.6}
   const y=(origin.y??e.y)+1.05
-  this.shots.push({lob:true,x:origin.x,z:origin.z,y,sx:origin.x,sz:origin.z,sy:y,tx:x,tz:z,ty:floorAt(room,x,z),icon,vx:0,vz:0,age:0,bounce:0,damage:15,r:1.12,closest:9,...properties,owner:e,
-   travel:clamp(.62+d*.052,.8,1.35)/this.tune.shotSpeed,apex:1.5+d*.13})
+  this.shots.push({lob:true,x:origin.x,z:origin.z,y,sx:origin.x,sz:origin.z,sy:y,tx:x,tz:z,ty,icon,vx:0,vz:0,age:0,bounce:0,damage:15,r:1.12,closest:9,...properties,owner:e,
+   travel:(properties.falls||clamp(.62+d*.052,.8,1.35))/this.tune.shotSpeed,apex:properties.falls?(y-ty)/4:1.5+d*.13})
  }
  // A shockwave across the floor. Jump it, or be somewhere higher.
  ring(o,speed=6.1){
@@ -526,6 +542,13 @@ export class Run{
     this.audio('bottle',.83);fan(2,'gag4',1.19,3.27)
     if(hot)for(const i of [-1,1])this.lob(e,point(e.target,a+PI/2,i*1.9),'gag4',{puddle:true})
     break
+   case 'cans':
+    // Shaken, not stirred. It rains cans, and every other one keeps rolling.
+    e.recover=hot?1.62:1.24;this.audio('fizz',.9,.8);this.shake=max(this.shake,.03)
+    repeat(hot?12:8,.12,i=>{
+     if(i%2===0){e.strike=.24;e.anim=.5}
+     this.lob(e,i%3?around(i*3,8,1.15+i%3*.62):e.target,'can0',{falls:1.12,rolls:i%2===1,can:true,damage:11,size:.52,r:.84})
+    });break
    case 'fizz':
     // Corks come off the walls once. The last pair is the good stuff.
     this.audio('bottle',1.02,1.08);e.recover=1.16
@@ -568,6 +591,17 @@ export class Run{
      this.launch(e,a+k*2.1*e.turn,'page',4,{damage:11,size:.5})
     },false);break
    }
+   case 'tasks':{
+    // Three at a time. The one in the middle is for you, but it can be
+    // reassigned. When it is angry it finishes with an epic, full of subtasks.
+    const n=hot?4:3
+    e.recover=n*.42+.3
+    repeat(n,.42,i=>{
+     e.strike=.24;e.anim=.5;this.audio('rack',.5,1.1+.12*i);this.audio('toast',.25,1.5)
+     if(hot&&i===3)return this.lob(e,e.target,'task6',{crumbs:6,crumb:'task1',size:.68,damage:16,r:1.2})
+     fan(3,'',.36,4.1,k=>({icon:'task'+(i*3+k)%6,size:.62,damage:12,task:true,ball:k===1}))
+    });break
+   }
    case 'hallucinate':{
     // Seven confident answers. Three of them are true.
     e.recover=hot?1.2:.7
@@ -599,6 +633,7 @@ export class Run{
   const e=this.boss
   if(this.director){this.director.step(dt);return}
   if(e===this.sasson){stepSasson(this,dt);return}
+  if(resting(this,e,dt))return
   if(e.takeOff&&e.summon>0){
    e.summon=max(0,e.summon-dt)
    if(e.flight)vault(this,dt)
@@ -665,23 +700,27 @@ export class Run{
    this.focus=max(0,this.focus-dt)
    dt*=.35+.65*(1-this.focus/.49)**2
   }
+  // The knockout punch lands in slow motion.
+  if(this.result==='win'&&this.time-this.began-this.endTime<.17)dt*=.3
   this.time+=dt
   this.streakTime=max(0,this.streakTime-dt)
   if(!this.streakTime)this.streak=0
   cool(this,dt)
   if(this.tune.regen)this.heal(this.tune.regen*dt)
   for(let k of ['protection','dash','fire','shield','stuck','sticky','whiff','ouch','popTime','hit','rush','impact','denied','talk','boost','crit','bolt','stinger','press'])this[k]=max(0,this[k]-dt)
-  for(const e of this.foes)for(let k of ['anim','recover','hit','exposed','muzzle','release','pulse','strike','flinch','flinchLock'])e[k]=max(0,e[k]-dt)
+  for(const e of this.foes)calmDown(e,dt)
+  for(const e of this.foes)for(let k of ['anim','recover','hit','exposed','muzzle','release','pulse','strike','flinch','flinchLock','heel','heelLock'])e[k]=max(0,e[k]-dt)
   this.recoil*=Math.exp(-dt*16);this.shake*=Math.exp(-dt*11)
   this.fx=this.fx.filter(b=>{
    b.ttl-=dt
-   if(b.vy!==undefined){b.y+=b.vy*dt;b.x+=(b.vx||0)*dt;b.z+=(b.vz||0)*dt;if(!b.word)b.vy-=dt*5}
+   if(b.can)tumble(this,b,dt)
+   else if(b.vy!==undefined){b.y+=b.vy*dt;b.x+=(b.vx||0)*dt;b.z+=(b.vz||0)*dt;if(!b.word)b.vy-=dt*5}
    return b.ttl>0
   })
   if(this.result){
    if(this.jesse)stepJesse(this,dt)
    this.drop(dt)
-   if(this.result==='win'&&!this.landed&&this.slow<=.495){
+   if(this.result==='win'&&!this.landed&&this.time-this.began-this.endTime>=(curtain[e.type]||curtain.anyone).lands){
     this.landed=true;this.burst(e,null,19,e.y+.23);this.audio('blam',.49,.69);this.shake=.048
    }
    if((this.slow-=dt)<=0&&!this.done){this.done=true;this.events.finish(this.result==='win')}
@@ -704,6 +743,7 @@ export class Run{
   else slide(this,p,(cos(p.a)*x+sin(p.a)*y)*speed,(sin(p.a)*x-cos(p.a)*y)*speed)
   slide(this,p,dt*this.knockX,dt*this.knockZ)
   this.knockX*=Math.exp(-dt*9);this.knockZ*=Math.exp(-dt*9)
+  if(finisher(this)&&(this.result||this.cutIn))return
   // Resolve movement against the rivals, preserving the player's view.
   for(const e of this.living){
    const gap=1.78-dist(p,e)

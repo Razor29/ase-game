@@ -1,4 +1,6 @@
 import {floorAt} from './layout.js'
+import {pour,pours} from './cans.js'
+import {say} from './voice.js'
 // Nobody just stands there when the doors open. Everyone arrives from
 // wherever they really were, says one thing about it, and then it starts.
 const {sin,cos,PI,min,max,abs,atan2}=Math
@@ -9,7 +11,7 @@ export const arrivals={
  sean:{ride:'ev',title:'THE XPENG IS AT 100%',line:'I forgot to\nunplug it.'},
  daniel:{ride:'bike',title:'BIKED TO WORK',line:'Zero emissions.\nMaximum volume.'},
  yehuda:{door:'books',sign:'מנחה',title:'BACK FROM MINCHA',line:'Mincha’s done.\nNow, about the cow.'},
- tal:{ride:'limo',title:'THE ROLLS HAS ARRIVED',line:'Keep the engine warm\nand the bubbly cold.'},
+ tal:{ride:'limo',title:'THE ROLLS HAS ARRIVED',line:'Keep the engine warm\nand the Coke Zero cold.'},
  yaron:{door:'restaurant',sign:'LUX',title:'STRAIGHT OUT OF LUX',line:'Lovely lunch.\nYou’re paying.'},
  yariv:{ride:'jesse',title:'BACK FROM WALKING JESSE',line:'A five-minute walk.\nIt ran over.'},
  amir:{door:'rack',title:'NOW BOOTING: A.M.I.R.',line:'Hello! I have read\nall of you.'}
@@ -47,7 +49,9 @@ const cues=[
   if(a.ride==='bike'){g.boss.ghost=false;g.burst(a,null,14,.9,0xffb347)}
   g.pop(a.title,1.5);g.talker=g.boss;g.banter=a.line;g.talk=beats.end-beats.here
   g.audio('rack',.7,1);if(a.id==='gal')g.boss.change=1.26
+  if(a.id==='amir')say(g,'hello',true)
  }],
+ ...pours.map(([t,n])=>[beats.out+t,(g,a)=>{if(a.ride==='limo')pour(g,a,n)}]),
  [beats.leave-.35,(g,a)=>{if(a.ride&&a.ride!=='bike')g.audio(a.ride==='jesse'?'jesse':a.ride==='ev'?'hum':'engine',.4,a.ride==='limo'?.8:1.15)}],
  [beats.leave,(g,a)=>{if(a.door||a.ride==='bike'){g.burst({x:a.x,z:a.z-back},null,18,.9,0xfff0c8);g.audio('whiff',.4,.7)}}]
 ]

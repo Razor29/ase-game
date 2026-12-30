@@ -4,6 +4,8 @@ import {fly} from './frisbee.js'
 import {glide,drift,rebound,pass,reachOf} from './foresight.js'
 import {react} from './banter.js'
 import {flair} from './style.js'
+import {spill} from './cans.js'
+import {comment} from './voice.js'
 
 const {sin,cos,hypot,abs,min,max,atan2,PI,round,random}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -28,7 +30,8 @@ export function sendBack(g,s){
  g.burst(s,null,8,s.y,0x40ffff);g.audio('ping',.64,1.4)
  g.parries++;g.hit=.13;g.hitstop=.032
  flair(g,.45+.2*s.returns,200*s.returns)
- g.pop(s.paper?'SIGNED BY THE COW!':s.fetch?'GOOD THROW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
+ if(s.task)comment(g,'back',11)
+ g.pop(s.paper?'SIGNED BY THE COW!':s.task?'REASSIGNED!':s.fetch?'GOOD THROW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
 }
 // Anything small enough to shoot out of the air ends here.
 export function popShot(g,s,quiet=false){
@@ -36,6 +39,7 @@ export function popShot(g,s,quiet=false){
  s.gone=true
  g.burst(s,null,6,s.y,s.mail?0xffd45c:0xc78bff)
  if(s.mail){g.director.popped(s);return}
+ if(s.can){g.audio('fizz',.5,1.2);g.burst(s,null,12,s.y+.1,0xf6e3c4);g.fx.push({splat:true,x:s.x,z:s.z,y:s.y-.2,size:1.1,life:.8,ttl:.8});spill(g,{x:s.x,z:s.z,y:s.y},1,{y:.1,up:4,ttl:1.4})}
  if(!quiet){g.audio('ping',.3,1.7);g.hit=.09}
  flair(g,.09,50);g.power(.2)
 }
@@ -80,8 +84,9 @@ function lobStep(g,s,dt){
  s.vx=(s.x-x)/dt;s.vz=(s.z-z)/dt
  if(t<1)return true
  g.fx.push({shock:true,small:s.r,x:s.x,z:s.z,y:s.ty,life:.3,ttl:.3})
- g.burst({x:s.tx,z:s.tz},null,9,s.ty+.25,s.puddle?0x7fe4ff:0xffb354)
- g.audio(s.puddle?'bottle':s.skip?'ping':'crash',.34,s.puddle?.8:1.6)
+ g.burst({x:s.tx,z:s.tz},null,9,s.ty+.25,s.puddle?0x7fe4ff:s.can?0xf6e3c4:0xffb354)
+ if(s.can)g.fx.push({splat:true,x:s.tx,z:s.tz,y:s.ty,size:s.r*2.1,life:.9,ttl:.9})
+ g.audio(s.puddle?'bottle':s.can?'fizz':s.skip?'ping':'crash',.34,s.puddle?.8:1.6)
  const d=hypot(p.x-s.tx,p.z-s.tz)
  if(d<s.r&&abs(p.y-s.ty)<.85)hits(g,s)
  else if(d<s.r+.55&&abs(p.y-s.ty)<.85)graze(g,s)
@@ -92,8 +97,10 @@ function lobStep(g,s,dt){
   const from={x:s.tx,z:s.tz,y:s.ty},a=atan2(s.tx-s.sx,s.sz-s.tz),off=atan2(p.x-s.tx,s.tz-p.z)-a
   g.launch(from,a+max(-.5,min(.5,atan2(sin(off),cos(off)))),'tennis',3.3,{ball:true,fetch:true,bounce:1,damage:10,size:.4,brief:2.8})
  })
+ // On its side and coming for your ankles. Shoot it or hop over it.
+ if(s.rolls)g.as(owner(g,s),()=>g.launch({x:s.tx,z:s.tz,y:s.ty},atan2(p.x-s.tx,s.tz-p.z),'can1',2.5,{can:true,hp:1,y:.2,damage:8,size:.46,brief:2.6}))
  if(s.crumbs)g.as(owner(g,s),()=>{
-  for(let i=0;i<s.crumbs;i++)g.launch({x:s.tx,z:s.tz,y:s.ty},i*2*PI/s.crumbs+s.tx,'s11',2.3,{y:.42,damage:8,size:.4,brief:1.5})
+  for(let i=0;i<s.crumbs;i++)g.launch({x:s.tx,z:s.tz,y:s.ty},i*2*PI/s.crumbs+s.tx,s.crumb||'s11',2.3,{y:.42,damage:8,size:.4,brief:1.5})
  })
  return false
 }

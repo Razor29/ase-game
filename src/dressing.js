@@ -33,7 +33,7 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
  for(const b of g.room.blocks){
   const root=new T.Group(),size=b.r*2
   scene.add(root);root.position.set(b.x,0,b.z)
-  const face=mat({map:tile,vertexColors:true})
+  const face=mat({map:g.data.id==='tal'&&b.loot?maps.cooler:tile,vertexColors:true})
   mesh(root,cube,face,0,b.height*.5,0).scale.set(size,b.height,size)
   const cracks=mesh(root,cube,mat({map:damage,transparent:true,depthWrite:false}),0,b.height*.5,0)
   cracks.scale.set(size+.005,b.height+.006,size+.005)
@@ -131,6 +131,12 @@ export function meetingMaps(canvas,maps,level){
   c.drawImage(maps.envelope.image,84,62,216,216)
   c.fillStyle='#9ffff2';c.textAlign='center';c.font='53px Impactful';c.fillText('INBOX',192,304)
  })
+}
+// He shakes it, he lifts it, he lets it go. Then he has a normal one.
+export function colaPose({move,wind,strike,recover},beat){
+ if(move!=='cans')return 6
+ if(wind)return beat<.12?0:beat<.72?1+Math.floor(beat*13)%2:3
+ return strike>.14?4:strike||recover>.3?5:6
 }
 export function actionPose(e,beat){
  const {move:id,wind,rush,strike,recover}=e

@@ -1,3 +1,4 @@
+import {comment} from './voice.js'
 // One short comic beat between attacks. Leave windups clear for the controls.
 const replies={
  gal:{
@@ -36,17 +37,13 @@ const replies={
  },
  tal:{
   carpet:['That carpet is\nhandwoven.','Economy’s\nthe other way.'],
+  cans:['That one was\nstill cold.','Zero sugar.\nIt won’t even stain.'],
   fizz:['That was a ’96.','I have a guy\nfor the stains.']
  },
  yaron:{
   rally:['Loser pays for Lux.','Can I review that\nwith VAR?'],
   serve:['Eleven–zero.\nYou owe me Lux.','That was\na practice ball.'],
   smash:['That’s table tennis.','The lighting\nis terrible here.']
- },
- amir:{
-  hallucinate:['Great question!','You’re absolutely\nright to dodge.'],
-  paperJam:['Tray two\nis empty now.','Have you tried\nturning me off?'],
-  sync:['I’ve summarised\nyour defeat.','I made that up.']
  },
  yariv:{
   sync:['I can see your\ncalendar is free.','Who gave you\ndecline rights?'],
@@ -55,6 +52,7 @@ const replies={
  }
 }
 export function react(g,id,hit){
+ if(g.boss.type==='amir'&&!g.result&&!g.cutIn){if(hit)comment(g,'hit',7);return}
  const entry=replies[g.boss.type]?.[id]
  if(!entry||g.result||g.cutIn||g.said.has(id))return
  if(id!=='refund'&&id!=='signed'&&g.time<g.talkAfter)return

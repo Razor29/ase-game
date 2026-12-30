@@ -67,6 +67,12 @@ export class Score{
   cur.source.stop(now+.065)
   this.current=null
  }
+ // Step back while somebody is talking.
+ duck(seconds){
+  const gain=this.current?.gain.gain,now=this.ctx.currentTime
+  if(!gain)return
+  gain.cancelScheduledValues(now);gain.setTargetAtTime(this.request.volume*.4,now,.05);gain.setTargetAtTime(this.request.volume,now+seconds,.3)
+ }
  stop(){
   clearTimeout(this.timer)
   this.request=null

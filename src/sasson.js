@@ -1,5 +1,6 @@
 import {blocked,slide} from './arena.js'
 import {floorAt} from './layout.js'
+import {say} from './voice.js'
 
 const {atan2,sin,cos,min,max,abs,hypot,ceil,round}=Math
 const angle=(a,b)=>atan2(b.x-a.x,a.z-b.z)
@@ -72,6 +73,7 @@ export function stepSasson(g,dt){
   }
   if(at(cue.shrink))g.audio('whiff',.8,.5)
   if(at(cue.reveal))g.audio('hop',.6,1.9)
+  if(at(cue.booms[2]+.5))say(g,'who',true)
   if(at(cue.hello)){g.talker=s;g.banter='Hi. Sorry.\nParking was terrible.';g.talk=1.6}
   // The clock stops for him. It is not your fault he needs an entrance.
   if(at(cue.fight)){g.began+=cue.fight;s.mode='fight';s.ghost=false;g.pop('SASSON   •   SECRET WEAPON',1.2);g.audio('royal',.6,1.3)}

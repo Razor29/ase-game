@@ -1,3 +1,4 @@
+import {escape,tabs} from './board.js'
 import {roster,tour} from './lore.js'
 import {conditions,difficulties,perks} from './tune.js'
 import {pairs,stars,grades} from './modes.js'
@@ -6,7 +7,7 @@ export const nf=n=>Math.round(n).toLocaleString('en-US')
 export const roman=i=>['I','II','III','IV','V','VI','VII','VIII','IX','X'][i]
 export const nameOf=id=>id==='amir'?'A.M.I.R.':id[0].toUpperCase()+id.slice(1)
 export const vs=foes=>foes.map(nameOf).join(' + ')
-export const figure=id=>'<img class="figure" src="gifs/'+id+'.gif" alt="'+nameOf(id)+'">'
+export const figure=(id,pose='')=>'<img class="figure" src="gifs/'+id+pose+'.gif" alt="'+nameOf(id)+'">'
 export const button=(label,cmd,cl='btn')=>'<button class="'+cl+'" data-cmd="'+cmd+'">'+label+'</button>'
 export const nav=(label,cmd='home')=>button(label,cmd,'link')
 export const kicker=t=>'<div class="kicker">'+t+'</div>'
@@ -14,7 +15,7 @@ export const icon=n=>'<i class="loot" style="background-position:'+n%4*100/3+'% 
 export const chip=id=>'<span class="chip">'+icon(conditions[id].icon)+conditions[id].name+'</span>'
 export const rate=n=>'<span class="stars" aria-label="'+n+' of 5">'+'★'.repeat(n)+'<s>'+'★'.repeat(5-n)+'</s></span>'
 export const arena=id=>'--arena:url(assets/level-'+id+'.webp);--color:'+roster.find(d=>d.id===id).color
-export const poster=foes=>'<div class="poster n'+foes.length+'" style="'+arena(foes[0])+'">'+foes.map(figure).join('')+'</div>'
+export const poster=foes=>'<div class="poster n'+foes.length+'" style="'+arena(foes[0])+'">'+foes.map(id=>figure(id)).join('')+'</div>'
 const head=(title,back)=>'<div class="hline"><h2>'+title+'</h2>'+back+'</div>'
 
 export const modes=[
@@ -33,7 +34,7 @@ export function modeGrid(best,pace){
 export function pairGrid(best,pace){
  return '<section class="pick pairs">'+head('Double-<span>booked</span>','<div class="ends">'+pace+nav('‹ Modes','modes')+'</div>')+'<div class="grid">'+pairs.map((m,i)=>
   '<button class="tile duel n'+m.foes.length+'" data-cmd="pair-'+i+'" style="'+arena(m.foes[0])+'"><small>'+(i+1)+'</small>'+(best[i]?'<strong>'+rate(stars(best[i]))+'</strong>':'')+
-  '<span class="cast">'+m.foes.map(figure).join('')+'</span><div><h3>'+m.name+'</h3><p>'+m.line+'</p></div></button>').join('')+'</div></section>'
+  '<span class="cast">'+m.foes.map(id=>figure(id)).join('')+'</span><div><h3>'+m.name+'</h3><p>'+m.line+'</p></div></button>').join('')+'</div></section>'
 }
 export function brief({foes,art,over,name,sub='',tip,rules=[],extra='',buttons,guide}){
  return '<section class="brief"><div class="reelwrap">'+(art===undefined?poster(foes):'<div class="poster art" style="--at:'+(art%2*100)+'% '+Math.floor(art/2)*50+'%"></div>')+'</div>'+
@@ -68,8 +69,16 @@ export function scorecard({foes,art,won,over,title,quip,parts,total,record,beat,
   (beat?'<p class="fine">'+(total>beat?'You beat the invite by '+nf(total-beat)+'. Send it back.':nf(beat-total)+' short of the score in the invite.')+'</p>':record?'<p class="fine">New personal best</p>':'')+
   '<div class="row">'+buttons+'</div></div></section>'
 }
+// Names on here were typed by other people, so nothing goes in unescaped.
+export function ladder({tab,list,name,note}){
+ return '<section class="ladder"><div class="hline"><h2>High <span>scores</span></h2><p class="fine">'+(name?'You are <b>'+escape(name)+'</b>':'Finish a run to put your name here')+'</p></div>'+
+  '<div class="tabs">'+Object.entries(tabs).map(([id,label])=>'<button data-cmd="scores-'+id+'"'+(id===tab?' class="on" aria-current="true"':'')+'>'+label+'</button>').join('')+'</div>'+
+  (list?.length?'<ol>'+list.map((e,i)=>'<li'+(e.mine?' class="me"':'')+' style="--i:'+i+'"><i>'+(i+1)+'</i><b><bdi>'+escape(e.name)+'</bdi></b><small>'+escape(e.detail)+'</small><em>'+nf(e.score)+'</em></li>').join('')+'</ol>':'<p class="empty">'+note+'</p>')+
+  '<div class="row">'+(name?nav('Change name','rename'):'')+nav('Modes','modes')+nav('Menu')+'</div></section>'
+}
+export const signup=(name='',label='Put it on the shared board as')=>'<form class="signup"><label>'+label+'<input name="n" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="Nickname" value="'+escape(name)+'"></label><button class="btn">Post it</button><small>Anyone with the link to the game can see it.</small></form>'
 export const crawl='<div class="sky"><canvas width="1600" height="900"></canvas></div><p class="once">A long time ago, in a calendar far, far away…</p>'+
- '<div class="logo">ASE<b>WARS</b></div><div class="tilt"><div class="scroll"><h3>Episode I</h3><h2>The Acting Manager</h2>'+
+ '<div class="logo"><i>ASE<b>WARS</b></i><i>ASE<b>WARS</b></i><span>ASE<b>WARS</b></span></div><div class="tilt"><div class="scroll"><h3>Episode I</h3><h2>The Acting Manager</h2>'+
  '<p>It is a time of recurring meetings. The rightful manager has stepped out for coffee, and GAL has seized the throne room, promoted himself, and approved the promotion.</p>'+
  '<p>Across the open space, order collapses. One coworker has flattened the EARTH. Another has declared war on BREAD. A third has spent fifty thousand dollars looking for an egg.</p>'+
  '<p>Now a lone employee, armed with a borrowed stapler and a very hot sandwich, must fight through nine desks to reach CONFERENCE ROOM 09 and end the five-minute sync that has kept the galaxy waiting…</p></div></div>'+

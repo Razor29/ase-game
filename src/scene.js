@@ -9,14 +9,17 @@ import {pathMaps,shotPath} from './paths.js'
 import {foresee} from './foresight.js'
 import {entranceMaps,bigEntrance,sassonPose} from './entrance.js'
 import {paw} from './paw.js'
+import {collapse,hopping} from './heel.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
 import {certificate,fanPapers,flyingPaper} from './certificates.js'
 import {ordnance} from './ordnance.js'
-import {newActions,actionPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
+import {newActions,actionPose,colaPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
 import {names} from './lore.js'
+import {lamps} from './light.js'
+import {lens,look} from './lens.js'
 import {telegraphMaps,aimLines,landing,shockRing,toneOf,tones} from './telegraph.js'
 const {min,max,cos,sin,floor,PI}=Math
 const white=0xffffff
@@ -38,7 +41,7 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','bike','side0','side1','side2','room09','loot'].map(async n=>{
+export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot'].map(async n=>{
  const t=normal(await texture(n))
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
@@ -46,11 +49,12 @@ export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D'
  else if(n==='shots')for(let i=0;i<16;i++)maps['s'+i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
  else if(n==='sasson'){for(let i=0;i<16;i++)maps['sasson'+i]=sub(t,i%5*.2+.001,floor(i/5)*.25+.001,.198,.248);maps.sweater=sub(t,.201,.751,.198,.248)}
  else if(n==='doors')for(let i=0;i<6;i++)maps['door'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
+ else if(n==='cans')for(let i=0;i<6;i++)maps['can'+i]=sub(t,i%3/3+.002,floor(i/3)*.5+.002,1/3-.004,.496)
  else if(n==='rides')for(let i=0;i<4;i++)maps['ride'+i]=sub(t,i%2*.5+.001,floor(i/2)*.5+.001,.498,.498)
  else if(n==='bike')for(let i=0;i<8;i++)maps['bike'+i]=sub(t,i%4*.25+.001,floor(i/4)*.5+.001,.248,.498)
  else if(n==='arena3'){maps.vista9=sub(t,.002,.004,.996,.49);maps.wing9=sub(t,.002,.506,.996,.488)}
  else if(n==='cases')for(let i=0;i<9;i++)maps['case'+i]=sub(t,i%3/3+.001,floor(i/3)/3+.001,1/3-.002,1/3-.002)
- else if(n.startsWith('recoil')||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
+ else if(n.startsWith('recoil')||n==='heel'||n==='cola'||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
   const x=i%4*.25+.001,y=floor(i/4)*.5+.001
   maps[n+i]=sub(t,x,y,.248,.498)
   maps[n+i+'L']=sub(t,x+.248,y,-.248,.498)
@@ -386,7 +390,9 @@ export function setup(g){
  }
  structure(g,{scene,mat,maps,surface,canvas,machines,shadows})
  setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows})
+ shineOn=lamps(scene,matchMedia('(pointer:coarse)').matches?2:4)
 }
+let shineOn
 function disposeScene(){
  if(!scene)return
  for(let o of rendered.values())remove(o)
@@ -406,6 +412,13 @@ const head=new T.Vector3()
 export function speechPosition(e){
  return head.set(e.x,e.y+(e.small?1.15:1.63),e.z).project(cam)
 }
+const spot=new T.Vector3()
+// Where something is on the finished picture, or null when it is behind you.
+function onScreen(x,y,z){
+ const far=spot.set(x,y,z).distanceTo(cam.position)
+ spot.project(cam)
+ return spot.z<1?{x:spot.x/2+.5,y:spot.y/2+.5,far}:null
+}
 export function halfFov(){return Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)}
 function remove(o){
  o.traverse(m=>{m.material?.dispose();if(!m.isSprite)m.geometry?.dispose()})
@@ -413,6 +426,20 @@ function remove(o){
 }
 function billboard(group,map){
  let s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,alphaTest:.045}));group.add(s);return s
+}
+// Light from behind: the room colour at rest, red when something is coming,
+// blue when it is your turn.
+const rest=new T.Color(),mood=new T.Color()
+function aura(model,e,t,beat,size,win){
+ if(!model.aura){
+  model.aura=billboard(model,maps.halo);model.aura.material.blending=T.AdditiveBlending;model.aura.renderOrder=0
+  model.aura.material.color.set(e.data?.color||'#ffffff')
+ }
+ const a=model.aura,hot=e.burnt>0?0xff9a2e:e.exposed>0?0x2fd8ff:e.wind>0?0xff2038:0
+ rest.set(e.data?.color||'#ffffff');if(hot)rest.setHex(hot)
+ a.material.color.lerp(mood.copy(rest),.2)
+ a.material.opacity=win?0:(hot?.42:e.enraged?.34:.2)+.05*sin(t*(e.enraged?9:3))+(e.wind>0?.3*beat:0)
+ a.position.y=model.s.position.y;a.scale.setScalar(size*(1.36+(e.wind>0?.3*beat:0)))
 }
 function flat(group,t,color,alpha){
  const s=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:t,transparent:true,opacity:alpha,depthWrite:false,color}))
@@ -713,6 +740,8 @@ export function render(g){
     }
    }else if(e.strike||e.recover){k='yariv';action=e.strike||e.recover>.45?4:0}
   }
+  // Tal, between toasts. There is always one open.
+  if(e.type==='tal'&&!(e.burnt>0)&&(e.move==='cans'||!e.wind&&!e.recover)){k='cola';action=colaPose(e,beat)}
  }
  if(e.flight&&!win){
   k='run-'+e.type+(e.reserve?6:2)+(e.dir<0?'L':'')
@@ -722,17 +751,26 @@ export function render(g){
  }else k+=action
  if(e.wind>0)size*=1+.064*beat
  const motionKey=motion(e,beat,t,action)
- const recoil=e.flinch>0&&!e.wind&&!e.change&&!e.rush&&!e.muzzle&&!e.strike&&!e.release&&!e.pulse&&!(e.type==='daniel'&&e.recover)
- if(win||recoil){
+ const busy=e.wind||e.change||e.rush||e.muzzle||e.strike||e.release||e.pulse||e.flight||e.type==='daniel'&&e.recover
+ const recoil=e.flinch>0&&!busy
+ // Burned out: on the floor, seeing stars.
+ const spent=!win&&e.burnt>0
+ if(win||recoil||spent){
   const idx=['gal','reserve','elad','daniel','michael','sean','yehuda','tal','yaron','yariv','amir'].indexOf(e.reserve?'reserve':e.type)
-  const frame=win?(end<.09?0:end<.23?1:end<.545?2:3):e.flinch>.126?1:0
+  const frame=spent?3:win?(end<.09?0:end<.23?1:end<.545?2:3):e.flinch>.126?1:0
   k='recoil'+'ABCDEF'[floor(idx/2)]+(idx%2*4+frame)
-  size=1.91*(win?1+.068*sin(min(1,end*3.5)*PI)-.13*end:1)
+  size=1.91*(spent?1:win?1+.068*sin(min(1,end*3.5)*PI)-.13*end:1)
  }
+ // Yariv hops on one foot instead, and takes his time going down.
+ let limp=null
+ if(e.type==='yariv'&&(win||recoil||spent||!busy&&e.heel>0)){
+  limp=win?collapse(t-e.downAt):spent?[7,0,.035*sin(t*5)]:hopping(e);k='heel'+limp[0];size=2.04
+ }
+ if(e.type==='tal'&&(spent||win&&end>=.545)){k='cola7';size=2.04}
  size*=g.tune.size
- const jump=win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
+ const jump=limp?limp[1]:win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
  const model=put(e,k,size*.478+jump,size,
-  {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:win?.125*sin(end*11)*e.turn:motionKey.tilt,alpha:1})
+  {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:limp?limp[2]:win?.125*sin(end*11)*e.turn:motionKey.tilt,alpha:1})
  model.position.y=e.y
  if(win&&g.result!=='win')model.s.material.opacity=min(1,max(.42,2.2-end*1.7))
  if(e.flight){
@@ -747,6 +785,17 @@ export function render(g){
  if(!win){
   model.s.scale.y*=1+motionKey.scale
   model.s.scale.x*=1-motionKey.scale*.59
+ }
+ aura(model,e,t,beat,size,win)
+ if(flash&&!win){
+  // Take the punch: a shove away from you and a lean.
+  model.position.x+=sin(p.a)*flash*.11;model.position.z-=cos(p.a)*flash*.11
+  model.s.material.rotation+=.07*flash*(g.rounds%2?1:-1)
+ }
+ if(spent)for(let i=0;i<3;i++){
+  const a=t*4.2+i*2.094,star=(e.stars??=[{},{},{}])[i]
+  star.x=e.x+cos(a)*.52;star.z=e.z+sin(a)*.52
+  put(star,'spark',e.y+1.28+.06*sin(t*7+i),.2+.04*sin(t*13+i*2),{rot:a}).s.renderOrder=sin(a)>0?4:0
  }
  model.ring.material.color.setHex(e.exposed?0x46fff7:e.wind?0xf73827:e.enraged?0xff2f56:0xffbd52)
  if(e.wind)model.ring.scale.setScalar(size*(1.44-.59*beat))
@@ -843,6 +892,11 @@ export function render(g){
   o.sh.scale.set(.46+diameter*.5,.34+diameter*.3,1)
   o.ring.material.color.setHex(tone);o.ring.visible=!b.lob&&!b.fake
   o.ring.scale.setScalar((.4+diameter*.55)*(1+.09*sin(t*9)))
+  // Its own light on the floor, wider the higher it flies.
+  if(!o.pool){o.pool=flat(o,maps.halo,tone,.4);o.pool.material.blending=T.AdditiveBlending;o.pool.renderOrder=1}
+  const up=max(0,b.y-ground)
+  o.pool.visible=!b.fake;o.pool.material.color.setHex(tone);o.pool.position.y=ground+.024
+  o.pool.scale.setScalar(1.1+diameter+up*.7);o.pool.material.opacity=.5/(1+up*.8)
   if(b.flash>0)o.s.material.color.setRGB(3,2.4,2.4)
   else if(b.fake)o.s.material.color.setHex(0xb79bff)
   if(!o.glow){
@@ -924,6 +978,12 @@ export function render(g){
    const o=put(b,'sweater',b.y,b.size,{alpha:min(1,k*4),rot:.5*sin((1-k)*9)})
    if(!o.glow){o.glow=billboard(o,maps.halo);o.glow.material.blending=T.AdditiveBlending;o.glow.material.color.setHex(0xffb93a);o.glow.renderOrder=3;o.s.renderOrder=4}
    o.s.material.color.setRGB(2.5,2.4,3);o.glow.position.y=b.y;o.glow.scale.setScalar(b.size*1.5);o.glow.material.opacity=min(.8,k*3)
+  }else if(b.can){
+   put(b,b.icon,b.y,b.size,{alpha:min(1,k*5),rot:b.rot,ground:true})
+  }else if(b.splat){
+   let o=rendered.get(b)
+   if(!o){o=new T.Group();scene.add(o);rendered.set(b,o);o.map=flat(o,maps.can4,white,1);o.map.rotation.z=b.x*9;o.position.set(b.x,(b.y||0)+.05,b.z)}
+   wanted.add(b);o.map.scale.setScalar(b.size*(1.05-.55*k**5));o.map.material.opacity=min(.92,k*1.7)
   }else if(b.sheet){
    put(b,'sheet',b.y,.36,{alpha:min(1,k*3),rot:b.vx*5+b.ttl*9}).s.scale.x*=.74
   }else if(b.word){
@@ -939,8 +999,10 @@ export function render(g){
   }else put(b,b.icon??'fire',b.y,b.size*(.55+.45*k),{color:b.color,alpha,rot:b.ttl*9})
  }
  for(const [o,node]of rendered)if(!wanted.has(o)){remove(node);rendered.delete(o)}
+ shineOn(g)
  renderer.render(scene,cam)
  if(!approach)viewWeapon(renderer,g,cam.aspect)
+ lens(renderer,look(g,onScreen))
 }
 const abs=Math.abs
 export function trace(g,x,y,z,color,bolt=false){

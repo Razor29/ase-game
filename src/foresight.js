@@ -17,7 +17,7 @@ export function glide(p,s,dt){
  s.lastY=y
  if(s.back)return
  if(s.paper)s.y=y+.86+.23*sin(PI*min(1,s.age/s.travel))+.045*cos(s.age*14+s.copy)
- else if(s.ball)s.y=y+.28+.68*abs(sin(s.age*5.1+1.1))
+ else if(s.ball&&!s.task)s.y=y+.28+.68*abs(sin(s.age*5.1+1.1))
  else if(s.hatch)s.y=y+.75+.22*sin(PI*s.age/s.hatch)
  else if(s.gold)s.y=y+.71+.18*sin(s.age*6+s.phase)
  else if(s.swing){

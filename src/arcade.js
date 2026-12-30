@@ -5,7 +5,7 @@ import {tour,names,roster} from './lore.js'
 import {tune,difficulties,perks} from './tune.js'
 import {saga,isSaga,episodeTune,levelOf,pairs,shift,shiftTune,offers,pairTune,daily,tally,stars,shareDaily,shareInvite,readInvite} from './modes.js'
 import {ranks,rank,multiplier} from './style.js'
-import {nf,roman,nameOf,vs,chip,icon,button,nav,kicker as label,figure as art,poster,modeGrid,pairGrid,brief,builder,perkPick,scorecard,crawl} from './pages.js'
+import {nf,roman,nameOf,vs,chip,icon,button,nav,kicker as label,figure as art,poster,modeGrid,pairGrid,brief,builder,perkPick,scorecard,crawl,ladder,signup} from './pages.js'
 import {acts,reels} from './skits.js'
 import {Run,angle,delta,inside} from './combat.js'
 import {alignedDisc} from './frisbee.js'
@@ -13,6 +13,11 @@ import {radar,rushLines,threats} from './radar.js'
 import {trickShot} from './volley.js'
 import {facing} from './arena.js'
 import {drawImpact} from './impact.js'
+import {curtain} from './heel.js'
+import {Board,tabs,cleanName} from './board.js'
+import {opening as premiere,preload} from './opening.js'
+import {lines} from './voice.js'
+import {workload} from './burnout.js'
 import {setup,render,ready,drawReel,halfFov,speechPosition} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
 let menu=el('menu'),hud=el('hud'),content=el('content'),world=el('world')
@@ -101,6 +106,9 @@ function hiss(from,to,d,vol){
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
  if(n==='flush'){hiss(2600,240,1.25,.5);tone(260,70,.9,'sine',.16);return}
+ if(n==='fizz'){tone(1700*rate,420,.045,'square',level*.2);hiss(7200*rate,3100,.46,level*.42);return}
+ if(n==='cans'){for(let i=0;i<7;i++)setTimeout(()=>{const f=1000+Math.random()*1500;tone(f,f*.62,.07,'triangle',level*.3);tone(f*2.4,f*2,.03,'sine',level*.16)},i*52+Math.random()*34);return}
+ if(n==='snap'){tone(900,90,.06,'square',level*.3);tone(230,58,.5,'triangle',level*.4);setTimeout(()=>tone(120,330,.24,'triangle',level*.22),90);return}
  if(n==='engine'){tone(62*rate,128*rate,.95,'sawtooth',.13);tone(41*rate,86*rate,1,'square',.07);hiss(300,900,.8,.1);return}
  if(n==='hum'){tone(180,840,.95,'sine',.12);tone(271,1270,.95,'sine',.06);return}
  if(n==='bell'){for(const [i,f] of [2093,2637,2093,2637].entries())setTimeout(()=>tone(f,f*.995,.42,'sine',.11),i*85);return}
@@ -128,10 +136,21 @@ function play(n,level=.65,rate=1,loop=false){
  if(n==='pew'&&level>=.3){tone(176,39,.137,'sine',.33);tone(720,110,.06,'triangle',.17)}
  if(n==='toast'&&level===.7&&rate<1.2){tone(115,31,.255,'sine',.46);tone(268,52,.124,'triangle',.29)}
  if(n==='hurt')return tone(115,42,.27,'sawtooth',.18)
+ if(n.startsWith('voice-'))return speak(n.slice(6),level)
  if(!sounds[n])return
  const b=ctx.createBufferSource(),gain=ctx.createGain();b.buffer=sounds[n];b.loop=loop;b.playbackRate.value=rate
  gain.gain.value=level;b.connect(gain).connect(fxBus);b.start()
  return b
+}
+// One robot, one mouth: a new line cuts the old one off.
+let speaking=null
+function speak(key,level){
+ const [at,long]=lines[key],buffer=sounds['amir-voice']
+ try{speaking?.stop()}catch{}
+ speaking=null
+ if(!buffer){loadSound('amir-voice');return}
+ const b=ctx.createBufferSource(),gain=ctx.createGain();b.buffer=buffer;gain.gain.value=level*1.15
+ b.connect(gain).connect(fxBus);b.start(0,at,long+.08);speaking=b;score?.duck?.(long)
 }
 function stop(){score?.stop()}
 const hot=()=>game.director?game.director.wave>4:game.foes.some(e=>e.enraged)
@@ -158,6 +177,7 @@ el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.ex
 if(!document.fullscreenEnabled)el('full').hidden=true
 for(let i=0;i<38;i++){let d=document.createElement('i');d.style.cssText='left:'+(17+Math.random()*83)+'%;animation-duration:'+(3+Math.random()*6)+'s;animation-delay:-'+Math.random()*9+'s';el('sparks').append(d)}
 function view(key,html,foot,stamp){
+ cut?.();cut=null
  screen=key;playing=false;reel=null;resetInput()
  if(document.pointerLockElement)document.exitPointerLock()
  menu.hidden=false;hud.hidden=true;menu.className=key
@@ -173,13 +193,14 @@ const download=(h)=>'<a class="link" download="ASE-'+h+'.gif" href="clips/'+h+'.
 const count=()=>names.filter(n=>records[n]).length
 
 function home(){
+ preload();ledger.catchUp()
  const more=checkpoint>0&&checkpoint<10
  plan={mode:'story'}
  view('home','<section class="hero"><h1>ASE<b>WARS</b></h1><div class="ribbon">EPISODES I – IX</div>'+
  '<p>Nine coworkers went to the dark side.<br>HR is not coming.</p>'+
  button(more?'Continue • '+roman(checkpoint):checkpoint===10?'Play again':'Start campaign',more?'continue':'start')+
  button('Game modes','modes','btn levels')+
- '<div class="actions">'+(more?nav('Restart','start'):'')+nav('Episodes','choose')+nav('Daily','mode-daily')+nav('Office Cam','reels')+'</div></section>',
+ '<div class="actions">'+(more?nav('Restart','start'):'')+nav('Episodes','choose')+nav('Daily','mode-daily')+nav('Office Cam','reels')+(ledger.on?nav('High scores','scores'):'')+'</div></section>',
  'ASE WARS   /   TEL AVIV',count()?count()+' / 9   DEFEATED':'SIX MODES   //   TEN BOSSES')
 }
 function choose(){
@@ -244,6 +265,7 @@ const episode=i=>'Episode '+roman(i)
 // In the campaign the number is the round. Anywhere else it is the boss.
 const stageNo=()=>quick?level:chapter
 const start=()=>{
+ store('campaign',{})
  if(open())store('secret',true)
  order=saga(Math.random()*1e9>>>0);checkpoint=0
  store('order',order);store('round',0);opening()
@@ -257,6 +279,40 @@ function intro(i,one=false){
  '<div class="instructions">'+guide()+'</div></section>','Jump over shots. Land an airborne hit for 50% more damage.',records[d.id]?'Best   '+seconds(records[d.id]):'')
  if(i<9)cue(d.id)
 }
+// ---- The shared board
+const ledger=new Board({read,store})
+let posting=0
+// Goes under a result. Asks for a name once, then posts by itself.
+function report(id,score,detail){
+ if(!ledger.on||!(score>0))return
+ const at=++posting,slot=document.createElement('div');slot.className='post'
+ content.querySelector('.row').before(slot)
+ const live=()=>at===posting&&slot.isConnected
+ const go=async()=>{
+  slot.textContent='Filing your score…'
+  try{
+   const r=await ledger.post(id,score,detail)
+   if(!live()||!r)return
+   slot.innerHTML=(r.rank?'<b>#'+r.rank+'</b> on the shared board'+(r.best>score?' with your best, '+nf(r.best):''):'Not in the top 25 yet')+nav('See the board','scores-'+id.split('-')[0])
+   if(r.rank===1&&r.best===Math.floor(score))play('royal',.8,1.2)
+  }catch{if(live())slot.textContent='The board is out of office. Your score is saved and will be sent later.'}
+ }
+ if(ledger.name.length>1)return go()
+ slot.innerHTML=signup()
+ slot.firstChild.onsubmit=e=>{e.preventDefault();ledger.name=slot.querySelector('input').value;if(ledger.name.length>1)go();else slot.querySelector('input').focus()}
+}
+async function scores(tab='campaign'){
+ if(!tabs[tab])tab='campaign'
+ const at=++posting,id=tab==='daily'?'daily-'+daily().number:tab
+ const show=(list,note)=>{
+  view('scores',ladder({tab,list,note,name:ledger.name}),'Your best run in each mode','')
+ }
+ show(null,'Asking the database nicely…')
+ let list=null,note='Nobody yet. This could be you.'
+ try{list=await ledger.top(id)}catch{note='The board is out of office. Try again in a minute.'}
+ if(at===posting&&screen==='scores')show(list,note)
+}
+const paceNote=()=>difficulties[difficulty].name
 // ---- The other five modes
 const saved=key=>read(key,{})
 function hub(){
@@ -368,9 +424,10 @@ function results(won){
   if(!(old.score>=score))store(m,{n,score})
   plan.last={g,total:score}
   const fun=m==='inbox'?[['Reached wave',n],['Mail handled',g.director.read],['Best streak',g.bestStreak],['Perks',plan.owned.length]]:[['Reached shift',n],['Shifts finished',n-1],['Perks',plan.owned.length],['Near misses',g.grazes]]
-  return view('loss over',scorecard({art:m==='inbox'?2:0,over:m==='inbox'?'Inbox Zero':'Overtime',title:m==='inbox'?'Marked as <span>unread</span>':'Clocked <span>out</span>',
+  view('loss over',scorecard({art:m==='inbox'?2:0,over:m==='inbox'?'Inbox Zero':'Overtime',title:m==='inbox'?'Marked as <span>unread</span>':'Clocked <span>out</span>',
    quip:m==='inbox'?'You were removed from the thread. The thread continues.':roster[levelOf(g.boss.type)].loss,parts:fun,total:score,record,scale:min(5,floor(n/(m==='inbox'?3:2))),
    buttons:button('Go again','mode-'+m)+nav('Modes','modes')+nav('Menu')}),'',old.n?'Best   '+(m==='inbox'?'Wave ':'Shift ')+max(old.n,n):'')
+  return report(m,score,(m==='inbox'?'Wave ':'Shift ')+n+' • '+paceNote())
  }
  plan.last={g,total}
  let record=false
@@ -391,24 +448,30 @@ function results(won){
   title:won?'Meeting <span>adjourned</span>':'Motion <span>denied</span>',quip:won?roster[levelOf(g.boss.type)].ko:roster[levelOf(g.boss.type)].loss,parts,total,record,beat:plan.beat,
   buttons:again+nav(m==='daily'?'Share result':'Challenge a colleague','share')+nav(m==='pairs'?'Matches':'Modes',m==='pairs'?'mode-pairs':'modes')+nav('Menu')}),
   won?'KO in '+seconds(g.endTime)+'   •   '+g.grazes+' near misses':'Move sideways to dodge',ranks[min(5,floor(g.promotions?5:g.style))])
+ if(m==='daily')report('daily-'+plan.day.number,total,won?'KO in '+seconds(g.endTime):'Did not survive')
 }
 function finish(won){
  if(plan.mode!=='story')return results(won)
  const d=game.data,n=d.id,t=game.endTime,best=records[n]
  if(won){
   if(!best||best>t){records[n]=t;store('duels',records)}
-  if(!quick){checkpoint=chapter+1;store('round',checkpoint)}
+  if(!quick){
+   checkpoint=chapter+1;store('round',checkpoint)
+   // One best score per round, so a rematch cannot be farmed.
+   const all=saved('campaign');all[chapter]=max(all[chapter]||0,tally(game).total);store('campaign',all)
+  }
   if(level===8||checkpoint>=9)store('secret',true)
  }
  play(won?'upgrade':'crash',.75)
  const after=quick?level<8?level+1:-1:chapter<8?order[chapter+1]:-1
  const next=after>=0?button('Next • '+nameOf(roster[after].id),'nextboss'):level===9?button('Game modes','modes'):quick?button('Episodes','choose'):button('Jesse’s review','review')
- view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n)+'</div><div>'+
+ view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n,won&&curtain[n]?'-ko':'')+'</div><div>'+
  label(episode(stageNo())+'   •   '+d.room)+
  '<h2>'+nameOf(n)+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
  '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters   •   '+game.grazes+' near misses   •   '+nf(tally(game).total)+' points':d.tip)+'</p>'+
  '<div class="row">'+(won?next:button('Retry','retry'))+nav(won?'Rematch':'See intro',won?'retry':'intro')+(won?'':pace())+(won&&quick&&level===8?'':nav('Episodes','choose'))+nav('Menu')+'</div></div></section>',
  won?!quick&&chapter===9?'Campaign complete. The next one is in a different order':'Rival defeated':'Move sideways to dodge',count()+' / 9   DEFEATED')
+ if(won&&!quick){const all=Object.values(saved('campaign'));report('campaign',all.reduce((a,b)=>a+b,0),all.length+(all.length>1?' bosses':' boss')+' • '+paceNote())}
 }
 function review(){
  view('review','<section class="cinema"><div class="hline"><h2>9 bosses <span>down!</span></h2>'+button('Episode X',quick?'duel-9':'nextboss')+'</div>'+film()+'<div class="row">'+nav('Main menu')+nav('Pet Jesse','pet')+nav('Game modes','modes')+download('jesse')+'</div></section>',
@@ -417,15 +480,11 @@ function review(){
 }
 // The yellow text. It can be skipped at any point, and stands still for
 // anyone who asked their device for less motion.
+let cut=null
 function opening(){
  crawlAt=performance.now()
  view('crawl',crawl,'','')
- const c=content.querySelector('canvas').getContext('2d')
- for(let i=0;i<520;i++){
-  c.fillStyle=i%9?'#ffffff':'#ffe7a8';c.globalAlpha=.25+Math.random()*.75
-  const r=Math.random()**4*2.6+.5;c.fillRect(Math.random()*1600,Math.random()*900,r,r)
- }
- content.querySelector('.scroll').addEventListener('animationend',()=>{if(screen==='crawl')enter(0)})
+ cut=premiere(content.querySelector('canvas'),{cue:play,still:matchMedia('(prefers-reduced-motion:reduce)').matches,done(){if(screen==='crawl')enter(0)}})
 }
 function pause(){
  if(!playing||game.result)return
@@ -461,6 +520,7 @@ function go(resume=false,again=false){
  }catch(err){
   console.error(err);view('error','<div><h2>Renderer offline</h2><p class="tip">Enable WebGL 2 in your browser and reload the page.</p>'+button('Menu','home')+'</div>');return
  }
+ if(ctx&&game.foes.some(e=>e.type==='amir'))loadSound('amir-voice')
  resetInput()
  if(!touch)captureMouse()
  reel=null;menu.hidden=true;hud.hidden=false;screen='game';playing=true
@@ -497,6 +557,13 @@ function cmd(s){
  case 'start':start();break
  case 'skip':enter(0);break
  case 'modes':hub();break
+ case 'scores':scores(v);break
+ case 'rename':{
+  const slot=document.createElement('div');slot.className='post';slot.innerHTML=signup(ledger.name,'New name, from your next score');slot.querySelector('.btn').textContent='Save'
+  content.querySelector('.post')?.remove();content.querySelector('.row').before(slot);slot.querySelector('input').select()
+  slot.firstChild.onsubmit=e=>{e.preventDefault();const n=slot.querySelector('input').value;if(cleanName(n).length>1){ledger.name=n;scores(content.querySelector('.tabs .on').dataset.cmd.slice(7))}}
+  break
+ }
  case 'mode':openMode(v);break
  case 'pair':match(+v);break
  case 'perk':takePerk(v);break
@@ -586,6 +653,8 @@ function advance(){
 el('advance').onclick=advance
 el('pause').onclick=pause
 document.addEventListener('keydown',e=>{
+ // Somebody is typing their name. V is a letter now.
+ if(e.target.matches?.('input'))return
  if(e.code==='KeyV'&&!e.repeat){el('audio').click();return}
  if(screen==='intermission'){
   if(['Enter','NumpadEnter','Space','Tab'].includes(e.code))e.preventDefault()
@@ -726,6 +795,7 @@ function updateHUD(){
  rushLines(g,el('sprint'))
  radar(g,el('radar'),halfFov());threats(g,el('threats'),halfFov())
  if(g.time>.025)el('lastHP').style.transition=''
+ scale(el('burn').firstElementChild,workload(e));el('burn').classList.toggle('out',e.burnt>0);el('burn').hidden=!!mail||!!e.small
  scale(el('lastHP'),min(1,share))
  const burst=g.boost>0,bolt=g.tune.bolt,charged=g.streak%bolt===bolt-1
  hud.classList.toggle('approach',!!g.introTime)
@@ -770,6 +840,8 @@ function updateHUD(){
   if(w.move==='horizon')avoid='Jump the edge!'
   if(['soda','bread','fetch'].includes(w.move))avoid='Leave the circles'
   if(w.move==='paperJam')avoid='Slip between the pages'
+  if(w.move==='cans')avoid='Keep moving'
+  if(w.move==='tasks')avoid='Shoot the blue ones back!'
   if(w.move==='hallucinate')avoid='Dodge the solid ones'
   if(w.move==='chairs')avoid='Shoot the chairs!'
   if(w.move==='stomp')avoid='Jump!'
@@ -782,7 +854,7 @@ function updateHUD(){
  }
  const talker=g.talker||e,side=delta(angle(g.p,talker)-g.p.a)
  const bubble=el('bubble')
- bubble.hidden=!g.talk||!!talker.wind||!!talker.downAt||Math.abs(side)>halfFov()*.95
+ bubble.hidden=!g.talk||!!talker.wind&&!(g.voiced>g.time)||!!talker.downAt||Math.abs(side)>halfFov()*.95
  if(!bubble.hidden){
   put(bubble,g.banter)
   const anchor=speechPosition(talker)

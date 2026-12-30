@@ -38,10 +38,10 @@ export const tour = [
   moves:['papers','scan','steak','cross'],enrage:'He needs the original. In triplicate.'},
  {id:'tal',title:'Platinum by Birth',room:'Seat 1A • Private airspace',wall:6,color:'#ffe29a',base:'#553348',icon:9,emblem:'gag4',
   line:'“What do you mean, shared server? I’ll buy the other half.”',
-  tip:'Stay off the red carpet. Watch for champagne charges between pours.',
-  ko:'Tal accepted second place after confirming it comes with lounge access.',
+  tip:'Stay off the red carpet. When it rains cans, keep moving, and shoot the ones that roll.',
+  ko:'Tal accepted second place after confirming the lounge stocks Coke Zero.',
   loss:'You have been upgraded to a later flight.',
-  moves:['carpet','fizz','upgrade','fizz'],enrage:'He’s buying the whole arena.'},
+  moves:['carpet','cans','upgrade','fizz'],enrage:'Somebody handed him a regular one. With sugar.'},
  {id:'yaron',title:'Return to Sender',room:'Lux Invitational',wall:8,color:'#ff87ce',base:'#272360',icon:'gag8',emblem:7,
   line:'“Call it ping-pong one more time. Menash, book Lux. He’s paying.”',
   tip:'Fire at the ball to return a serve. Miss and it can still get you on the bounce.',
@@ -51,7 +51,7 @@ export const tour = [
  {id:'yariv',title:'The Five-Minute Sync',room:'Conference room 09',wall:7,color:'#61ffe2',base:'#173149',icon:'meeting',emblem:'meeting',
   line:'“I booked an hour in case the five minutes run over.”',
   tip:'Dodge the invites and reply-all volleys. Yariv also delegates attacks to his team.',
-  ko:'Yariv left the meeting. Jesse made you the host.',
+  ko:'Yariv left the meeting on one foot. Jesse made you the host.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
   moves:['sync','handover','replyAll','fetch'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
   phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}
@@ -59,10 +59,10 @@ export const tour = [
 // Not on the org chart. Unlocked by finishing the saga.
 export const secret={id:'amir',title:'Autonomous Machine for Imaginary Results',room:'The server cathedral',wall:9,color:'#ff9a3d',base:'#1c1440',icon:'s2',emblem:'s14',
  line:'“I read the whole group chat. I have some feedback.”',
- tip:'It copies everyone’s attacks. When it hallucinates, only three of the seven shots are real.',
+ tip:'It throws tasks at you. Shoot the blue-ringed ones back. When it hallucinates, only three of the seven shots are real.',
  ko:'A.M.I.R. has reached its usage limit. It resets when the hair does.',
  loss:'Great question! You lost. Would you like me to do that again?',
- moves:['hallucinate','copy','paperJam','copy'],enrage:'It found the archive.',
+ moves:['tasks','hallucinate','paperJam','copy'],enrage:'It found the archive.',
  phaseTip:'It copies faster now. Solid shots hurt. See-through ones are made up.'}
 export const roster=[...tour,secret]
 export const names=tour.map(t=>t.id)
@@ -70,7 +70,7 @@ export const moveNames={
  burst:'M16 • Miluim',sweep:'Covering fire',stamp:'Leave denied',saucers:'Alien offsite',soda:'Soda on tap',ruler:'Flat Earth',discs:'Parallel worlds',return:'Triple orbit',
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
- carpet:'Red carpet',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
- sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',fetch:'Fetch!',paperJam:'Paper jam',horizon:'The edge',
+ carpet:'Red carpet',cans:'Zero sugar, zero mercy',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
+ sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',fetch:'Fetch!',paperJam:'Paper jam',tasks:'Quick tasks',horizon:'The edge',
  hallucinate:'Hallucination',copy:'Training data'
 }

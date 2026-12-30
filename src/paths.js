@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {foresee} from './foresight.js'
 import {floorAt} from './layout.js'
-import {tones} from './telegraph.js'
+import {tones,toneOf} from './telegraph.js'
 // The road ahead of every shot, painted on the floor. A wide red road with
 // arrows on it goes through you. A thin green line does not.
 const {hypot,min,max,sin,PI}=Math
@@ -55,7 +55,9 @@ export function shotPath(maps){
   if(f.hit)while(to>from+1&&f.path[to-1].t>f.past+f.t+.12)to--
   line.geometry.setDrawRange(from*6,(to-from)*6)
   const near=1-min(1,f.t/1.1)
-  line.material.color.setHex(f.hit?tones.dodge:tones.safe)
+  // Coming at you is one thing. Coming at you and returnable is an offer.
+  const tone=toneOf(s)===tones.back?tones.back:tones.dodge
+  line.material.color.setHex(f.hit?tone:tones.safe);lock.material.color.setHex(tone)
   line.material.opacity=f.hit?.62+.3*near+.08*sin(time*22):.5
   lock.visible=f.hit&&!s.lob
   if(lock.visible){

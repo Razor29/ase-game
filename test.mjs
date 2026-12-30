@@ -1,5 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {curtain,collapse} from './src/heel.js'
+import {spill} from './src/cans.js'
+import {lines} from './src/voice.js'
+import {workload} from './src/burnout.js'
+import {toneOf,tones} from './src/telegraph.js'
+import {lampsFor} from './src/light.js'
+import {beats as film,warp,pan} from './src/opening.js'
+import {Board,cleanName,isPublic,address,publicKey} from './src/board.js'
+import {ladder,signup} from './src/pages.js'
 import {statSync,readFileSync} from 'node:fs'
 import {MouseLook} from './src/mouse.js'
 import {Score,trackFor,screenTrack} from './src/score.js'
@@ -323,7 +332,7 @@ test('each character can be knocked out and the landing event fires exactly once
   let done=0
   const g=new Run(level,{...silent,finish(won){assert.ok(won);done++}})
   g.hurt(g.boss.max,true)
-  for(let j=0;j<130;j++)g.step(.016,idle())
+  for(let j=0;j<260;j++)g.step(.016,idle())
   assert.equal(done,1);assert.ok(g.landed)
  }
 })
@@ -1065,4 +1074,115 @@ test('Paper jam: one page per line on the floor, and room to stand between them'
  }
  // Four steps away, the space between two pages is wider than you are.
  assert.ok(4*.21>2*(.2+.5*.26))
+})
+// ---- The heel, the cans, the robot and the board
+const noisy=()=>{const heard=[];return {heard,play(n){heard.push(n)},song(){},finish(){}}}
+test('Yariv grabs his heel when he is hit, and takes his time going down',()=>{
+ const g=new Run(8,silent);wait(g,.4);g.jesse=null
+ const e=g.boss;e.wind=0;g.protection=99;g.hurt(20,true,e);assert.ok(e.heel>0&&e.heelLock>0)
+ const first=e.heel;g.hurt(2,false,e);assert.ok(e.heel<=first,'one limp at a time')
+ const frames=[];for(let t=0;t<curtain.yariv.ends;t+=1/60)frames.push(collapse(t)[0])
+ assert.ok(frames.every(f=>f>=0&&f<8)&&new Set(frames).size>=5)
+ assert.ok(curtain.yariv.ends>curtain.anyone.ends)
+})
+test('Tal brings cans: they fall on marks, and the ones for show are harmless',()=>{
+ const {g,shots,run}=perform(6,'cans');g.protection=99;run(5)
+ const cans=[...shots].filter(s=>/^can/.test(s.icon));assert.ok(cans.filter(s=>s.lob).length>=8)
+ for(const s of cans.filter(s=>s.lob))assert.ok(Math.abs(s.tx)<=g.room.x&&Math.abs(s.tz)<=g.room.z)
+ const h=new Run(6,silent);wait(h,.2);h.shots=[];h.zones=[];const hp=h.hp
+ spill(h,h.p,12,{});assert.equal(h.fx.filter(b=>b.can).length,12);assert.equal(h.shots.length,0)
+ for(let i=0;i<30;i++)h.fx.filter(b=>b.can).forEach(b=>assert.ok(Number.isFinite(b.x+b.y+b.z)));assert.equal(h.hp,hp)
+})
+test('A.M.I.R. has one mouth: lines never overlap and match the recording',()=>{
+ let end=0
+ for(const [at,long,words] of Object.values(lines)){assert.ok(at>=end&&long>.8&&words.length>3);end=at+long}
+ assert.ok(end<60)
+ const spoken=[],g=new Run(9,{...silent,play(n){if(n.startsWith('voice-'))spoken.push([g.time,n.slice(6)])}})
+ g.protection=1e9;g.hp=g.maxHP
+ for(let i=0;i<60*45;i++){g.protection=9;g.step(1/60,idle())}
+ assert.ok(spoken.length>5,'it does talk');assert.ok(new Set(spoken.map(s=>s[1])).size>4)
+ for(let i=1;i<spoken.length;i++)assert.ok(spoken[i][0]>=spoken[i-1][0]+lines[spoken[i-1][1]][1],spoken[i-1][1]+' was cut off')
+ for(const id of tour.keys()){const h=noisy(),r=new Run(id,h);r.protection=1e9;for(let i=0;i<600;i++){r.protection=9;r.step(1/60,idle())}assert.ok(!h.heard.some(n=>n.startsWith('voice-')))}
+})
+test('quick tasks: three at a time, one of them can be reassigned',()=>{
+ const {g,e,shots,run}=perform(9,'tasks');run(.1);g.protection=99
+ while(![...shots].some(s=>s.task))run(1/30)
+ const three=[...shots].filter(s=>s.task).slice(0,3);assert.equal(three.filter(s=>s.ball).length,1)
+ assert.equal(toneOf(three.find(s=>s.ball)),tones.back);assert.equal(toneOf(three.find(s=>!s.ball)),tones.dodge)
+ run(2);assert.equal([...shots].filter(s=>s.task).length,9)
+ const mad=perform(9,'tasks',true);mad.g.protection=99;mad.run(3.4);assert.equal([...mad.shots].filter(s=>s.icon==='task6').length,1,'the epic')
+})
+test('burnout: pressure cancels an attack, and only a dash gets you the review',()=>{
+ const g=new Run(0,silent);wait(g,.3);const e=g.boss;g.hitstop=0
+ e.load=.98;e.wind=.4;g.shots.push({x:3,z:3,y:.8,vx:0,vz:0,age:0,bounce:0,damage:5,owner:e,closest:9})
+ g.hurt(12,false,e);assert.ok(e.burnt>2&&e.wind===0&&g.shots.length===0&&workload(e)===1)
+ g.hitstop=0;Object.assign(g.p,{x:e.x,z:e.z+1.9});const hp=e.hp
+ g.step(1/60,idle());assert.equal(e.hp,hp,'walking up is not enough');assert.equal(e.wind,0)
+ g.hitstop=g.dash=0;g.step(1/60,{...idle(),doDash:true,y:1});for(let i=0;i<8&&!g.reviews;i++)g.step(1/60,idle())
+ assert.equal(g.reviews,1);assert.ok(e.hp<hp-40&&!e.burnt)
+ e.load=0;g.hurt(20,false,e);const again=e.load;assert.ok(again>0&&again<20/(e.max*.3),'the second one takes longer')
+ const rest=new Run(0,silent);wait(rest,.3);rest.boss.load=.5;rest.boss.calm=0;wait(rest,1);assert.ok(rest.boss.load<.45)
+})
+test('the brightest nearby things get the lamps',()=>{
+ const g=new Run(0,silent);wait(g,.2);g.shots=[];g.foes.forEach(e=>{e.wind=0;e.exposed=0})
+ assert.equal(lampsFor(g).length,0)
+ const near={x:g.p.x,z:g.p.z-2,y:1,icon:'s1'},away={x:g.p.x,z:g.p.z-9,y:1,icon:'s1'}
+ g.shots=[away,near];g.fx=[{shock:true,x:g.p.x,z:g.p.z-3,y:0,life:.365,ttl:.36}]
+ const l=lampsFor(g);assert.ok(l[0].on.shock);assert.equal(l[1].on,near);assert.equal(l[1].color,tones.dodge)
+})
+test('the opening lands on the music and is over before it is',()=>{
+ const b=film;assert.ok(b.slam<b.text&&b.text<b.end&&b.end<=b.chase&&b.chase<b.boss&&b.boss<b.jump&&b.jump<b.out&&b.out<40)
+ for(let t=0;t<40;t+=.05)assert.ok(warp(t)>0&&warp(t)<6&&pan(t)>=0&&pan(t)<=1);assert.ok(warp(3.35)>10*warp(12))
+})
+const memo=()=>{const m={};return {read:(k,d)=>m[k]??d,store:(k,v)=>{m[k]=v},m}}
+const open='sb_publishable_test',jwt=role=>'x.'+btoa(JSON.stringify({role}))+'.x'
+// A stand-in that answers like leaderboard.sql does.
+const shelf=()=>{
+ const rows=[]
+ return {rows,ask:async(url,{headers,body})=>{
+  assert.equal(headers.apikey,open);assert.ok(!headers.authorization)
+  const a=JSON.parse(body),mine=r=>r.mode===a.which&&r.secret===a.secret,say=(status,v)=>({ok:status<300,status,json:async()=>v})
+  if(url==='https://x.test/rest/v1/rpc/top_scores')return say(200,rows.filter(r=>r.mode===a.which).sort((x,y)=>y.score-x.score).map((r,i)=>({place:i+1,name:r.name,score:r.score,detail:r.detail,mine:mine(r)})))
+  assert.equal(url,'https://x.test/rest/v1/rpc/post_score')
+  if(a.points>5e6)return say(400)
+  const old=rows.find(mine),better=!old||a.points>old.score
+  if(!old)rows.push({mode:a.which,secret:a.secret,name:a.nick,score:a.points,detail:a.note});else{old.name=a.nick;if(better)Object.assign(old,{score:a.points,detail:a.note})}
+  return say(200,better)
+ }}
+}
+test('the shared board: silent until it has an address, and suspicious of names',async()=>{
+ let calls=0;const none=new Board({url:'',key:open,...memo(),ask(){calls++}})
+ assert.equal(none.on,false);assert.equal(await none.post('overtime',5000),null);await none.catchUp();assert.equal(calls,0)
+ assert.equal(cleanName('  <img src=x onerror=alert(1)>  '),'img srcx onerr');assert.equal(cleanName('טל  המלך!'),'טל המלך!')
+ const html=ladder({tab:'overtime',list:[{name:'<b onclick=1>"hi"',score:12,detail:'<script>'}],name:'<i>',note:''})
+ assert.ok(!/<b onclick|<script|<i>[^\d]/.test(html));assert.ok(!signup('"><script>').includes('<script>'))
+})
+test('the shared board: a secret key never ships, and never works',()=>{
+ for(const key of [open,jwt('anon')])assert.ok(isPublic(key)&&new Board({url:'https://x.test',key,...memo()}).on)
+ for(const key of ['','sb_secret_abc',jwt('service_role'),'postgres://me:pw@db','nonsense'])assert.ok(!isPublic(key)&&!new Board({url:'https://x.test',key,...memo()}).on,key)
+ assert.equal(!address,!publicKey);if(address)assert.ok(/^https:\/\/[a-z]+\.supabase\.co\/?$/.test(address)&&isPublic(publicKey))
+ for(const f of ['src/board.js','arcade.js','README.md','leaderboard.sql'])assert.ok(!/sb_secret_\w|service_role\W*[:=]/.test(readFileSync(f,'utf8')),f)
+})
+test('the shared board: only your best counts, and only you are you',async()=>{
+ const {rows,ask}=shelf(),make=n=>{const b=new Board({url:'https://x.test/',key:open,...memo(),ask});b.name=n;return b},a=make('Dana'),b=make('דני')
+ assert.match(a.secret,/^[a-z0-9]{24}$/);assert.equal(a.secret,a.secret);assert.notEqual(a.secret,b.secret)
+ assert.equal((await a.post('overtime',5000.7,'Shift 4')).rank,1);assert.equal((await b.post('overtime',9000,'Shift 7')).rank,1)
+ const worse=await a.post('overtime',100);assert.deepEqual([worse.posted,worse.best,worse.rank],[false,5000,2])
+ assert.equal((await a.post('overtime',9500)).rank,1);assert.deepEqual((await a.top('overtime')).map(e=>[e.score,e.mine]),[[9500,true],[9000,false]])
+ assert.ok(!JSON.stringify(await b.top('overtime')).includes(a.secret));assert.deepEqual(a.read('unsent'),{});assert.equal(rows.length,2)
+ assert.equal((await a.post('inbox',6e6)).posted,false);assert.deepEqual(a.read('unsent'),{},'a refusal is final')
+ await assert.rejects(a.top('../users'))
+})
+test('the shared board: a sleeping database keeps the score for later',async()=>{
+ const {rows,ask}=shelf();let up=0;const b=new Board({url:'https://x.test',key:open,...memo(),ask:async(...a)=>{if(up===0)throw Error('offline');if(up===1)return {ok:false,status:540};return ask(...a)}})
+ b.name='Dana';await assert.rejects(b.post('inbox',700,'Wave 3'));up=1;await assert.rejects(b.post('inbox',650,'Wave 3'))
+ assert.equal(b.read('unsent').inbox.score,700);await b.catchUp();assert.equal(b.read('unsent').inbox.score,700)
+ up=2;await b.catchUp();assert.equal(rows[0].score,700);assert.deepEqual(b.read('unsent'),{})
+})
+test('the setup script opens two doors and no more',()=>{
+ const sql=readFileSync('leaderboard.sql','utf8').replace(/--.*$/gm,'')
+ assert.match(sql,/enable row level security/);assert.ok(!/drop |truncate|delete from|create policy/i.test(sql))
+ assert.deepEqual([...sql.matchAll(/^grant (\w+)[^;]*to ([\w, ]+);/gm)].map(m=>m[1]+' '+m[2]),['usage anon','execute anon','execute anon'])
+ assert.equal([...sql.matchAll(/set search_path = ''/g)].length,4)
+ assert.match(sql,/>= 300 then\s+raise sqlstate 'PT429'/,'a busy board must not look like a refusal')
 })

@@ -28,8 +28,8 @@ export function saga(seed){
 export const isSaga=list=>Array.isArray(list)&&list.length===10&&list[8]===levelOf('yariv')&&list[9]===levelOf(secret.id)&&new Set(list).size===10&&list.every(i=>roster[i])
 // Anyone can be first now, so nobody gets to be the easy one.
 // [health, time between attacks, damage]
-const handicap={gal:[.94,1,1],elad:[1.12,1,.94],michael:[1.04,1,1],sean:[1,1.12,.84],daniel:[.96,1.08,.88],yehuda:[1.12,.95,1.05],tal:[1,1.04,.95],yaron:[1.22,.72,1.4],
- yariv:[.96,1.05,.9],amir:[.86,1.05,.9]}
+const handicap={gal:[1,1,1],elad:[1.16,1,.95],michael:[1.12,.97,1.06],sean:[1.06,1.06,.9],daniel:[1,1.04,.92],yehuda:[1.16,.95,1.07],tal:[1.02,.98,1],yaron:[1.3,.74,1.38],
+ yariv:[1,1.03,.92],amir:[.9,.97,1.02]}
 // Everybody has read your last fight. It gets harder by position, not by name.
 export function episodeTune(round,difficulty,id){
  const t=tune({difficulty}),k=min(1,round/7),[hp,time,hurt]=handicap[id]||[1,1,1]

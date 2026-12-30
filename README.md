@@ -67,9 +67,12 @@ Everyone arrives from wherever they really were. Click to skip the entrance; it 
 - Explore the side ramps, vault onto intact cover and step on blue launch pads to reach the upper decks.
 - Cover stops projectiles. Shoot a case or dash through it when the boss is close and the blast deals 36 damage. Pick up the drop for a reload, a fresh dash and either up to 24 HP or four seconds of rapid fire.
 - Dash through an attack at the last second to slow time and counter. Press Q when charged to clear incoming shots.
+- Keep the pressure on and the orange bar under a boss’s health fills up. At the end of it is **burnout**: the attack is cancelled, the boss sits down for two seconds, and dashing into them delivers a performance review for 70 damage. Each one takes longer to earn.
 - Sidestep Michael’s punch so he crashes into cover. Shoot Sean’s eggs before they hatch. Yaron will return your return, so win the rally.
 - [Yehuda](https://razor29.github.io/ase-game/?boss=yehuda) throws תעודות כשרות. Shoot a certificate back for 72 damage.
 - Yariv throws Jesse’s tennis balls. Leave the circles, then shoot the bounce back at him. When Jesse barks, move off the pink paw print. She is invulnerable and a mandatory cuddle costs 12 HP.
+- Tal’s cola comes from the ceiling. Leave the circles, then shoot the cans that keep rolling.
+- A.M.I.R. throws three tasks at a time and tells you about it. The one with the blue ring can be reassigned: shoot it back. The epic comes from above.
 - A.M.I.R. calls in its secret weapon when it is nearly finished. Do not be fooled by the shadow. Shoot his chairs out of the air and jump when he stomps.
 - When A.M.I.R. hallucinates, only three of the seven shots are real. The real ones are solid.
 
@@ -77,9 +80,25 @@ Everyone arrives from wherever they really were. Click to skip the entrance; it 
 
 Every boss has a theme, and it picks up after the halftime joke. The title crawl, menu and mode screens have their own music: a heroic space-opera score played by an orchestra we could afford. All of it is original and synthesised from scratch. Pause and select Music to cycle through volume settings independently of the sound effects. Your browser remembers the setting.
 
+A.M.I.R. has a voice. It is nobody’s: a made-up robot, generated on a laptop from a written description and then put through a vocoder.
+
 ## Office Cam
 
 Watch all ten animated sketches from the menu and download the GIFs. [Open Office Cam](https://razor29.github.io/ase-game/?cam=gal). The GIF downloads need a connection.
+
+## High scores
+
+Everybody shares one board for the campaign, Overtime, Inbox Zero and the daily stand-up. Pick a nickname after a run and your best score goes up. The game sends the nickname, the score and one line about the run. No score is sent until you pick a name.
+
+To run a copy with a board of its own:
+
+1. Create a separate free project at [supabase.com](https://supabase.com) just for this.
+2. Open its SQL Editor, paste in [leaderboard.sql](leaderboard.sql) and run it.
+3. Copy the project address and the **publishable** key into the top of [src/board.js](src/board.js), then test and build. Both are meant to be public. The secret key and the database password are not, and the board refuses to work with a secret key. Leave the address and key empty, and the game never mentions a board or contacts anyone.
+
+Anyone with the link can read the board. The table itself is out of reach: the public key can only ask for the top 25 or hand in a score, which the database checks, caps and keeps only if it is better. The game still runs on the player’s machine, so a determined colleague can cheat. That is what the daily stand-up is for.
+
+A free project goes to sleep after a quiet week. Scores wait in each player’s browser until someone presses Resume in the dashboard.
 
 ## Development
 

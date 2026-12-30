@@ -41,6 +41,14 @@ export function telegraphMaps(canvas,maps){
   c.fillStyle='#ff4a63';c.fillRect(30,18,44,9);c.fillStyle='#7f8bb0'
   for(let y=38;y<110;y+=13)c.fillRect(30,y,y%2?66:50,6)
  })
+ // Sticky notes from above. The last one is an epic.
+ ;['ASAP','TODO','BY EOD','P1','×12','FYI','EPIC'].forEach((word,i)=>{maps['task'+i]=canvas(192,192,c=>{
+  const epic=i===6
+  c.translate(96,96);c.rotate([-.09,.07,-.04,.1,-.07,.05,-.03][i])
+  c.fillStyle='#1b1230';c.fillRect(-84,-80,168,162);c.fillStyle=epic?'#c58bff':['#ffe14d','#ffb3d9','#9af0ff'][i%3];c.fillRect(-77,-73,154,148)
+  c.fillStyle='#00000024';c.fillRect(-77,-73,154,24);c.beginPath();c.moveTo(77,75);c.lineTo(40,75);c.lineTo(77,38);c.fill()
+  c.textAlign='center';c.fillStyle='#1b1230';c.font=(epic?70:62)+'px Impactful';c.fillText(word,0,26,138);c.fillRect(-52,42,74,7);c.fillRect(-52,56,48,7)
+ })})
  maps.tennis=canvas(128,128,c=>{
   c.beginPath();c.arc(64,64,57,0,2*PI);c.fillStyle='#d6f02c';c.fill()
   c.save();c.clip();c.beginPath();c.arc(46,46,62,0,2*PI);c.lineWidth=0;c.fillStyle='#ecff62';c.fill()
