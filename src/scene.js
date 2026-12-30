@@ -4,7 +4,8 @@ import {structure} from './structure.js'
 import {floorAt} from './layout.js'
 import {pounceProgress} from './jesse.js'
 import {cue} from './sasson.js'
-import {rolling,beats} from './arrivals.js'
+import {drawStage,stageMaps,zooms} from './stage.js'
+import {atlas,particles} from './particles.js'
 import {pathMaps,shotPath} from './paths.js'
 import {foresee} from './foresight.js'
 import {entranceMaps,bigEntrance,sassonPose} from './entrance.js'
@@ -15,7 +16,7 @@ import {viewWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
 import {certificate,fanPapers,flyingPaper} from './certificates.js'
 import {ordnance} from './ordnance.js'
-import {newActions,actionPose,colaPose,motion,setupProps,combatMaps,meetingMaps} from './dressing.js'
+import {newActions,actionPose,colaPose,motion,tumbling,setupProps,combatMaps,meetingMaps} from './dressing.js'
 import {detailZone,updateZone,laneMaps,scanner} from './warnings.js'
 import {names} from './lore.js'
 import {lamps} from './light.js'
@@ -41,13 +42,15 @@ async function texture(name){
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot'].map(async n=>{
+export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','fx','sets','ev','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot'].map(async n=>{
  const t=normal(await texture(n))
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='gags'){maps.gagArt=t.image;for(let i=0;i<9;i++)maps['gag'+i]=sub(t,i%3/3+.002,floor(i/3)/3+.002,1/3-.004,1/3-.004)}
  else if(n==='shots')for(let i=0;i<16;i++)maps['s'+i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
  else if(n==='sasson'){for(let i=0;i<16;i++)maps['sasson'+i]=sub(t,i%5*.2+.001,floor(i/5)*.25+.001,.198,.248);maps.sweater=sub(t,.201,.751,.198,.248)}
+ else if(n==='fx')maps.atlas=atlas(t.image)
+ else if(n==='sets')for(let i=0;i<6;i++)maps['set'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='doors')for(let i=0;i<6;i++)maps['door'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='cans')for(let i=0;i<6;i++)maps['can'+i]=sub(t,i%3/3+.002,floor(i/3)*.5+.002,1/3-.004,.496)
  else if(n==='rides')for(let i=0;i<4;i++)maps['ride'+i]=sub(t,i%2*.5+.001,floor(i/2)*.5+.001,.498,.498)
@@ -69,6 +72,26 @@ export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D'
  else if(n.startsWith('side'))for(let i=0;i<3;i++)maps['wing'+(+n.slice(-1)*3+i)]=sub(t,.002,i/3+.008,.996,1/3-.016)
  else maps[n]=t
 })).then(()=>true).catch(()=>false)
+// Eight drawings per entrance, fetched when that fighter is next and thrown
+// away when somebody else is. Until they arrive, the running sheet will do.
+const guests=new Map()
+export function summon(ids){
+ for(const id of ids)if(!guests.has(id))guests.set(id,texture('enter-'+id).then(t=>{
+  if(!guests.has(id))return
+  normal(t);for(let i=0;i<8;i++)maps['enter-'+id+i]=sub(t,i%4*.25+.001,floor(i/4)*.5+.001,.248,.498)
+  polish('enter-'+id+0)
+ }).catch(()=>guests.delete(id)))
+ return Promise.all(ids.map(id=>guests.get(id)))
+}
+// Hand a picture to the graphics card now, not in the frame it explodes in.
+function polish(...keys){if(renderer)for(const k of keys)if(maps[k])renderer.initTexture(maps[k])}
+const luggage={sean:['ev','ride0'],tal:['ride0','can0'],daniel:['bike0'],gal:['ride0','callgal0','reserve0'],michael:['gag0'],yariv:['jesse0','run-jesse0L']}
+function dismiss(keep){
+ for(const id of [...guests.keys()])if(!keep.includes(id)){
+  guests.delete(id)
+  for(let i=0;i<8;i++){maps['enter-'+id+i]?.dispose();delete maps['enter-'+id+i]}
+ }
+}
 function mat(opts){
  const m=new T.MeshBasicMaterial(opts);materials.push(m);return m
 }
@@ -390,13 +413,19 @@ export function setup(g){
  }
  structure(g,{scene,mat,maps,surface,canvas,machines,shadows})
  setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows})
+ clouds=particles(scene,maps.atlas)
+ const cast=g.foes.map(e=>e.type);dismiss(cast)
+ if(g.arrival){
+  stageMaps(canvas,maps);summon(cast);polish('atlas','set0','door0','spark','ring',...cast.flatMap(id=>['enter-'+id+0,id+0,'act-'+id+0,...luggage[id]||[]]))
+ }
  shineOn=lamps(scene,matchMedia('(pointer:coarse)').matches?2:4)
 }
-let shineOn
+let shineOn,clouds
 function disposeScene(){
  if(!scene)return
  for(let o of rendered.values())remove(o)
- rendered.clear();labels.clear()
+ rendered.clear();labels.clear();clouds?.dispose()
+ for(const key of Object.keys(maps))if(key.startsWith('plate:'))delete maps[key]
  for(let a of [textures,materials,surface]){for(let i of a)i.dispose();a.length=0}
  scene.clear()
 }
@@ -482,54 +511,12 @@ function stamp(r){
   }
  })
 }
-// ---- Scenery for the walk-ons. [cell, height of the sign, its width, colour]
-const doors={bathroom:[0,.897,.44,'#063a55'],restaurant:[2,.763,.42,'#b0123c'],books:[3,.84,.3,'#ffe2a0'],scales:[4],rack:[5]}
-const rides={limo:[0,5.3],ev:[1,4.3],jeep:[2,3.3],bike:[3,1.8]}
+// The writing on the doors.
 function plate(word,color){
  return labels.get('~'+word)||labels.set('~'+word,canvas(256,96,c=>{
   c.font=/[א-ת]/.test(word)?'700 78px Hebrew':'84px Impactful';c.textAlign='center';c.textBaseline='middle'
   c.fillStyle=color;c.shadowColor=color;c.shadowBlur=9;c.fillText(word,128,51,240)
  })).get('~'+word)
-}
-function drawArrival(g,put){
- const a=g.arrival,t=a.t,{prop,extra}=a
- // Up through the floor like stage scenery, with a bounce, and down again.
- const up=min(1,t/beats.in),gone=max(0,min(1,(t-beats.leave)/.4))
- const k=(1+2.2*(up-1)**3+1.2*(up-1)**2)*(1-gone*gone)
- if(a.door){
-  const [cell,high,wide,color]=doors[a.door],size=2.95
-  prop.x=a.x;prop.z=a.z-1.45
-  const o=put(prop,'door'+(a.door==='bathroom'&&t>=beats.out?1:cell),size*(k/2-.013),size,{ground:true})
-  o.s.scale.set(size*(1+.25*(1-k)*(1-gone)),max(.001,size*k),1);o.s.renderOrder=0;o.visible=k>.01
-  const word=a.sign||(a.door==='bathroom'?'WC':'')
-  if(word){
-   if(!o.sign){o.sign=billboard(o,plate(word,color));o.sign.renderOrder=1}
-   o.sign.position.y=size*k*high;o.sign.scale.set(size*wide,max(.001,size*wide*.375*k),1)
-  }
-  return
- }
- const {x,moving}=rolling(a)
- if(a.ride==='jesse'){
-  extra.x=x;extra.z=a.z+.1
-  put(extra,'run-jesse'+(moving?floor(t*15)%8:0)+'L',.5,1.25,{ground:true})
-  const hand=g.boss.x-.35,o=put(prop,'blank',-5,.01)
-  prop.x=extra.x;prop.z=extra.z
-  if(!o.leash){o.leash=new T.Mesh(new T.BoxGeometry(1,.022,.022),new T.MeshBasicMaterial({color:0xff4f8b}));o.add(o.leash)}
-  const dx=hand-x-.25,dy=.38,len=Math.hypot(dx,dy)
-  o.leash.visible=t<beats.leave-.4;o.leash.position.set(.25+dx/2,.62+dy/2,0);o.leash.scale.x=len;o.leash.rotation.z=Math.atan2(dy,dx)
-  return
- }
- const [cell,w]=rides[a.ride]
- prop.x=x;prop.z=a.z-(a.ride==='bike'?.35:1.2)
- if(a.ride==='bike'&&t<beats.here){
-  // Pedal, brake with the back wheel in the air, then ring the bell.
-  const f=t<.78?floor(t*13)%6:t<1.12?6:7
-  put(prop,'bike'+f,.97,2,{ground:true,rot:f===7&&t%.3<.1?.02:0})
-  return
- }
- const h=w*.6,o=put(prop,'ride'+cell,h*.484*(a.ride==='bike'?k:1)+(moving?.025*abs(sin(t*31)):0),w,{ground:true,rot:moving?.006*sin(t*23):0})
- o.s.scale.set(w,max(.001,h*(a.ride==='bike'?k:1)),1);o.s.renderOrder=0
- o.sh.scale.set(w*.95,w*.2,1);o.visible=x>a.x-9.5&&(a.ride!=='bike'||k>.01)
 }
 function drawSasson(g,put,drawHost,show){
  const {sasson:s,time:t}=g,size=1.3,opening=s.mode==='entrance'
@@ -596,7 +583,7 @@ export function render(g){
  const surge=sin(PI*g.rush/.235)
  const inFly=(g.introTime||0)/.86
  const approach=inFly*inFly*(3-2*inFly)
- const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil
+ const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil-cam.baseFov*.2*(g.arrival?.zoom||0)
  if(abs(cam.fov-fov)>.015){cam.fov=fov;cam.updateProjectionMatrix()}
  // Keep the camera's center ray on the ballistics ray even during hits,
  // jumps and sustained fire. The weapon model handles recoil and bob.
@@ -619,6 +606,7 @@ export function render(g){
  for(let b of g.traces)trace(g,b.x,b.y,b.z,b.color,b.bolt)
  g.traces.length=0
  let wanted=new Set()
+ clouds.begin(p,g.boss)
  function put(obj,key,y,size,options={}){
    let o=rendered.get(obj)
    if(!o){
@@ -767,22 +755,32 @@ export function render(g){
   limp=win?collapse(t-e.downAt):spent?[7,0,.035*sin(t*5)]:hopping(e);k='heel'+limp[0];size=2.04
  }
  if(e.type==='tal'&&(spent||win&&end>=.545)){k='cola7';size=2.04}
+ // Still walking on: the scene decides.
+ const act=g.arrival&&e===g.boss&&!e.change&&maps[g.arrival.pose?.key]?g.arrival.pose:null
+ if(act){k=act.key;size=2.04*(zooms[e.type]&&k.startsWith('enter')?zooms[e.type]:1)}
  size*=g.tune.size
- const jump=limp?limp[1]:win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
- const model=put(e,k,size*.478+jump,size,
-  {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:limp?limp[2]:win?.125*sin(end*11)*e.turn:motionKey.tilt,alpha:1})
+ const jump=act?act.up:limp?limp[1]:win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
+ // They saw that. They are all going to mention it.
+ const smug=g.result==='lose'&&!win?abs(sin(t*7.5)):0
+ const model=put(e,k,size*.478+jump+.17*smug,size,
+  {ground:true,ring:e.enraged?0xff2f56:0xffbd52,rot:act?act.rot:limp?limp[2]:win?.125*sin(end*11)*e.turn:motionKey.tilt+(smug?.07*sin(t*7.5):0),alpha:1})
  model.position.y=e.y
  if(win&&g.result!=='win')model.s.material.opacity=min(1,max(.42,2.2-end*1.7))
  if(e.flight){
   const dy=floorAt(g.room,e.x,e.z,0,e.y)-e.y
   model.sh.position.y=dy+.02;model.ring.position.y=dy+.025
-  model.s.material.rotation=.18*sin(PI*2*e.flight.t)
+  model.s.material.rotation=tumbling(e)
  }else{
   model.sh.position.y=.018;model.ring.position.y=.021
  }
  const flash=e.hit/.089
  model.s.material.color.setRGB(1+flash*1.98,1-flash*.21,1-flash*.31)
- if(!win){
+ if(act){
+  model.s.scale.x*=act.sx;model.s.scale.y*=act.sy;model.s.position.y+=size*.478*(act.sy-1)
+  if(act.tint)model.s.material.color.setRGB(...act.tint)
+  model.sh.scale.multiplyScalar(1/(1+act.up*.7));model.ring.visible=false
+ }else if(!win){
+  model.ring.visible=true
   model.s.scale.y*=1+motionKey.scale
   model.s.scale.x*=1-motionKey.scale*.59
  }
@@ -807,7 +805,7 @@ export function render(g){
  }
  model.s.renderOrder=1
  if(e.rush&&!win)model.s.scale.multiplyScalar(1.05)
- if(win)model.ring.visible=false
+ if(win||g.arrival)model.ring.visible=false
  if(e.change&&!win){
   // A quick vertical band of energy marks the change of uniform.
   if(!model.wipe){
@@ -837,7 +835,7 @@ export function render(g){
   model.flash.scale.setScalar(e.muzzle?.57:.16+.085*beat)
  }else if(model.sight){model.sight.visible=model.flash.visible=false}
  }
- if(g.arrival)drawArrival(g,put)
+ if(g.arrival)drawStage(g.arrival,{put,flat,plate,maps,clouds,rendered,wanted,scene})
  if(g.jesse)drawJesse(g,put)
  const model3d=(b,make)=>{
   let o=rendered.get(b)
@@ -941,7 +939,8 @@ export function render(g){
  }
  for(let b of g.fx){
   let k=b.ttl/b.life,alpha=min(1,k*2)
-  if(b.impact){danger(b,k,true)}else if(b.star){
+  if(b.mote)clouds.add(b)
+  else if(b.impact){danger(b,k,true)}else if(b.star){
    const star=put(b,'spark',b.y,b.size*(.4+sin(PI*k)),{alpha,rot:k*.56,color:b.crit?0xffcc52:0xfff4c1})
    star.s.renderOrder=4
   }else if(b.shock){
@@ -998,6 +997,7 @@ export function render(g){
    node.children[0].material.opacity=alpha;node.children[0].scale.x=node.children[0].scale.y=.3+k*.7;wanted.add(b)
   }else put(b,b.icon??'fire',b.y,b.size*(.55+.45*k),{color:b.color,alpha,rot:b.ttl*9})
  }
+ clouds.end()
  for(const [o,node]of rendered)if(!wanted.has(o)){remove(node);rendered.delete(o)}
  shineOn(g)
  renderer.render(scene,cam)

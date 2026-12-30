@@ -1,5 +1,6 @@
 import {layout,top,floorAt} from './layout.js'
 import {spill} from './cans.js'
+import {wreck} from './flourish.js'
 // Position and width of each breakable. A broad central
 // sightline at spawn and a walkable outside lane are intentional in every room.
 const floors={
@@ -83,7 +84,7 @@ export function smash(g,b,amount,source){
   if(!g.result)g.pop('CHAIN REACTION!   −'+Math.round(36*g.tune.power),.72)
  }
  g.audio('crash',.42,1.37)
- g.burst(b,null,10,b.height*.6,b.loot?0x37f9ff:0xff764c)
+ wreck(g,b)
  if(b.loot&&g.data.id==='tal')spill(g,b,9,{y:b.height*.5,up:4,out:2.4})
  for(let i=0;i<11;i++){
   const angle=i*2.4,s=.56+(i%4)*.45

@@ -3,6 +3,8 @@ import {floorAt} from './layout.js'
 import {callJesse,stepJesse,settleJesse} from './jesse.js'
 import {secretWeapon,stepSasson} from './sasson.js'
 import {arrive,stepArrival} from './arrivals.js'
+import {drift} from './sparks.js'
+import {pop,wound,fury,downfall,thump,save,mood} from './flourish.js'
 import {spill,tumble} from './cans.js'
 import {ouch,curtain} from './heel.js'
 import {say,comment} from './voice.js'
@@ -89,6 +91,7 @@ export class Run{
  }
  pop(text,duration=.9){this.banner=text;this.popTime=duration}
  burst(o,icon,n=8,y=.82,color=0xffffff){
+  if(!icon)return pop(this,o,n,y,color)
   for(let i=0;i<n;i++){
    let a=random()*PI*2,v=.5+random()*1.5,ttl=(icon?.54:.17)+random()*.2
    this.fx.push({x:o.x,y,z:o.z,vx:sin(a)*v,vz:cos(a)*v,vy:random()*2.7-.4,icon,size:icon?.27:.14,color,life:ttl,ttl})
@@ -110,7 +113,7 @@ export class Run{
   if(won){
    this.slow=(curtain[this.boss.type]||curtain.anyone).ends
    const icon=this.boss.data.icon
-   this.burst(this.boss,icon,22,this.boss.y+1.03);this.burst(this.boss,null,28)
+   this.burst(this.boss,icon,22,this.boss.y+1.03);downfall(this,this.boss)
    this.hitstop=.064;this.shake=.073
   }else this.ouch=.6
  }
@@ -124,7 +127,7 @@ export class Run{
   const left=this.living
   if(!left.length)return this.finish(true)
   this.shots=this.shots.filter(s=>s.owner!==e)
-  this.burst(e,e.data.icon,18,e.y+1);this.audio('blam',.9,.8);this.shake=.06;this.hitstop=.05
+  this.burst(e,e.data.icon,18,e.y+1);downfall(this,e);this.audio('blam',.9,.8);this.shake=.06;this.hitstop=.05
   if(this.boss===e)this.boss=left[0]
   const next=left[0]
   if(!next.enraged){next.enraged=true;next.takeOff=true}
@@ -155,13 +158,13 @@ export class Run{
   const q=point(e,a,.25),h=clamp(this.p.y+.865+Math.tan(this.p.pitch)*dist(this.p,e),e.y+.37,e.y+1.5)
   this.fx.push({...q,y:h,life:.154,ttl:.154,star:true,size:n>25?.74:.38,crit})
   if(this.gun||crit||this.rounds%3===1||n>24)this.word(e,crit?'−'+n+'!':'−'+n,n>=30?.94:.76)
-  this.burst({x:e.x+.26*(random()-.5),z:e.z},null,3,e.y+.65+.48*random())
+  wound(this,e,q,h,n,crit)
   if(secretWeapon(this,e,n))return
   if(!e.hp)return this.fell(e)
   if(!e.enraged&&e.hp<=e.max*.5){
    e.enraged=true;e.takeOff=true;this.talk=0
    if(e.type==='amir')say(this,'archive',true)
-   this.burst(e,e.data.icon,7)
+   this.burst(e,e.data.icon,7);fury(this,e)
    if(this.story){this.cutIn=true;this.popTime=0;this.audio('upgrade',.56,.85);return}
    // Outside the campaign nobody waits for the punchline.
    this.audio('upgrade',.56,.85);this.pop(e.data.enrage.toUpperCase(),1.6)
@@ -188,7 +191,7 @@ export class Run{
   this.perfects++;this.focus=.49;this.dash=min(this.dash,.43);flair(this,.75,250)
   this.hitstop=.047;this.ammo=this.cap;this.reload=0
   for(const e of this.living)e.exposed=max(e.exposed,1.02)
-  this.audio('parry',.48);this.pop('PERFECT!   •   FIRE NOW',.95)
+  save(this);this.audio('parry',.48);this.pop('PERFECT!   •   FIRE NOW',.95)
  }
  damage(n,freeze=false,source=this.boss){
   if(this.protection>0||this.result)return
@@ -221,7 +224,7 @@ export class Run{
   for(const s of clear){this.burst(s,null,3,s.y);if(s.mail)this.director.cleared(s)}
   if(clear.length)this.hurt(min(65,clear.length*12)*this.tune.power,true)
   if(!this.result){
-   this.pop('REPLY ALL  •  SHIELD UP')
+   save(this,0x5fffb0,1.7);this.pop('REPLY ALL  •  SHIELD UP')
    for(const s of this.shots)if(s.disc&&!s.reflected)reflect(this,s)
   }
  }
@@ -254,7 +257,9 @@ export class Run{
  trigger(input){
   if(this.result||this.cutIn)return
   if(input)this.look(input)
-  this.introTime=0;this.press=.145;this.shoot()
+  this.introTime=0;this.press=.145
+  // The gun is still in its holster. A tap means get on with it.
+  if(!this.arrival)this.shoot()
  }
  shoot(){
   if(this.reload||this.fire||this.result||this.cutIn||this.hitstop)return
@@ -431,7 +436,7 @@ export class Run{
   }else if(zones.length){
    for(let z of zones){
     z.life=z.ttl=id==='stamp'?.8:.44;z.impact=true;this.fx.push(z)
-    if(z.r)this.burst(z,e.data.icon,8,.24)
+    if(z.r){this.burst(z,e.data.icon,8,.24);thump(this,z,min(1.7,z.r))}
    }
    if(zones.some(z=>inside(z,p))){
     const hp=this.hp
@@ -708,12 +713,14 @@ export class Run{
   cool(this,dt)
   if(this.tune.regen)this.heal(this.tune.regen*dt)
   for(let k of ['protection','dash','fire','shield','stuck','sticky','whiff','ouch','popTime','hit','rush','impact','denied','talk','boost','crit','bolt','stinger','press'])this[k]=max(0,this[k]-dt)
-  for(const e of this.foes)calmDown(e,dt)
+  for(const e of this.foes){calmDown(e,dt);if(!e.downAt&&!e.ghost&&!this.arrival)mood(this,e,dt)}
   for(const e of this.foes)for(let k of ['anim','recover','hit','exposed','muzzle','release','pulse','strike','flinch','flinchLock','heel','heelLock'])e[k]=max(0,e[k]-dt)
   this.recoil*=Math.exp(-dt*16);this.shake*=Math.exp(-dt*11)
   this.fx=this.fx.filter(b=>{
+   if(b.wait>0){b.wait-=dt;return true}
    b.ttl-=dt
-   if(b.can)tumble(this,b,dt)
+   if(b.mote)drift(b,dt)
+   else if(b.can)tumble(this,b,dt)
    else if(b.vy!==undefined){b.y+=b.vy*dt;b.x+=(b.vx||0)*dt;b.z+=(b.vz||0)*dt;if(!b.word)b.vy-=dt*5}
    return b.ttl>0
   })
@@ -721,7 +728,7 @@ export class Run{
    if(this.jesse)stepJesse(this,dt)
    this.drop(dt)
    if(this.result==='win'&&!this.landed&&this.time-this.began-this.endTime>=(curtain[e.type]||curtain.anyone).lands){
-    this.landed=true;this.burst(e,null,19,e.y+.23);this.audio('blam',.49,.69);this.shake=.048
+    this.landed=true;thump(this,e);this.audio('blam',.49,.69);this.shake=.048
    }
    if((this.slow-=dt)<=0&&!this.done){this.done=true;this.events.finish(this.result==='win')}
    return

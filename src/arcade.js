@@ -13,12 +13,11 @@ import {radar,rushLines,threats} from './radar.js'
 import {trickShot} from './volley.js'
 import {facing} from './arena.js'
 import {drawImpact} from './impact.js'
-import {curtain} from './heel.js'
 import {Board,tabs,cleanName} from './board.js'
 import {opening as premiere,preload} from './opening.js'
 import {lines} from './voice.js'
 import {workload} from './burnout.js'
-import {setup,render,ready,drawReel,halfFov,speechPosition} from './scene.js'
+import {setup,render,ready,summon,drawReel,halfFov,speechPosition} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
 let menu=el('menu'),hud=el('hud'),content=el('content'),world=el('world')
 let screen='home',game,playing=false,level=0,quick=false,reel=null
@@ -106,6 +105,27 @@ function hiss(from,to,d,vol){
 function play(n,level=.65,rate=1,loop=false){
  if(!ctx||muted)return
  if(n==='flush'){hiss(2600,240,1.25,.5);tone(260,70,.9,'sine',.16);return}
+ if(n==='boom'){hiss(1500*rate,70,.95,level);tone(120*rate,24,.8,'sine',level*.75);tone(64*rate,30,.42,'square',level*.13);setTimeout(()=>hiss(420,110,1.1,level*.3),120);return}
+ if(n==='roar'){hiss(520,250,2.3,level*.3);for(let i=0;i<16;i++)setTimeout(()=>hiss(2600+Math.random()*2600,900,.05,level*.35),Math.random()*2100);return}
+ if(n==='knock'){tone(150*rate,48,.16,'sine',level*.6);tone(310*rate,90,.07,'square',level*.12);hiss(900*rate,240,.09,level*.3);return}
+ if(n==='clang'){for(const f of [523,1187,1741,2613])tone(f*rate,f*rate*.985,.55,'triangle',level*.13);hiss(3200,900,.12,level*.4);return}
+ if(n==='skid'){hiss(1900*rate,900*rate,.5,level*.34);tone(1240*rate,760*rate,.42,'sawtooth',level*.035);return}
+ if(n==='whoosh'){hiss(260*rate,2300*rate,.36,level*.5);return}
+ if(n==='puff'){hiss(1700,380,.24,level*.4);return}
+ if(n==='pat'){hiss(760,320,.08,level*.6);tone(170,80,.06,'sine',level*.35);return}
+ if(n==='steam'){hiss(5200,2600,.7,level*.42);return}
+ if(n==='sizzle'){hiss(6800*rate,4700*rate,1.5,level*.17);for(let i=0;i<12;i++)setTimeout(()=>hiss(5200+Math.random()*2600,3400,.04,level*.24),Math.random()*1300);return}
+ if(n==='snapshot'){tone(3900,1500,.03,'square',level*.12);hiss(7600,3600,.16,level*.34);return}
+ if(n==='zap'){for(let i=0;i<9;i++)setTimeout(()=>{const f=(180+Math.random()*1900)*rate;tone(f,f*(.4+Math.random()*1.4),.05,'sawtooth',level*.12);hiss(3000+Math.random()*4000,900,.05,level*.34)},i*42);return}
+ if(n==='step'){tone(104*rate,46,.085,'sine',level*.42);hiss(700*rate,240,.055,level*.24);return}
+ if(n==='creak'){tone(210*rate,345*rate,.3,'sawtooth',level*.09);tone(318*rate,262*rate,.34,'triangle',level*.12);return}
+ if(n==='boing'){tone(140,520,.12,'triangle',level*.6);setTimeout(()=>{for(let i=0;i<5;i++)setTimeout(()=>tone(430-i*36,300-i*30,.1,'triangle',level*.34/(1+i*.4)),i*74)},90);return}
+ if(n==='neon'){tone(118*rate,121*rate,.19,'sawtooth',level*.14);tone(1900,2300,.05,'square',level*.05);return}
+ if(n==='printer'){for(let i=0;i<11;i++)setTimeout(()=>{tone(620+90*(i%3),700,.035,'square',level*.09);hiss(2600,1700,.035,level*.24)},i*58);return}
+ if(n==='boot'){tone(620*rate,625*rate,.055,'square',level*.16);return}
+ if(n==='gulp'){tone(250*rate,118*rate,.11,'sine',level*.7);return}
+ if(n==='crush'){hiss(3400,700,.17,level*.7);for(let i=0;i<4;i++)setTimeout(()=>tone(900+Math.random()*900,380,.045,'triangle',level*.3),i*34);return}
+ if(n==='sniff'){hiss(1500,3300,.17,level*.3);setTimeout(()=>hiss(1500,3900,.24,level*.36),215);return}
  if(n==='fizz'){tone(1700*rate,420,.045,'square',level*.2);hiss(7200*rate,3100,.46,level*.42);return}
  if(n==='cans'){for(let i=0;i<7;i++)setTimeout(()=>{const f=1000+Math.random()*1500;tone(f,f*.62,.07,'triangle',level*.3);tone(f*2.4,f*2,.03,'sine',level*.16)},i*52+Math.random()*34);return}
  if(n==='snap'){tone(900,90,.06,'square',level*.3);tone(230,58,.5,'triangle',level*.4);setTimeout(()=>tone(120,330,.24,'triangle',level*.22),90);return}
@@ -272,6 +292,7 @@ const start=()=>{
 }
 const enter=n=>{chapter=n;intro(order[n])}
 function intro(i,one=false){
+ summon([roster[i].id])
  level=i;quick=one;plan={mode:'story'};scoreOwner={}
  let d=roster[level]
  view('intro','<section class="brief"><div class="reelwrap">'+(i===9?poster(['amir']):film())+'</div><div class="info">'+label(episode(stageNo())+'  •  '+d.room)+
@@ -465,7 +486,7 @@ function finish(won){
  play(won?'upgrade':'crash',.75)
  const after=quick?level<8?level+1:-1:chapter<8?order[chapter+1]:-1
  const next=after>=0?button('Next • '+nameOf(roster[after].id),'nextboss'):level===9?button('Game modes','modes'):quick?button('Episodes','choose'):button('Jesse’s review','review')
- view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n,won&&curtain[n]?'-ko':'')+'</div><div>'+
+ view(won?'victory':'loss','<section class="result"><div class="spot">'+art(n,won?'-ko':'')+'</div><div>'+
  label(episode(stageNo())+'   •   '+d.room)+
  '<h2>'+nameOf(n)+(won?' <span>KO!</span>':' wins')+'</h2><p class="quip">'+(won?d.ko:d.loss)+'</p>'+
  '<p class="fine">'+(won?(best&&best>t?'Personal best   /   ':'')+seconds(t)+'   •   '+game.hp+' HP left   •   '+game.parries+' counters   •   '+game.grazes+' near misses   •   '+nf(tally(game).total)+' points':d.tip)+'</p>'+
@@ -888,6 +909,10 @@ function updateHUD(){
   scale(pounce.querySelector('i'),pounceProgress(g.jesse))
  }
  const opening=g.boss===g.sasson&&g.sasson.mode==='entrance'&&!g.result
+ // Name, rank and excuse, on a slab that slides in from the side.
+ const card=el('card'),named=!!g.arrival?.named
+ if(named&&card.hidden){card.style.setProperty('--color',e.data.color);card.innerHTML='<small>'+g.data.title+'</small><b>'+nameOf(e.type)+'</b><span>'+g.arrival.title+'</span>'}
+ if(card.hidden===named)card.hidden=!named
  hud.classList.toggle('opening',opening);hud.classList.toggle('arriving',!!g.arrival)
  el('pop').classList.toggle('title',opening&&g.banner[1]===' ')
  put(el('hint'),opening||g.result||telegraph||g.popTime||!pounce.hidden?'':tip)

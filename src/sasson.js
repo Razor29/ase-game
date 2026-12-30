@@ -1,6 +1,7 @@
 import {blocked,slide} from './arena.js'
 import {floorAt} from './layout.js'
 import {say} from './voice.js'
+import {boom,smoke,dust,confetti} from './sparks.js'
 
 const {atan2,sin,cos,min,max,abs,hypot,ceil,round}=Math
 const angle=(a,b)=>atan2(b.x-a.x,a.z-b.z)
@@ -66,7 +67,7 @@ export function stepSasson(g,dt){
  if(s.mode==='entrance'){
   // Whatever A.M.I.R. still had in the air belongs to the last scene.
   hush(g)
-  if(at(cue.smoke)){g.burst(s.host,null,26,1);g.audio('crash',.6,.5);g.shake=.05}
+  if(at(cue.smoke)){smoke(g,s.host,22,{y:.2,wide:1.1,tall:1,rise:.8,out:1.6,size:1,color:0x6b6480,ttl:2.2});dust(g,s.host,2);g.audio('crash',.6,.5);g.shake=.05}
   for(const [i,t] of cue.booms.entries())if(at(t)){
    g.audio('blam',.62+.16*i,.5-.06*i);g.shake=.05+.02*i
    if(i===2)g.pop('S  A  S  S  O  N',1.5)
@@ -84,7 +85,7 @@ export function stepSasson(g,dt){
    s.look='gold';g.audio('royal',.9,1.05);g.audio('blam',.5,1.2);g.shake=.06
    g.fx.push({x:s.x,y:s.y+.9,z:s.z,vx:.5,vz:0,vy:5.4,sweater:true,size:1.25,life:1.9,ttl:1.9})
    g.fx.push({shock:true,x:s.x,z:s.z,y:s.y,life:.365,ttl:.365})
-   g.burst(s,null,30,s.y+.7,0xffd447);g.pop('THE SWEATER IS OFF!',1.3)
+   g.burst(s,null,20,s.y+.7,0xffd447);boom(g,{x:s.x,y:s.y,z:s.z-.1},{y:.6,size:1.8,ring:false,hot:0xffd447});confetti(g,s,40,{y:.8,colors:[0xffd447,0xfff0b0,0x1c1a24],up:5,out:3});g.pop('THE SWEATER IS OFF!',1.3)
   }
   if(at(strip)){s.mode='fight';s.ghost=false;s.cd=.5;g.talker=s;g.banter='I dressed\nfor the occasion.';g.talk=1.3}
   return
@@ -172,7 +173,7 @@ function retire(g,s){
  if(range(back,g.p)<2.6||range(back,s)<1.4)Object.assign(back,stage(g))
  Object.assign(host,back,{y:floorAt(g.room,back.x,back.z),exposed:2.6,cd:2.2,flinch:0})
  g.foes=[host];g.boss=host
- g.burst({x,z},null,24,y+.6,0xffd447);g.burst(host,null,22,host.y+1)
+ boom(g,{x,y,z},{y:.5,size:1.5,ring:false,hot:0xffd447});confetti(g,{x,y,z},26,{y:.6,colors:[0xffd447,0xfff0b0,0x1c1a24],up:4});dust(g,host,1.8)
  g.fx.push({shock:true,x:host.x,z:host.z,y:host.y,life:.365,ttl:.365})
  g.heal(20);g.audio('blam',.8,.9);g.shake=.05;g.hitstop=.05
  g.talker=host;g.banter='That was my\nonly weapon.';g.talk=1.6

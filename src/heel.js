@@ -2,7 +2,7 @@
 // show: it never gets in the way of an attack you need to read.
 const {sin,PI,min,max,floor,abs}=Math
 // How long the last hit of a fight is worth watching, and when they land.
-export const curtain={yariv:{ends:3.1,lands:.98},tal:{ends:2.3,lands:.545},anyone:{ends:1.04,lands:.545}}
+export const curtain={yariv:{ends:3.1,lands:.98},tal:{ends:2.3,lands:.545},anyone:{ends:1.55,lands:.545}}
 const cries=['My heel!','Same heel!','Not the\nAchilles!','It went\n“pop”.']
 export function ouch(g,e,hard){
  e.heel=(hard?1.05:.72)*(e.enraged?1.3:1);e.heelLock=e.enraged?2.1:3

@@ -6,6 +6,8 @@ import {react} from './banter.js'
 import {flair} from './style.js'
 import {spill} from './cans.js'
 import {comment} from './voice.js'
+import {boom} from './sparks.js'
+import {splash,zing,trail} from './flourish.js'
 
 const {sin,cos,hypot,abs,min,max,atan2,PI,round,random}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -27,7 +29,7 @@ export function trickShot(g){
 }
 export function sendBack(g,s){
  s.back=true;s.hatch=0;s.age=0;s.bounce=0;s.returns=(s.returns||0)+1
- g.burst(s,null,8,s.y,0x40ffff);g.audio('ping',.64,1.4)
+ g.burst(s,null,8,s.y,0x40ffff);zing(g,s,0x40ffff);g.audio('ping',.64,1.4)
  g.parries++;g.hit=.13;g.hitstop=.032
  flair(g,.45+.2*s.returns,200*s.returns)
  if(s.task)comment(g,'back',11)
@@ -37,7 +39,7 @@ export function sendBack(g,s){
 export function popShot(g,s,quiet=false){
  if(s.gone)return
  s.gone=true
- g.burst(s,null,6,s.y,s.mail?0xffd45c:0xc78bff)
+ g.burst(s,null,6,s.y,s.mail?0xffd45c:0xc78bff);zing(g,s,s.mail?0xffd45c:0xc78bff)
  if(s.mail){g.director.popped(s);return}
  if(s.can){g.audio('fizz',.5,1.2);g.burst(s,null,12,s.y+.1,0xf6e3c4);g.fx.push({splat:true,x:s.x,z:s.z,y:s.y-.2,size:1.1,life:.8,ttl:.8});spill(g,{x:s.x,z:s.z,y:s.y},1,{y:.1,up:4,ttl:1.4})}
  if(!quiet){g.audio('ping',.3,1.7);g.hit=.09}
@@ -84,7 +86,7 @@ function lobStep(g,s,dt){
  s.vx=(s.x-x)/dt;s.vz=(s.z-z)/dt
  if(t<1)return true
  g.fx.push({shock:true,small:s.r,x:s.x,z:s.z,y:s.ty,life:.3,ttl:.3})
- g.burst({x:s.tx,z:s.tz},null,9,s.ty+.25,s.puddle?0x7fe4ff:s.can?0xf6e3c4:0xffb354)
+ splash(g,s)
  if(s.can)g.fx.push({splat:true,x:s.tx,z:s.tz,y:s.ty,size:s.r*2.1,life:.9,ttl:.9})
  g.audio(s.puddle?'bottle':s.can?'fizz':s.skip?'ping':'crash',.34,s.puddle?.8:1.6)
  const d=hypot(p.x-s.tx,p.z-s.tz)
@@ -155,7 +157,7 @@ function advance(g,s,dt,newborn){
   s.vx=(e.x-s.x)*v/d;s.vz=(e.z-s.z)*v/d
   s.y+=dt*(e.y+1.16-s.y)*6
  }
- drift(s,dt)
+ drift(s,dt);trail(g,s,dt)
  const hit=blocked(room,start,s,s.wave?.34:.08,start.y,s.y)
  if(hit){
   smash(g,hit.block,s.wave||s.back?3:1,s)
@@ -190,7 +192,7 @@ export function volley(g,dt){
 function blast(g,r,direct){
  const {x,y,z}=r,t=g.tune,{p}=g
  g.fx.push({shock:true,x,z,y:floorAt(g.room,x,z,0,y+.2),life:.365,ttl:.365})
- g.burst({x,z},null,16,y+.2,0xffd772)
+ boom(g,{x,y:0,z},{y:y+.2,size:1.9,ring:false,hot:0xffd772})
  for(let i=0;i<9;i++)g.fx.push({sheet:true,x,y:y+.3,z,vx:sin(i*2.4)*(1.2+i%3),vz:cos(i*2.4)*(1.2+i%3),vy:2+i%4*.7,life:.8,ttl:.8})
  g.audio('crash',.6,.9);g.audio('blam',.62,.82);g.shake=max(g.shake,.075)
  const bonus=t.power*(g.high?2:!p.grounded?1.5:1)

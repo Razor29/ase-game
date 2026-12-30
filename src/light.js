@@ -13,6 +13,7 @@ export function lampsFor(g){
   add(s,s.x,s.y+.15,s.z,toneOf(s),3.4+4*min(1,s.size||.5),4.6)
  }
  for(const b of g.fx)if(b.shock)add(b,b.x,(b.y||0)+.9,b.z,warm,30*(b.ttl/b.life)**1.5*(b.small?.4:1),9.5)
+ if(g.arrival)for(const l of g.arrival.lights)add(l.on,l.x,l.y,l.z,l.color,l.power,l.reach)
  for(const r of g.rockets)add(r,r.x,r.y,r.z,warm,5,4.5)
  for(const e of g.foes){
   if(e.burnt>0)add(e,e.x,e.y+1.7,e.z,amber,7+2*sin(t*9),6)

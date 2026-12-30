@@ -157,12 +157,32 @@ export function actionPose(e,beat){
  if(strike)return strike>.115?4:5
  return recover>.38?5:recover>.19?6:recover?7:0
 }
+// Squash, stretch and lean. Crouch before anything big, overshoot after it,
+// and nobody ever stands perfectly still.
+const acrobats=['michael','yaron','gal','yariv','sean']
 export function motion(e,beat,t,frame){
  const run=e.speed>.4&&!e.wind&&!e.recover
  const jump=e.type==='michael'||e.type==='yaron'
  const drive=e.rush?sin(PI*e.rush/.49):0
  const up=jump&&!run?(frame===3&&e.wind?max(0,beat-.86)*1.77:frame===4?.24:frame===5?.089:0):0
- const breath=run?.029*Math.abs(sin(e.stride*2*PI)):.014*(1+sin(t*4.9))
- const squash=e.wind?-.038*sin(PI*beat):e.strike*.14-e.hit*.31
- return {up:breath+up+drive*.13,tilt:(run?-e.dir*.046*min(1,e.speed/3):0)+e.hit*.62*e.turn,scale:squash}
+ const stride=Math.abs(sin(e.stride*2*PI)),side=e.turn||1
+ const breath=run?.055*stride:.014*(1+sin(t*4.9))
+ let scale=run?.05*(stride-.55):.013*sin(t*2.7+(e.slot||0)),tilt=run?-e.dir*(.066*min(1,e.speed/3)+.02*sin(e.stride*2*PI)):.013*sin(t*1.6+(e.slot||0)*2)
+ if(e.wind){
+  const loose=max(0,(beat-.8)*5)
+  scale=-.085*min(1,beat*2.4)*(1-loose)+.095*loose;tilt=side*.045*min(1,beat*2)*(1-1.6*loose)+.017*sin(t*68)*max(0,beat-.5)
+ }else if(e.strike){
+  const k=min(1,e.strike/.24)
+  scale=.14*k*cos((1-k)*5.5);tilt-=side*.085*k
+ }
+ const landed=t-(e.landAt??-9)
+ if(landed<.6)scale-=.26*Math.exp(-landed*8.5)*cos(landed*20)
+ if(e.flight){const f=e.flight.t;scale=.17*max(0,1-f*3.4)+.1*max(0,(f-.72)*3.5)}
+ return {up:breath+up+drive*.13,tilt:tilt+e.hit*.62*side,scale:scale-e.hit*.6}
+}
+// Half of them can do a somersault, and they would like you to know it.
+export function tumbling(e){
+ const f=e.flight.t,way=e.dir<0?1:-1
+ if(!acrobats.includes(e.type)||e.reserve)return (e.type==='amir'?.1:.24)*sin(PI*2*f)
+ const k=min(1,max(0,(f-.14)/.7));return way*2*PI*k*k*(3-2*k)
 }

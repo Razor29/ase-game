@@ -1,4 +1,5 @@
 import {floorAt} from './layout.js'
+import {meltdown} from './flourish.js'
 // Everyone has a limit. Keep the pressure on and a boss burns out: whatever
 // they were about to do is cancelled, and they are yours for two seconds.
 const {max,min,hypot,sin,cos,round}=Math
@@ -14,7 +15,7 @@ function burn(g,e){
  Object.assign(e,{load:0,burnt:out,breaks:(e.breaks||0)+1,exposed:out,recover:0,wind:0,rush:0,strike:0,anim:0,release:0,muzzle:0,pulse:0,speed:0,flinch:0,heel:0,preview:null,echo:null,route:null,move:'',double:false,zones:[]})
  e.y=floorAt(g.room,e.x,e.z,0,e.y+.1)
  g.queued=g.queued.filter(q=>q.owner!==e);g.shots=g.shots.filter(s=>s.owner!==e||s.back||s.disc)
- g.fx.push({shock:true,x:e.x,z:e.z,y:e.y,life:.365,ttl:.365});g.burst(e,null,26,e.y+1.1,0xffa030)
+ g.fx.push({shock:true,x:e.x,z:e.z,y:e.y,life:.365,ttl:.365});meltdown(g,e)
  g.pop('BURNOUT!   •   DASH INTO THEM',1.5);g.audio('upgrade',.7,.6);g.audio('blam',.6,.7)
  g.hitstop=.07;g.shake=max(g.shake,.06);g.dash=0;g.talk=0
 }

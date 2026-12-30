@@ -1,5 +1,6 @@
 import {floorAt} from './layout.js'
 import {blocked} from './arena.js'
+import {thump,scuff} from './flourish.js'
 const {max,min,hypot,abs,sin,PI}=Math
 export function jump(g,dt){
  const p=g.p
@@ -28,7 +29,7 @@ export function fall(g,dt){
  const floor=floorAt(g.room,p.x,p.z,.29,prev+(p.grounded?.21:.012))
  if(p.y<=floor||p.grounded&&prev-floor<.212){
   if(!p.grounded&&p.vy<-3.4){
-   g.land=.205;g.audio('land',min(.42,-p.vy*.03))
+   g.land=.205;g.audio('land',min(.42,-p.vy*.03));scuff(g,{x:p.x,y:floor,z:p.z},min(1.5,-p.vy*.13))
   }
   p.y=floor;p.vy=0;p.grounded=true
  }else p.grounded=false
@@ -74,6 +75,7 @@ export function startVault(g,retreat){
  // traversal and the scripted phase change keep their own timings.
  const hop=e.obscured>1.9?min(1.55,max(.81,hypot(to.x-e.x,to.z-e.z)/4.35)):.81
  e.flight={from:{x:e.x,y:e.y,z:e.z},to,t:0,duration:retreat?.95:hop,retreat}
+ e.leapAt=g.time;thump(g,e,1.1)
  g.audio('launch')
 }
 export function vault(g,dt){
@@ -85,6 +87,7 @@ export function vault(g,dt){
  if(t===1){
   e.y=to.y;e.flight=null;e.perch=f.retreat
   e.move='';e.cd=.55;e.recover=.43;e.exposed=.49
-  g.audio('land',.48);g.burst(e,null,14,e.y+.12,e.data.color)
+  e.landAt=g.time;g.audio('land',.48);thump(g,e,e.type==='amir'?2:1.3)
+  if(e.type==='amir')g.shake=max(g.shake,.05)
  }
 }

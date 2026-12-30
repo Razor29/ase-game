@@ -9,7 +9,7 @@ import {lampsFor} from './src/light.js'
 import {beats as film,warp,pan} from './src/opening.js'
 import {Board,cleanName,isPublic,address,publicKey} from './src/board.js'
 import {ladder,signup} from './src/pages.js'
-import {statSync,readFileSync} from 'node:fs'
+import {statSync,readFileSync,existsSync} from 'node:fs'
 import {MouseLook} from './src/mouse.js'
 import {Score,trackFor,screenTrack} from './src/score.js'
 import {alignedDisc} from './src/frisbee.js'
@@ -1185,4 +1185,64 @@ test('the setup script opens two doors and no more',()=>{
  assert.deepEqual([...sql.matchAll(/^grant (\w+)[^;]*to ([\w, ]+);/gm)].map(m=>m[1]+' '+m[2]),['usage anon','execute anon','execute anon'])
  assert.equal([...sql.matchAll(/set search_path = ''/g)].length,4)
  assert.match(sql,/>= 300 then\s+raise sqlstate 'PT429'/,'a busy board must not look like a refusal')
+})
+
+// ---- Entrances, version two: a scene per boss, and a lot of smoke.
+import {acts as scenes} from './src/acts.js'
+import {mote,sparks,boom,dust,zap,confetti} from './src/sparks.js'
+import {mood,downfall,wreck} from './src/flourish.js'
+import {motion,tumbling} from './src/dressing.js'
+test('Every boss has a scene of its own, a sheet of poses and a beaten portrait',()=>{
+ for(const {id} of roster){
+  assert.equal(typeof scenes[id],'function',id)
+  assert.ok(existsSync('assets/enter-'+id+'.webp'),id);assert.ok(existsSync('gifs/'+id+'-ko.gif'),id)
+ }
+ for(const f of ['fx','sets','ev'])assert.ok(existsSync('assets/'+f+'.webp'))
+})
+test('Entrances run about five seconds, stay finite and tidy, and hand the boss back on the mark',()=>{
+ for(const [l,{id}] of roster.entries()){
+  const g=new Run(l,{play(){},song(){},finish(){}},{entrance:true});let t=0,most=0,named=0
+  assert.ok(g.arrival,id)
+  const home=[g.arrival.x,g.arrival.z]
+  for(;g.arrival&&t<9;t+=1/60){
+   g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0});most=Math.max(most,g.fx.length);named=g.arrival?.named||named
+   for(const b of g.fx)assert.ok(Number.isFinite(b.x+b.y+b.z+(b.size||0)),id+' '+(b.mote||''))
+   for(const v of [g.boss.x,g.boss.y,g.boss.z])assert.ok(Number.isFinite(v),id)
+  }
+  assert.ok(t>4.8&&t<5.6,id+' '+t);assert.ok(named,id);assert.ok(most<=560,id+' '+most)
+  if(home.every(Number.isFinite))assert.ok(Math.hypot(g.boss.x-home[0],g.boss.z-home[1])<.7,id)
+  assert.equal(g.hp,g.maxHP)
+ }
+ assert.ok(beats.end>4.5&&beats.end<6)
+})
+test('Skipping at any moment leaves a clean fight behind',()=>{
+ for(const [l,{id}] of roster.entries())for(const at of [.4,1.6,2.8,4.3]){
+  const g=new Run(l,{play(){},song(){},finish(){}},{entrance:true})
+  while(g.arrival&&g.arrival.t<at)g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0})
+  g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0,fire:true});g.trigger?.({fire:true,mx:0,my:0})
+  for(let i=0;i<30;i++)g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0})
+  assert.ok(!g.arrival,id+' '+at);assert.ok(Number.isFinite(g.boss.x+g.boss.z));assert.ok(g.boss.hp>0)
+ }
+})
+test('Sparks never pile up, and never decide a fight',()=>{
+ const g=new Run(2,{play(){},song(){},finish(){}},{}),hp=[g.hp,g.boss.hp]
+ for(let i=0;i<60;i++){boom(g,g.boss);dust(g,g.boss);zap(g,g.boss);sparks(g,g.boss,20);confetti(g,g.boss,20);downfall(g,g.boss);mood(g,g.boss,1/60)}
+ wreck(g,g.room.blocks[0]);assert.ok(g.fx.length<=560,'crowd '+g.fx.length);assert.deepEqual([g.hp,g.boss.hp],hp)
+ assert.equal(mote(g,'pixel',g.boss),undefined)
+ g.introTime=0;g.protection=99;g.boss.cd=99;for(let i=0;i<200;i++)g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0})
+ assert.ok(g.fx.length<40,'left '+g.fx.length)
+})
+test('Nobody stretches out of shape, whatever they are doing',()=>{
+ for(const type of [...roster.map(r=>r.id)])for(const s of [{},{wind:.3},{strike:.24},{rush:.4},{speed:4},{hit:.089},{landAt:0},{flight:{t:.5}}])for(let t=0;t<2;t+=.07){
+  const e={type,wind:0,strike:0,rush:0,speed:0,hit:0,recover:0,stride:t*2,dir:1,turn:1,slot:0,...s},m=motion(e,Math.min(1,t),t,0)
+  assert.ok(Math.abs(m.scale)<.34&&Math.abs(m.tilt)<.4&&m.up>=0&&m.up<.6,JSON.stringify([type,s,m]))
+  if(e.flight)assert.ok(Number.isFinite(tumbling(e)))
+ }
+ for(const type of ['michael','sean'])assert.ok(Math.abs(Math.abs(tumbling({type,dir:1,flight:{t:1}}))-2*Math.PI)<1e-9)
+})
+test('The quickest tap skips an entrance, and costs no ammo',()=>{
+ const g=new Run(1,{play(){},song(){},finish(){}},{entrance:true}),idle={x:0,y:0,mx:0,my:0,turn:0}
+ for(let i=0;i<60;i++)g.step(1/60,{...idle})
+ assert.ok(g.arrival);g.trigger({...idle});assert.equal(g.rounds,0)
+ g.step(1/60,{...idle});assert.equal(g.arrival,null);assert.equal(g.ammo,g.cap)
 })

@@ -81,6 +81,12 @@ export function look(g,project){
  if(!still)out.split=.05*hurt**2+.09*k**2+.035*min(1,g.rush/.235)
  if(hurt)out.edge[3]=.38*hurt**1.5
  else if(g.hp>0&&g.hp<=g.maxHP*.25&&!g.result)out.edge[3]=still?.2:.16+.13*Math.sin(g.time*6.5)**8
+ const a=g.arrival
+ if(a&&!still)out.split=max(out.split,a.split||0)
+ if(a?.dark>.01){
+  const at=project(a.spot.x,a.spot.y,a.spot.z)
+  if(at)out.spot=[at.x,at.y,a.spot.r,a.dark]
+ }
  const fall=e.hp<=0&&g.result==='win'?min(1,(g.time-(e.downAt??g.time))*3):0
  if(fall||e.burnt>0){
   const at=project(e.x,e.y+.7,e.z)

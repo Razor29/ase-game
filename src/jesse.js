@@ -1,5 +1,6 @@
 import {blocked} from './arena.js'
 import {floorAt} from './layout.js'
+import {dust,smoke,trickle} from './sparks.js'
 
 const {abs,atan2,sin,cos,min,max,hypot}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -81,6 +82,7 @@ export function stepJesse(g,dt){
  if(j.mark)j.mark.y=floorAt(g.room,j.mark.x,j.mark.z,.29,j.mark.y+.01)
  if(mode==='run'||mode==='pounce'){
   j.x=from.x+(to.x-from.x)*t;j.z=from.z+(to.z-from.z)*t
+  if(mode==='run')trickle(j,'paws',9,dt,()=>smoke(g,j,1,{y:.05,wide:.1,tall:.02,rise:.3,out:.7,size:.2,color:0xcdb28d,alpha:.45,ttl:.4}))
   const arc=4*t*(1-t)
   if(mode==='pounce')j.y=max(ground(),from.y+(to.y-from.y)*t+.81*arc)
   else{
@@ -100,7 +102,7 @@ export function stepJesse(g,dt){
  }
  const hit=inPounce(g)&&!g.shield&&!g.rush&&!g.protection
  j.mark=null;j.mode='rest';j.t=0;j.duration=1.24;j.hug=hit
- g.burst(j,null,9,j.y+.14,0xff76bb)
+ g.burst(j,null,9,j.y+.14,0xff76bb);dust(g,{x:j.x,y:ground(),z:j.z},.9)
  g.audio('land',.34,1.47)
  if(hit){
   g.damage(12,false,from)

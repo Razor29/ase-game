@@ -1,3 +1,4 @@
+import {cue} from './sasson.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -269,6 +270,10 @@ export function viewWeapon(renderer,g,aspect){
  o.root.scale.setScalar(.94*size)
  o.root.rotation.set(.082+kick*(heavy?.27:.13)-drop*.06+lift,.171+drop*.36+sway,roll,'YXZ')
  o.root.position.set((.158+.009*sin(b)*w+sway*.52-drop*.014+.03*jolt+.035*sprint)*size*min(1,aspect*1.12),-.185*size-.029*flight-.048*landing-.086*impact-(1-size)*.155-.097*swap-.018*drop+.008*sin(2*b)*w+.003*sin(2.3*t)-lift-.049*sprint+.004*spring-.011*pump,(-.483+kick*(heavy?.058:.031))*max(.82,size))
+ // Hands down while somebody is making an entrance, and up in time for it.
+ const s=g.sasson,down=g.arrival?1-max(0,min(1,(g.arrival.t-4.72)/.42)):s?.mode==='entrance'?min(1,s.t/.35)*(1-max(0,min(1,(s.t-cue.fight+.5)/.42))):0,low=down*down*(3-2*down)
+ if(low>.995)return
+ o.root.position.y-=low*.42*size;o.root.rotation.x-=low*.75;o.root.rotation.z-=low*.35
  o.slide.position.z=kick*.06+drop*.055
  o.feed.position.set(-drop*.045,-pow(drop,3)*.19,.016*drop)
  o.arm.position.z=pump*.092+drop*.047
