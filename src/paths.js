@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {film,veil} from './spare.js'
 import {foresee} from './foresight.js'
 import {floorAt} from './layout.js'
 import {tones,toneOf} from './telegraph.js'
@@ -20,14 +21,14 @@ function road(maps){
  const at=new T.BufferAttribute(new Float32Array(most*6),3),uv=new T.BufferAttribute(new Float32Array(most*4),2),index=[]
  for(let i=0;i<most-1;i++)index.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
  geo.setAttribute('position',at);geo.setAttribute('uv',uv);geo.setIndex(index)
- const m=new T.Mesh(geo,new T.MeshBasicMaterial({map:maps.road,transparent:true,depthWrite:false,side:T.DoubleSide,color:tones.dodge}))
+ const m=new T.Mesh(geo,film({map:maps.road,side:T.DoubleSide,color:tones.dodge}))
  m.frustumCulled=false;m.renderOrder=2
  return m
 }
 export function shotPath(maps){
  const root=new T.Group(),line=road(maps)
  // Closes in on the shot itself, so you can tell which one to worry about.
- const lock=new T.Sprite(new T.SpriteMaterial({map:maps.ring,transparent:true,depthWrite:false,color:tones.dodge,blending:T.AdditiveBlending}))
+ const lock=new T.Sprite(veil({map:maps.ring,color:tones.dodge,blending:T.AdditiveBlending}))
  lock.renderOrder=4;root.add(line,lock)
  let drawn=0,wide=0
  function lay(g,path,w){

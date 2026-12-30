@@ -71,8 +71,9 @@ export function radar(g,el,fov){
 }
 // Screen-space motion lines at the edge leave the aiming area clear.
 export function rushLines(g,canvas){
- canvas.hidden=!g.rush&&!g.focus&&!g.result
- if(canvas.hidden)return
+ const quiet=!g.rush&&!g.focus&&!g.result
+ if(canvas.hidden!==quiet)canvas.hidden=quiet
+ if(quiet)return
  const c=canvas.getContext('2d')
  const win=g.result==='win'
  const k=win?min(1,g.slow*2):g.focus?g.focus/.49:sin(g.rush/.235*PI)
@@ -97,7 +98,8 @@ export function rushLines(g,canvas){
 // Only shots that are going to hit you get one: red, and longer the sooner.
 export function threats(g,canvas,fov){
  const c=canvas.getContext('2d'),{p}=g
- c.clearRect(0,0,512,512)
+ if(canvas.marked)c.clearRect(0,0,512,512)
+ canvas.marked=false
  if(g.result||g.introTime)return
  c.save();c.translate(256,256);c.lineCap='round'
  for(const s of g.shots){
@@ -113,7 +115,7 @@ export function threats(g,canvas,fov){
   if(fate&&!fate.hit&&!fate.aiming)continue
   const k=fate?.hit?1-min(1,fate.t/1.6):1-d/11,w=.05+.13*k
   c.globalAlpha=.35+.65*k;c.lineWidth=6+13*k;c.strokeStyle=fate?.hit?css(tones.dodge):css(toneOf(s))
-  c.beginPath();c.arc(0,0,206,a-PI/2-w,a-PI/2+w);c.stroke()
+  c.beginPath();c.arc(0,0,206,a-PI/2-w,a-PI/2+w);c.stroke();canvas.marked=true
  }
  c.restore()
 }

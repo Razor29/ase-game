@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {twin} from './sheets.js'
 // Draws whatever the scene in acts.js says is on the stage right now.
 const {sin,cos,PI,max,atan2,hypot}=Math
 // How much bigger than a normal drawing each entrance sheet was packed.
@@ -37,7 +38,7 @@ export function drawStage(a,{put,flat,plate,maps,clouds,rendered,wanted,scene}){
   if(d.flat){
    let o=rendered.get(key)
    if(!o){
-    o=new T.Group();scene.add(o);rendered.set(key,o);o.map=flat(o,maps[d.flat].clone(),d.color??0xffffff,1);o.map.material.map.needsUpdate=true
+    o=new T.Group();scene.add(o);rendered.set(key,o);o.map=flat(o,twin(maps[d.flat]),d.color??0xffffff,1)
     if(d.add)o.map.material.blending=T.AdditiveBlending
    }
    wanted.add(key);o.position.set(d.x,d.y,d.z);o.map.scale.set(d.w,max(.001,d.d),1);o.map.material.opacity=d.alpha??1;o.map.renderOrder=d.order??0

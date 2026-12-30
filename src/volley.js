@@ -5,7 +5,7 @@ import {glide,drift,rebound,pass,reachOf} from './foresight.js'
 import {react} from './banter.js'
 import {flair} from './style.js'
 import {spill} from './cans.js'
-import {comment} from './voice.js'
+import {comment,say} from './voice.js'
 import {boom} from './sparks.js'
 import {splash,zing,trail} from './flourish.js'
 
@@ -33,13 +33,14 @@ export function sendBack(g,s){
  g.parries++;g.hit=.13;g.hitstop=.032
  flair(g,.45+.2*s.returns,200*s.returns)
  if(s.task)comment(g,'back',11)
- g.pop(s.paper?'SIGNED BY THE COW!':s.task?'REASSIGNED!':s.fetch?'GOOD THROW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
+ g.pop(s.paper?'SIGNED BY THE COW!':s.task?'REASSIGNED!':s.award?'AWARD RETURNED!':s.fetch?'GOOD THROW!':s.ball?s.returns>1?'RALLY  ×'+s.returns:'RETURN SERVE!':'CANCEL SUBSCRIPTION!',.65)
 }
 // Anything small enough to shoot out of the air ends here.
 export function popShot(g,s,quiet=false){
  if(s.gone)return
  s.gone=true
- g.burst(s,null,6,s.y,s.mail?0xffd45c:0xc78bff);zing(g,s,s.mail?0xffd45c:0xc78bff)
+ if(s.agent)g.fx.push({icon:'red3',x:s.x,y:s.y+.1,z:s.z,vx:random()-.5,vz:random()-.5,vy:2.4,size:.8,life:.6,ttl:.6})
+ g.burst(s,null,6,s.y,s.mail?0xffd45c:s.agent?0xff5a4a:0xc78bff);zing(g,s,s.mail?0xffd45c:0xc78bff)
  if(s.mail){g.director.popped(s);return}
  if(s.can){g.audio('fizz',.5,1.2);g.burst(s,null,12,s.y+.1,0xf6e3c4);g.fx.push({splat:true,x:s.x,z:s.z,y:s.y-.2,size:1.1,life:.8,ttl:.8});spill(g,{x:s.x,z:s.z,y:s.y},1,{y:.1,up:4,ttl:1.4})}
  if(!quiet){g.audio('ping',.3,1.7);g.hit=.09}
@@ -149,6 +150,7 @@ function advance(g,s,dt,newborn){
    const n=round((s.paper?72:s.ball?54+36*(s.returns-1):38)*g.tune.returns*g.tune.power)
    g.burst(s,null,12,s.y,0x52ecff);g.hurt(n,true,e)
    if(s.paper)g.as(e,()=>react(g,'signed',true))
+   if(s.award&&!g.result){g.pop('AWARD REVOKED   −'+n,1);say(g,'s-medal')}
    if(s.returns>1&&!g.result)g.pop('MATCH POINT   −'+n,.9)
    g.audio('blam',.49,1.34);g.shake=.041;e.exposed=max(e.exposed,.48)
    return false

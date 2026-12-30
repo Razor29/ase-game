@@ -204,13 +204,13 @@ export function structure(g,{scene,mat,maps,canvas,surface,machines,shadows}){
   c.lineWidth=8;c.strokeStyle=gold;c.stroke();c.fillStyle=ivory
   c.textAlign='center';c.font='96px Impactful';c.fillText('2×',96,136)
  })
- const badge=geo(new T.CircleGeometry(.435,32))
+ const badge=geo(mergeGeometries([new T.CircleGeometry(.435,32).translate(0,0,.067),new T.CircleGeometry(.435,32).translate(0,0,.067).rotateY(PI)]))
  const cash=mat({map:token}),coin=geo(new T.CylinderGeometry(.46,.46,.125,24).rotateX(PI/2)),coinMetal=material({color:gold,emissive:0x7c3402,flatShading:true})
  for(const item of room.prizes){
   const {x,z,y}=item
   const root=new T.Group();scene.add(root);root.position.set(x,0,z)
   mesh(coinMetal,coin,0,0,0,root)
-  for(const s of [-1,1])mesh(cash,badge,0,0,.067*s,root).rotation.y=s<0?PI:0
+  mesh(cash,badge,0,0,0,root)
   glow(gold,0,0,0,2.66,.67,root)
   flat(pool,x,y+.032,z,2.2,2.2)
   machines.push(t=>{

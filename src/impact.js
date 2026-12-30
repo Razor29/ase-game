@@ -26,7 +26,7 @@ function cuddle(c,age){
 // Split from the side where the rim made contact. Only the peripheral
 // shards persist, so the next flight stays visible through the centre.
 export function drawImpact(g,canvas,stamp){
- stamp.hidden=!g.denied
+ if(stamp.hidden===!!g.denied)stamp.hidden=!g.denied
  if(g.denied){
   const label=g.paperStamp?'פג תוקף':'DENIED'
   if(stamp.textContent!==label){
@@ -37,8 +37,9 @@ export function drawImpact(g,canvas,stamp){
   stamp.style.opacity=Math.min(.95,3*t)
  }
  const j=g.jesse,hug=j?.mode==='rest'&&j.hug&&j.t*j.duration<.6
- canvas.hidden=!g.impact&&!g.stinger&&!hug
- if(canvas.hidden)return
+ const quiet=!g.impact&&!g.stinger&&!hug
+ if(canvas.hidden!==quiet)canvas.hidden=quiet
+ if(quiet)return
  const c=canvas.getContext('2d'),k=g.impact/.45,t=1-k
  c.clearRect(0,0,1280,720)
  if(hug)cuddle(c,j.t*j.duration)

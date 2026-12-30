@@ -3,16 +3,20 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {structure} from './structure.js'
 import {floorAt} from './layout.js'
 import {pounceProgress} from './jesse.js'
-import {cue} from './sasson.js'
+import {cue,closeup} from './sasson.js'
+import {angle,delta} from './combat.js'
 import {drawStage,stageMaps,zooms} from './stage.js'
 import {atlas,particles} from './particles.js'
+import {film,veil,quad,shape,scrap,samples} from './spare.js'
+import {motes} from './motes.js'
+import {shelve,borrow,twin,packing,stock,file} from './sheets.js'
 import {pathMaps,shotPath} from './paths.js'
 import {foresee} from './foresight.js'
 import {entranceMaps,bigEntrance,sassonPose} from './entrance.js'
 import {paw} from './paw.js'
 import {collapse,hopping} from './heel.js'
 import {sceneFrame,board} from './skits.js'
-import {viewWeapon} from './weapon.js'
+import {viewWeapon,prepareWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
 import {certificate,fanPapers,flyingPaper} from './certificates.js'
 import {ordnance} from './ordnance.js'
@@ -25,8 +29,7 @@ import {telegraphMaps,aimLines,landing,shockRing,toneOf,tones} from './telegraph
 const {min,max,cos,sin,floor,PI}=Math
 const white=0xffffff
 const loader=new T.TextureLoader(),maps={},rendered=new Map(),labels=new Map()
-let props=[],machines=[],scene,renderer,cam,surface=[],materials=[],textures=[],batches,shadows,ticker
-const img=name=>'assets/'+name+'.webp'
+let machines=[],scene,renderer,cam,surface=[],materials=[],textures=[],batches,shadows,ticker
 function normal(t){t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return t}
 function canvas(w,h,fn){
  const el=document.createElement('canvas');el.width=w;el.height=h
@@ -34,21 +37,28 @@ function canvas(w,h,fn){
  const tex=normal(new T.CanvasTexture(el));textures.push(tex);return tex
 }
 function sub(t,x,y,w,h){
- const copy=t.clone();copy.repeat.set(w,h);copy.offset.set(x,1-y-h);return normal(copy)
+ const copy=twin(t);copy.twin=false;copy.repeat.set(w,h);copy.offset.set(x,1-y-h);return borrow(t,copy)
 }
 async function texture(name){
  for(let attempt=0;attempt<3;attempt++){
-  try{return await loader.loadAsync(img(name))}
+  try{return await loader.loadAsync(file(name))}
   catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))}
  }
 }
-export const ready=Promise.all(['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','fx','sets','ev','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot'].map(async n=>{
- const t=normal(await texture(n))
+// How much of the picture box is in, from 0 to 1.
+let arrived=0,expected=1
+export const progress=()=>arrived/expected
+const sheetNames=['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','fx','sets','ev','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot','red','cape']
+expected=sheetNames.length
+export const ready=Promise.all(sheetNames.map(async n=>{
+ const t=normal(await texture(n));shelve(n,t);arrived++
  if(names.includes(n)||n==='jesse'||n==='reserve')for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n.startsWith('show-'))for(let i=0;i<6;i++)maps[n+i]=sub(t,(i%3)/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='gags'){maps.gagArt=t.image;for(let i=0;i<9;i++)maps['gag'+i]=sub(t,i%3/3+.002,floor(i/3)/3+.002,1/3-.004,1/3-.004)}
  else if(n==='shots')for(let i=0;i<16;i++)maps['s'+i]=sub(t,i%4*.25+.002,floor(i/4)*.25+.002,.246,.246)
- else if(n==='sasson'){for(let i=0;i<16;i++)maps['sasson'+i]=sub(t,i%5*.2+.001,floor(i/5)*.25+.001,.198,.248);maps.sweater=sub(t,.201,.751,.198,.248)}
+ else if(n==='sasson'){for(let i=0;i<30;i++)maps[i===16?'sweater':'sasson'+i]=sub(t,i%6/6+.001,floor(i/6)*.2+.001,1/6-.002,.198)}
+ else if(n==='red')for(let i=0;i<10;i++)maps['red'+i]=sub(t,i%5*.2+.001,floor(i/5)*.5+.001,.198,.498)
+ else if(n==='cape')for(let i=0;i<8;i++)maps[n+i]=sub(t,i%4*.25+.001,floor(i/4)*.5+.001,.248,.498)
  else if(n==='fx')maps.atlas=atlas(t.image)
  else if(n==='sets')for(let i=0;i<6;i++)maps['set'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
  else if(n==='doors')for(let i=0;i<6;i++)maps['door'+i]=sub(t,i%3/3+.001,floor(i/3)*.5+.001,1/3-.002,.498)
@@ -264,7 +274,7 @@ function build(g,scene){
    })
   })
  }
- const led=canvas(2048,72,()=>{})
+ const led=canvas(2048,72,()=>{});led.wrapS=T.RepeatWrapping
  ticker={tex:led,last:''}
  const crawl=mat({map:led})
  // Four facades. Side galleries recede behind cabinets, sports ropes or flight windows.
@@ -343,14 +353,6 @@ function build(g,scene){
   if(n===4||n===5||n===9){
    box(black,0,.43,-4.76,9.55,.43,.49)
    box(rim,0,.59,-4.498,9.55,.035,.024)
-   for(let j=0;j<7;j++){
-    let parcel=new T.Sprite(new T.SpriteMaterial({map:maps[n===4?3:n===9?'s2':5],transparent:true}))
-    materials.push(parcel.material);scene.add(parcel);parcel.scale.setScalar(.44)
-    machines.push(t=>{
-     let x=((j*1.19+t*.94)%8.33)-4.165
-     parcel.position.set(x*cos(a)-4.67*sin(a),.83+(n===4?max(0,sin(x*3))**6*.75:0),-x*sin(a)-4.67*cos(a))
-    })
-   }
   }
   if(n===6||n===0)for(let x of [-3.74,3.74]){
    column(metal,x,3.76,-4.59,.026,1.08)
@@ -366,28 +368,45 @@ function build(g,scene){
    box(rim,x,4.05,-2.31,.108,.04,5.3)
   }
  }
+ if(n===4||n===5||n===9){
+  // A parade of parcels along the walls, all in the same wrapping.
+  const wrap=new T.SpriteMaterial({map:maps[n===4?3:n===9?'s2':5],transparent:true});materials.push(wrap)
+  for(let k=0;k<28;k++){
+   const a=floor(k/7)*PI/2,parcel=new T.Sprite(wrap);scene.add(parcel);parcel.scale.setScalar(.44)
+   machines.push(t=>{
+    const x=((k%7*1.19+t*.94)%8.33)-4.165
+    parcel.position.set(x*cos(a)-4.67*sin(a),.83+(n===4?max(0,sin(x*3))**6*.75:0),-x*sin(a)-4.67*cos(a))
+   })
+  }
+ }
  const glint=canvas(64,64,c=>{
   let gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#ffffff');gr.addColorStop(.18,'#ffffff80');gr.addColorStop(1,'#ffffff00')
   c.fillStyle=gr;c.fillRect(0,0,64,64)
  })
- props=[]
- delete maps.area;delete maps.mark;delete maps.lane
+ const dust=[]
+ delete maps.area;delete maps.debris;delete maps.mark;delete maps.lane
  for(let i=0;i<88;i++){
-  let high=i<16,o=new T.Sprite(new T.SpriteMaterial({map:glint,color,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
-  let a=i*PI/8,x=high?4.37*cos(a):Math.random()*9-4.5,z=high?4.37*sin(a):Math.random()*9-4.5
-  materials.push(o.material);scene.add(o);o.position.set(x,0,z);o.scale.setScalar(high?.98:.02+Math.random()*.048);props.push(o)
+  const high=i<16,a=i*PI/8,x=high?4.37*cos(a):Math.random()*9-4.5,z=high?4.37*sin(a):Math.random()*9-4.5
+  dust.push([x,z,high?.98:.02+Math.random()*.048])
  }
  for(const [m,geos] of batches){
   let geom=mergeGeometries(geos),mesh=new T.Mesh(geom,m);scene.add(mesh);surface.push(geom);for(let gm of geos)gm.dispose()
  }
  batches.clear()
+ return size=>motes(glint,color,dust,size)
 }
 
-export function setup(g){
+function open(){
  if(!renderer){
   renderer=new T.WebGLRenderer({canvas:document.querySelector('#world'),antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'})
-  renderer.setPixelRatio(1)
+  renderer.setPixelRatio(1);renderer.debug.checkShaderErrors=false
  }
+ return renderer
+}
+// Have the pictures for a fight ready before it starts.
+export const prepare=g=>stock(open(),packing({wall:g.data.wall,foes:g.foes.map(e=>e.type),arrival:!!g.arrival}))
+export function setup(g){
+ open();prepare(g).catch(()=>{})
  disposeScene()
  scene=new T.Scene()
  scene.background=new T.Color(g.data.base)
@@ -397,8 +416,9 @@ export function setup(g){
  const visits=(...ids)=>g.director||g.foes.some(e=>e.type==='amir'||ids.includes(e.type))
  if(visits('yariv'))meetingMaps(canvas,maps,g.data.id==='yariv'?8:'Spare')
  const shell=new T.Group()
- batches=new Map();build(g,shell);scene.add(shell)
+ batches=new Map();const airOf=build(g,shell);scene.add(shell)
  shell.scale.set(g.room.w/5,1.83,g.room.h/5)
+ air=airOf(shell.scale);scene.add(air.group);surface.push(air.geometry)
  scene.fog=g.tune.haze?new T.Fog(0xaeb9c9,1.6,11.5):new T.Fog(new T.Color(g.data.base).multiplyScalar(.47),8.4,38)
  if(g.tune.haze)scene.background.setHex(0xaeb9c9)
  shadows=canvas(64,64,c=>{let a=c.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'#000118ed');a.addColorStop(1,'#00011800');c.fillStyle=a;c.fillRect(0,0,64,64)})
@@ -419,12 +439,28 @@ export function setup(g){
   stageMaps(canvas,maps);summon(cast);polish('atlas','set0','door0','spark','ring',...cast.flatMap(id=>['enter-'+id+0,id+0,'act-'+id+0,...luggage[id]||[]]))
  }
  shineOn=lamps(scene,matchMedia('(pointer:coarse)').matches?2:4)
+ if(!kit){
+  // One of everything, drawn once where nobody sees it.
+  kit=samples();kit.position.copy(cam.position).z-=2;scene.add(kit)
+  clouds.begin(cam.position);for(const layer of [-1,1])clouds.add({x:0,y:0,z:-2,size:.01,mote:'pixel',ttl:1,life:1,layer});clouds.end()
+  renderer.compile(scene,cam);prepareWeapon(renderer);renderer.render(scene,cam);scene.remove(kit);hold()
+ }
 }
-let shineOn,clouds
+let shineOn,clouds,kit,air
+// A compiled shader is thrown away with the last thing that used it, and
+// compiling the next one stops the game for a moment. So keep them all.
+const held=new WeakSet()
+let known=0
+function hold(){
+ const all=renderer.info.programs
+ if(all.length===known)return
+ known=all.length
+ for(const p of all)if(!held.has(p)){held.add(p);p.usedTimes++}
+}
 function disposeScene(){
  if(!scene)return
  for(let o of rendered.values())remove(o)
- rendered.clear();labels.clear();clouds?.dispose()
+ rendered.clear();labels.clear();clouds?.leave()
  for(const key of Object.keys(maps))if(key.startsWith('plate:'))delete maps[key]
  for(let a of [textures,materials,surface]){for(let i of a)i.dispose();a.length=0}
  scene.clear()
@@ -437,9 +473,9 @@ export function resize(){
  cam.baseFov=cam.fov=max(59,min(98,66*Math.pow(1.62/ratio,.5)));cam.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
-const head=new T.Vector3()
+const head=new T.Vector3(),origin=new T.Vector3()
 export function speechPosition(e){
- return head.set(e.x,e.y+(e.small?1.15:1.63),e.z).project(cam)
+ return head.set(e.x,e.y+(e.small?1.62:1.63),e.z).project(cam)
 }
 const spot=new T.Vector3()
 // Where something is on the finished picture, or null when it is behind you.
@@ -450,11 +486,10 @@ function onScreen(x,y,z){
 }
 export function halfFov(){return Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)}
 function remove(o){
- o.traverse(m=>{m.material?.dispose();if(!m.isSprite)m.geometry?.dispose()})
- scene.remove(o)
+ scrap(o);scene.remove(o)
 }
 function billboard(group,map){
- let s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,alphaTest:.045}));group.add(s);return s
+ const s=new T.Sprite(veil({map,alphaTest:.045}));group.add(s);return s
 }
 // Light from behind: the room colour at rest, red when something is coming,
 // blue when it is your turn.
@@ -470,8 +505,24 @@ function aura(model,e,t,beat,size,win){
  a.material.opacity=win?0:(hot?.42:e.enraged?.34:.2)+.05*sin(t*(e.enraged?9:3))+(e.wind>0?.3*beat:0)
  a.position.y=model.s.position.y;a.scale.setScalar(size*(1.36+(e.wind>0?.3*beat:0)))
 }
+// Things A.M.I.R. can wear: a cape, a compliment, and a coworker's protection.
+function wardrobe(model,e,t,size,win){
+ if(e.caped&&!model.cape){model.cape=billboard(model,maps.cape0);model.cape.renderOrder=.8}
+ if(model.cape){
+  const {cape}=model,drop=win?min(1,(t-e.downAt)*1.3):0
+  cape.material.map=maps['cape'+floor(t*(e.speed>.4||e.flight?15:9))%8];cape.scale.set(size*1.5,size*.86*(1-.6*drop),1)
+  cape.position.y=model.s.position.y-size*(.13+.2*drop);cape.material.rotation=model.s.material.rotation*.6;cape.material.opacity=1-.3*drop
+ }
+ const glow=!win&&(e.hyped>0||e.guard>0)
+ if(glow&&!model.praise){model.praise=billboard(model,maps.halo);model.praise.material.blending=T.AdditiveBlending;model.praise.renderOrder=2}
+ if(!model.praise)return
+ const {praise}=model;praise.visible=glow
+ if(!glow)return
+ praise.material.color.setHex(e.guard?0xffd447:0xff6fb4);praise.material.opacity=e.guard?.75*e.guard/.16:min(.42,e.hyped)*(.75+.25*sin(t*11))
+ praise.position.y=model.s.position.y;praise.scale.setScalar(size*(e.guard?1.55:1.35+.08*sin(t*11)))
+}
 function flat(group,t,color,alpha){
- const s=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:t,transparent:true,opacity:alpha,depthWrite:false,color}))
+ const s=new T.Mesh(quad(),film({map:t,opacity:alpha,color}))
  s.rotation.x=-PI/2;group.add(s);return s
 }
 
@@ -487,15 +538,18 @@ function comic(word){
 function paintTicker(g){
  const {host:e,data:d,time}=g
  const title=g.director?'Wave '+g.director.wave+'  •  '+(g.director.title||'Checking for new mail'):e.wind?e.label:e.reserve?'Miluim • Available on Teams':e.type==='gal'?'I report directly to myself':e.enraged?d.title:d.room
+ // The words move by sliding the picture along. It is only painted again
+ // when they change.
  const tick=floor(time*10)
- if(ticker.last===tick)return
- ticker.last=tick
+ if(ticker.tick===tick)return
+ ticker.tick=tick;ticker.tex.offset.x=tick*8%1024/2048
+ const words='✦    '+(g.director?'INBOX ZERO':g.foes.map(f=>f.type).join(' + ').toUpperCase())+'    /    '+title.toUpperCase()+'    ✦',key=words+!!e.wind+d.color
+ if(ticker.last===key)return
+ ticker.last=key
  let c=ticker.tex.image.getContext('2d')
  c.fillStyle=e.wind?'#a70923':'#090818';c.fillRect(0,0,2048,72)
  c.font='50px Display';c.textAlign='center';c.fillStyle=e.wind?'#fff6e5':d.color
- for(let x=-(tick*8%1024);x<2500;x+=1024){
-  c.fillText('✦    '+(g.director?'INBOX ZERO':g.foes.map(f=>f.type).join(' + ').toUpperCase())+'    /    '+title.toUpperCase()+'    ✦',x,55,928)
- }
+ for(let x=0;x<2500;x+=1024)c.fillText(words,x,55,928)
  ticker.tex.needsUpdate=true
 }
 function stamp(r){
@@ -518,27 +572,30 @@ function plate(word,color){
   c.fillStyle=color;c.shadowColor=color;c.shadowBlur=9;c.fillText(word,128,51,240)
  })).get('~'+word)
 }
-function drawSasson(g,put,drawHost,show){
- const {sasson:s,time:t}=g,size=1.3,opening=s.mode==='entrance'
+function drawSasson(g,put,drawHost,show,danger){
+ const {sasson:s,time:t}=g,size=1.62,opening=s.mode==='entrance'
  if(opening){
   if(s.t<cue.smoke+.25)drawHost(s.host)
   show(s.show,()=>bigEntrance(maps)).sync(s,g.p,cam,size)
   if(s.t<cue.reveal)return
  }
+ for(const z of s.zones)danger(z,s.leap?.04:s.wind/s.delay,false)
  const pose=sassonPose(s,t),walking=s.speed>.4&&!s.wind
  const hop=walking?.05*abs(sin(s.stride*2.5)):.012*sin(t*5),wind=s.wind>0?1-s.wind/s.delay:0
  const thrown=s.mode==='out'?.5*sin(PI*min(1,(t-s.outAt)/.42)):0
- const o=put(s,'sasson'+pose,s.y+size*.469+hop+thrown,size,{ground:true,rot:s.mode==='strip'&&s.look==='sweater'?.05*sin(t*70):0})
+ const o=put(s,'sasson'+pose,s.y+size*.469+hop+thrown,size,{ground:true,rot:s.mode==='strip'&&s.look==='sweater'?.05*sin(t*70):s.move==='flop'&&s.wind>0?.03*sin(t*60)*wind:0})
+ if(s.leap?.flop)o.s.scale.multiplyScalar(1.12+.3*sin(PI*s.leap.t))
  o.s.scale.y*=1-.05*wind
  const flash=s.hit/.089
  o.s.material.color.setRGB(1+flash*1.9,1-flash*.2,1-flash*.3)
  o.s.renderOrder=opening?8:1
  const floor=floorAt(g.room,s.x,s.z,0,s.y+.05)
- o.sh.position.y=floor+.02;o.sh.scale.set(.72,.42,1)
+ o.sh.position.y=floor+.02;o.sh.scale.set(1.04,.6,1)
  if(!o.mark){o.mark=flat(o,maps.ring,0xffbd52,.95);o.tag=billboard(o,comic('SASSON'));o.tag.scale.set(.93,.31,1)}
  o.mark.visible=s.mode==='fight';o.mark.position.y=floor+.025
- o.mark.scale.setScalar(s.wind?1.5-.5*wind:1);o.mark.material.color.setHex(s.wind?0xf73827:0xffbd52)
- o.tag.visible=s.mode!=='strip'&&!(opening&&s.t<cue.hello);o.tag.position.y=s.y+1.2+hop;o.tag.renderOrder=opening?8:1
+ o.mark.scale.setScalar(s.wind?2-.6*wind:1.4);o.mark.material.color.setHex(s.exposed?0x46fff7:s.wind?0xf73827:0xffbd52)
+ const near=Math.hypot(s.x-g.p.x,s.z-g.p.z),small=min(1,near/4.6);o.tag.scale.set(.93*small,.31*small,1)
+ o.tag.visible=s.mode!=='strip'&&near>1.7&&!(opening&&s.t<cue.hello);o.tag.position.y=s.y+size*.94+.12*small+hop;o.tag.renderOrder=opening?8:1
 }
 function drawJesse(g,put){
  const {jesse:j,p,time}=g,{mark,mode,from,to,t}=j
@@ -576,6 +633,14 @@ function drawJesse(g,put){
  }
 }
 
+// Lean in, but only if the player is already looking that way.
+function zoomIn(g){
+ const c=closeup(g)
+ if(!c?.n)return 0
+ const {p}=g,{at,tall,n}=c,d=Math.hypot(at.x-p.x,at.z-p.z),off=abs(delta(angle(p,at)-p.a))
+ const want=max(cam.baseFov*.4,2*Math.atan(tall*1.05/max(1,d))*180/PI)
+ return max(0,cam.baseFov-want)*n*max(0,min(1,(.5-off)/.25))
+}
 export function render(g){
  const {p,time:t}=g
  const shake=g.shake*(Math.random()-.5)
@@ -583,7 +648,7 @@ export function render(g){
  const surge=sin(PI*g.rush/.235)
  const inFly=(g.introTime||0)/.86
  const approach=inFly*inFly*(3-2*inFly)
- const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil-cam.baseFov*.2*(g.arrival?.zoom||0)
+ const fov=cam.baseFov+approach*9+surge*7+kick*3.6-g.focus*11.7+g.bolt*9+(g.gun?1.04:.34)*g.recoil-cam.baseFov*.2*(g.arrival?.zoom||0)-zoomIn(g)
  if(abs(cam.fov-fov)>.015){cam.fov=fov;cam.updateProjectionMatrix()}
  // Keep the camera's center ray on the ballistics ray even during hits,
  // jumps and sustained fire. The weapon model handles recoil and bob.
@@ -599,10 +664,6 @@ export function render(g){
  cam.updateMatrixWorld()
  paintTicker(g)
  for(let update of machines)update(t)
- props.forEach((s,i)=>{
-  s.position.y=i<16?.25:((t*.26+i*.851)%3.8)
-  s.material.opacity=(.62+sin(i*7+t*(i<16?3:1.9))*.27)*(i<16?.36:.88)
- })
  for(let b of g.traces)trace(g,b.x,b.y,b.z,b.color,b.bolt)
  g.traces.length=0
  let wanted=new Set()
@@ -679,7 +740,7 @@ export function render(g){
   if(!pool){pool=new T.Group();scene.add(pool);rendered.set(h,pool);pool.map=flat(pool,maps.puddle,white,.9);pool.position.set(h.x,h.y+.045,h.z)}
   wanted.add(h);pool.map.scale.setScalar(h.r*2.2*min(1,(h.life-h.ttl)*9));pool.map.material.opacity=min(.9,h.ttl)
  }
- for(const foe of g.foes)if(!foe.ghost&&foe!==g.sasson)g.as(foe,()=>drawFoe(foe))
+ for(const foe of g.foes)if((!foe.ghost||foe.final>=0)&&foe!==g.sasson)g.as(foe,()=>drawFoe(foe))
  function drawFoe(e){
  const win=!!e.downAt,end=win?min(1.04,t-e.downAt):0
  for(let z of e.zones)danger(z,e.wind/e.delay,false)
@@ -758,7 +819,7 @@ export function render(g){
  // Still walking on: the scene decides.
  const act=g.arrival&&e===g.boss&&!e.change&&maps[g.arrival.pose?.key]?g.arrival.pose:null
  if(act){k=act.key;size=2.04*(zooms[e.type]&&k.startsWith('enter')?zooms[e.type]:1)}
- size*=g.tune.size
+ size*=g.tune.size*(e.caped?1.1:1)
  const jump=act?act.up:limp?limp[1]:win?.61*max(0,sin(min(1,end/.545)*PI))+.073*max(0,sin((end-.545)*17))*(end>.545?1:0):motionKey.up
  // They saw that. They are all going to mention it.
  const smug=g.result==='lose'&&!win?abs(sin(t*7.5)):0
@@ -785,6 +846,7 @@ export function render(g){
   model.s.scale.x*=1-motionKey.scale*.59
  }
  aura(model,e,t,beat,size,win)
+ if(e.type==='amir')wardrobe(model,e,t,size,win)
  if(flash&&!win){
   // Take the punch: a shove away from you and a lean.
   model.position.x+=sin(p.a)*flash*.11;model.position.z-=cos(p.a)*flash*.11
@@ -819,7 +881,7 @@ export function render(g){
  if(e.move==='papers'||model.copies)fanPapers(model,e,beat,maps)
  if(e.reserve&&(e.wind||e.muzzle)&&!g.result){
   if(!model.sight){
-   model.sight=new T.Mesh(new T.BoxGeometry(.014,.014,1),new T.MeshBasicMaterial({color:0xff3530,transparent:true,depthWrite:false}))
+   model.sight=new T.Mesh(shape('sight',()=>new T.BoxGeometry(.014,.014,1)),film({color:0xff3530}))
    model.add(model.sight)
    model.flash=billboard(model,maps.fire);model.flash.renderOrder=3
   }
@@ -846,7 +908,7 @@ export function render(g){
   let o=rendered.get(key)
   if(!o){o=make();scene.add(o);rendered.set(key,o)}
   wanted.add(key);return o
- })
+ },danger)
  for(let b of g.shots){
   if(b.gone)continue
   const fate=foresee(g,b)
@@ -884,7 +946,9 @@ export function render(g){
   const diameter=(b.size??base)*(b.mail?1.12:1)*min(1,.42+near*.4)
   const spin=b.lob?b.age*9:b.icon===5||b.icon==='s11'||b.icon==='s13'?b.age*8:b.mail?.16*sin(t*4+b.phase):b.chick?.2*sin(t*22):sin(t*7+b.age)*.2
   const ghost=b.fake?.24+.12*sin(t*31+b.x*5):b.wait>0&&!b.mail?.62+.3*sin(t*26):1
-  const o=put(b,b.icon,b.y+(returnable||b.lob?0:.05*sin(b.age*8)),diameter,{rot:spin,ground:true,ring:tone,alpha:ghost})
+  // The red team runs, and jumps when it gets there.
+  const key=b.agent?near<1.9?'red2':'red'+floor(b.age*9)%2:b.icon
+  const o=put(b,key,b.y+(b.agent?.07*abs(sin(b.age*14)):returnable||b.lob?0:.05*sin(b.age*8)),diameter,{rot:b.agent?.09*sin(b.age*14):spin,ground:true,ring:tone,alpha:ghost})
   o.s.renderOrder=3
   o.sh.position.y=ground+.02;o.ring.position.y=ground+.028
   o.sh.scale.set(.46+diameter*.5,.34+diameter*.3,1)
@@ -900,7 +964,7 @@ export function render(g){
   if(!o.glow){
    o.glow=billboard(o,maps.fire);o.glow.renderOrder=2
    o.glow.material.blending=T.AdditiveBlending
-   o.streak=new T.Mesh(new T.ConeGeometry(1,1,7).rotateX(-PI/2),new T.MeshBasicMaterial({blending:T.AdditiveBlending,transparent:true,opacity:.62,depthWrite:false}))
+   o.streak=new T.Mesh(shape('cone',()=>new T.ConeGeometry(1,1,7).rotateX(-PI/2)),film({blending:T.AdditiveBlending,opacity:.62}))
    o.add(o.streak)
   }
   o.glow.visible=!b.fake;o.glow.material.color.setHex(tone)
@@ -915,7 +979,7 @@ export function render(g){
   }
   // Pips over anything that takes more than one hit.
   if(b.full>1){
-   if(!o.bar){o.bar=new T.Mesh(new T.PlaneGeometry(1,.09),new T.MeshBasicMaterial({color:0xffe14c,depthWrite:false,transparent:true}));o.add(o.bar);o.bar.renderOrder=4}
+   if(!o.bar){o.bar=new T.Mesh(shape('bar',()=>new T.PlaneGeometry(1,.09)),film({color:0xffe14c}));o.add(o.bar);o.bar.renderOrder=4}
    o.bar.visible=b.hp<b.full;o.bar.quaternion.copy(cam.quaternion)
    o.bar.position.y=b.y+diameter*.62;o.bar.scale.x=.9*diameter*max(.05,b.hp/b.full)
   }
@@ -930,7 +994,7 @@ export function render(g){
   const o=put(r,'s10',r.y,.5*min(1,.5+r.age*3),{rot:r.spin+r.age*11,ground:true})
   o.sh.position.y=floorAt(g.room,r.x,r.z,0,r.y)+.02;o.s.renderOrder=3
   if(!o.streak){
-   o.streak=new T.Mesh(new T.ConeGeometry(.15,1,8).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffb53c,blending:T.AdditiveBlending,transparent:true,opacity:.7,depthWrite:false}))
+   o.streak=new T.Mesh(shape('jet',()=>new T.ConeGeometry(.15,1,8).rotateX(-PI/2)),film({color:0xffb53c,blending:T.AdditiveBlending,opacity:.7}))
    o.add(o.streak)
   }
   const yaw=Math.atan2(r.vx,r.vz),len=min(1.7,r.age*9),flat=Math.hypot(r.vx,r.vz)
@@ -967,7 +1031,8 @@ export function render(g){
      const uv=geo.attributes.uv
      uv.setXY(i,uv.getX(i)*.29+abs(b.vx%1)*.67,uv.getY(i)*.3+abs(b.vy%1)*.7)
     }
-    mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:maps['case'+g.level]}))
+    if(!maps.debris){maps.debris=mat({map:maps['case'+g.level]});maps.debris.kept=true}
+    mesh=new T.Mesh(geo,maps.debris)
     scene.add(mesh);rendered.set(b,mesh)
    }
    wanted.add(b);mesh.position.set(b.x,b.y,b.z);mesh.scale.setScalar(alpha)
@@ -977,6 +1042,9 @@ export function render(g){
    const o=put(b,'sweater',b.y,b.size,{alpha:min(1,k*4),rot:.5*sin((1-k)*9)})
    if(!o.glow){o.glow=billboard(o,maps.halo);o.glow.material.blending=T.AdditiveBlending;o.glow.material.color.setHex(0xffb93a);o.glow.renderOrder=3;o.s.renderOrder=4}
    o.s.material.color.setRGB(2.5,2.4,3);o.glow.position.y=b.y;o.glow.scale.setScalar(b.size*1.5);o.glow.material.opacity=min(.8,k*3)
+  }else if(b.cape){
+   const o=put(b,'cape'+floor(t*12)%8,b.y,b.size*(1.5-.5*k),{rot:.6*sin((1-k)*8)})
+   o.s.renderOrder=4;o.s.material.color.setRGB(1.5,1.3,1.2)
   }else if(b.can){
    put(b,b.icon,b.y,b.size,{alpha:min(1,k*5),rot:b.rot,ground:true})
   }else if(b.splat){
@@ -992,17 +1060,23 @@ export function render(g){
    let node=rendered.get(b)
    if(!node){
     node=new T.Group();scene.add(node);rendered.set(b,node)
-    let ray=new T.Mesh(new T.BoxGeometry(b.width,b.width,b.len),new T.MeshBasicMaterial({color:b.color,transparent:true,depthWrite:false}));node.add(ray);node.position.copy(b.pos);node.lookAt(b.target)
+    const ray=new T.Mesh(shape('box',()=>new T.BoxGeometry()),film({color:b.color}));ray.scale.z=b.len;node.add(ray);node.position.copy(b.pos);node.lookAt(b.target)
    }
-   node.children[0].material.opacity=alpha;node.children[0].scale.x=node.children[0].scale.y=.3+k*.7;wanted.add(b)
+   node.children[0].material.opacity=alpha;node.children[0].scale.x=node.children[0].scale.y=b.width*(.3+k*.7);wanted.add(b)
   }else put(b,b.icon??'fire',b.y,b.size*(.55+.45*k),{color:b.color,alpha,rot:b.ttl*9})
  }
  clouds.end()
  for(const [o,node]of rendered)if(!wanted.has(o)){remove(node);rendered.delete(o)}
  shineOn(g)
+ // Dust goes in front of, or behind, everybody in the room.
+ air.sync(t,cam,depth=>{
+  const all=[{far:depth(origin),size:9}]
+  for(const {s,position:o} of rendered.values())if(s?.isSprite&&s.visible)all.push({far:depth({x:o.x+s.position.x,y:o.y+s.position.y,z:o.z+s.position.z}),size:s.scale.y})
+  return all
+ })
  renderer.render(scene,cam)
  if(!approach)viewWeapon(renderer,g,cam.aspect)
- lens(renderer,look(g,onScreen))
+ lens(renderer,look(g,onScreen));hold()
 }
 const abs=Math.abs
 export function trace(g,x,y,z,color,bolt=false){

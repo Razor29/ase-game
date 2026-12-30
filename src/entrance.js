@@ -96,15 +96,20 @@ export function bigEntrance(maps){
  }
  return root
 }
-// ---- Which of his seventeen pictures to show.
+// ---- Which of his twenty-four pictures to show.
+const poses={stomp:11,hype:19,redteam:18,demo:17,flop:23,awards:26,pose:7}
 export function sassonPose(s,time){
- const gold=s.look==='gold',b=gold?8:0
+ const hairy=s.look==='hairy',b=hairy?8:0,{move}=s
  if(s.mode==='out')return time-s.outAt<.42?14:15
- if(s.mode==='strip')return gold?7:6
+ if(s.mode==='strip')return hairy?7:6
  if(s.mode==='entrance')return 0
- if(s.leap)return b+1
- if(s.wind>0)return s.move==='stomp'?11:gold?8:3
- if(s.anim>.12)return s.move==='stomp'?12:gold?9:4
+ if(s.leap)return s.leap.flop?22:b+1
+ if(s.floored>time)return 15
+ if(s.puffed>time)return 27
+ if(move==='deduce'&&(s.wind>0||s.anim>.12))return hairy?s.wind>.3?24:25:28
+ if(!hairy){if(s.wind>0)return 3;if(s.anim>.12)return move==='hype'?3:4}
+ else if(s.wind>0)return poses[move]||20
+ else if(s.anim>.12)return move==='stomp'?12:move==='chairs'||move==='demo'||move==='awards'?21:poses[move]||8
  if(s.flinch>0)return b+5
  return s.speed>.4?b+1+Math.floor(s.stride*1.6)%2:b
 }

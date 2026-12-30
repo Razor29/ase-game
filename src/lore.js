@@ -59,18 +59,21 @@ export const tour = [
 // Not on the org chart. Unlocked by finishing the saga.
 export const secret={id:'amir',title:'Autonomous Machine for Imaginary Results',room:'The server cathedral',wall:9,color:'#ff9a3d',base:'#1c1440',icon:'s2',emblem:'s14',
  line:'“I read the whole group chat. I have some feedback.”',
- tip:'It throws tasks at you. Shoot the blue-ringed ones back. When it hallucinates, only three of the seven shots are real.',
+ tip:'It throws tasks at you. Shoot the blue-ringed ones back. When it hallucinates, only three of the seven shots are real. It also has a friend.',
  ko:'A.M.I.R. has reached its usage limit. It resets when the hair does.',
  loss:'Great question! You lost. Would you like me to do that again?',
  moves:['tasks','hallucinate','paperJam','copy'],enrage:'It found the archive.',
- phaseTip:'It copies faster now. Solid shots hurt. See-through ones are made up.'}
+ phaseTip:'It copies faster now. Solid shots hurt. See-through ones are made up.',
+ finale:{label:'FINAL FORM',joke:'It kept the cape.',tip:'Sasson is gone, so it hired his agents. Shoot the little red ones before they reach you.'}}
 export const roster=[...tour,secret]
 export const names=tour.map(t=>t.id)
+// What Sasson would like you to know about Sasson.
+export const resume=['Three-time Excellence Award recipient','Whisperer of chatbots','Pioneer of pointing at slides','Founder of a lab about founders','Owner of one (1) hat','…and 14 more']
 export const moveNames={
  burst:'M16 • Miluim',sweep:'Covering fire',stamp:'Leave denied',saucers:'Alien offsite',soda:'Soda on tap',ruler:'Flat Earth',discs:'Parallel worlds',return:'Triple orbit',
  clinch:'Superman punch',bread:'Bread uppercut',combo:'Three-piece combo',hatch:'Nested prompts',prompt:'Token overflow',eggs:'Shell script',
  riff:'Power chords',fill:'Drum fill',solo:'Guitar solo',encore:'Encore',scan:'Meat inspection',steak:'Ribeye express',cross:'Cross-examination',papers:'תעודות כשרות',
  carpet:'Red carpet',cans:'Zero sugar, zero mercy',fizz:'Vintage volley',upgrade:'Priority boarding',serve:'Power serve',smash:'Match point',rally:'Best of 99',
  sync:'Recurring invite',handover:'614-page handover',replyAll:'Reply all',fetch:'Fetch!',paperJam:'Paper jam',tasks:'Quick tasks',horizon:'The edge',
- hallucinate:'Hallucination',copy:'Training data'
+ hallucinate:'Hallucination',copy:'Training data',redteam:'Red teaming attack',overload:'Usage spike',context:'Context window'
 }

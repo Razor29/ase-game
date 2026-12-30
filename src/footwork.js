@@ -17,13 +17,16 @@ const styles={
  yariv:  [4.15,3.1,1.75,[1,0,-1,1,-1]],
  amir:    [4.9,2.9,1.8,[1,-1,0,1,-1]]
 }
+// Does a stand in the way when you are looking at b?
+export const gap=(p,a,b)=>{const d=atan2(a.x-p.x,p.z-a.z)-atan2(b.x-p.x,p.z-b.z);return atan2(sin(d),cos(d))}
+export const eclipses=(p,a,b,wide=.36)=>range(a.x-p.x,a.z-p.z)<range(b.x-p.x,b.z-p.z)+.4&&abs(gap(p,a,b))<wide
 function plan(g){
- const {p,boss:e}=g
+ const {p,boss:e}=g,star=g.sasson?.mode==='fight'&&g.sasson
  const [optimal,sprint,shift,beats]=styles[e.type]
  const advance=e.type==='michael',fast=e.enraged
  const turn=beats[e.cycle%beats.length],speed=sprint*(fast?1.12:1)
  const windTime=max(.36,e.cd-.13),reach=min(4.35,speed*windTime*(range(p.x-e.x,p.z-e.z)>6?1.52:1.02))
- const rangeTarget=e.reserve?4.7:optimal+(advance&&e.cycle%2?.58:0)
+ const rangeTarget=e.reserve?4.7:optimal+(advance&&e.cycle%2?.58:0)+(star?1.5:0)
  const dx=e.x-p.x,dz=e.z-p.z,d=max(.1,range(dx,dz)),fx=-dx/d,fz=-dz/d
  const close=d<2.55,edge=abs(e.x)>g.room.x-1.5||abs(e.z)>g.room.z-1.5
  const lateral=fx*g.pvz-fz*g.pvx
@@ -44,6 +47,8 @@ function plan(g){
     +max(0,1.14-wall)**2*2.3-wall*(edge?.37:.07)
     +(blocked(g.room,{x,z},p,.14)?4.6:0)
     +(space<2.48?(2.48-space)*4:0)
+    // The big one does not block the view of the small one.
+    +(star&&eclipses(p,{x,z},star,.42)?5:0)
     +g.living.reduce((n,o)=>n+(o===e?0:max(0,2.6-range(x-o.x,z-o.z))*3.2),0)
   if(cost<score){score=cost;best={x,z}}
  }

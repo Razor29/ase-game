@@ -24,7 +24,9 @@ function build(){
   vec2 at=v,d=(v-wave.xy)*vec2(aspect,1.);float r=length(d),k=(r-wave.z)/.075;
   at-=d/max(r,.001)/vec2(aspect,1.)*wave.w*exp(-k*k);
   vec2 out2=(v-.5)*split*dot(v-.5,v-.5);
-  vec3 c=vec3(texture2D(map,at+out2).r,texture2D(map,at).g,texture2D(map,at-out2).b);
+  // Three looks at the picture only while the colours are actually apart.
+  vec3 c=texture2D(map,at).rgb;
+  if(split!=0.){c.r=texture2D(map,at+out2).r;c.b=texture2D(map,at-out2).b;}
   // Lift the dark parts, leave the bright ones alone.
   vec3 g=(texture2D(near,at).rgb*.6+texture2D(far,at).rgb*.8)*glow;c+=g*(1.-.75*c);
   float rim=smoothstep(.34,.92,length((v-.5)*vec2(min(aspect,1.5),1.)));

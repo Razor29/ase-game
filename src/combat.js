@@ -1,7 +1,7 @@
 import {jump,fall,startVault,vault} from './air.js'
 import {floorAt} from './layout.js'
 import {callJesse,stepJesse,settleJesse} from './jesse.js'
-import {secretWeapon,stepSasson} from './sasson.js'
+import {secretWeapon,stepSasson,covered,dressing,deploy} from './sasson.js'
 import {arrive,stepArrival} from './arrivals.js'
 import {drift} from './sparks.js'
 import {pop,wound,fury,downfall,thump,save,mood} from './flourish.js'
@@ -29,6 +29,8 @@ const clamp=(x,a,b)=>max(a,min(b,x))
 const lines={saucers:[{a:-.54},{a:0},{a:.54}],ruler:[{a:0}],discs:[{a:0}],return:[{a:0}],combo:[{a:0}],eggs:[-2,-1,0,1,2].map(i=>({a:i*.39})),
  prompt:[{a:-.44},{a:.44}],steak:[{a:-.44},{a:0},{a:.44}],serve:[{a:0}],rally:[{a:0}],papers:[{a:0}],
  riff:[{a:0}],solo:[{a:0}],tasks:[{a:-.36},{a:0},{a:.36}],paperJam:Array.from({length:11},(_,i)=>({a:(i/10-.5)*2.1})),hallucinate:[-3,-2,-1,0,1,2,3].map(i=>({a:i*.27}))}
+// What A.M.I.R. plays once it owns a cape.
+const encore=['redteam','tasks','context','hallucinate','overload','paperJam','redteam','copy']
 const point=(p,a,d)=>({x:p.x+sin(a)*d,z:p.z-cos(a)*d})
 export function inside(zone,p){
  if((p.y||0)>(zone.y||0)+(zone.id==='stamp'?5:zone.id==='scan'||zone.id==='cross'?1.23:.48))return false
@@ -48,7 +50,7 @@ export class Run{
   const data=roster[level]
   if(!data)throw Error('Unknown arena')
   const t=opts.tune||tune(),ids=opts.foes||[data.id]
-  Object.assign(this,{level,events,data,tune:t,mode:opts.mode||'story',story:!opts.foes,room:arena(data.id),focus:0,boost:0,perfects:0,stinger:0,enemyBearing:0,bolt:0,hitScore:0,press:0,streak:0,streakTime:0,bestStreak:0,crit:0,said:new Set(),talk:0,talkAfter:0,pvx:0,pvz:0,knockX:0,knockZ:0,hitstop:0,impact:0,thump:1,denied:0,time:0,cutIn:false,maxHP:t.maxHP,hp:t.maxHP,shield:0,protection:0,ouch:0,
+  Object.assign(this,{level,events,data,tune:t,mode:opts.mode||'story',story:!opts.foes,room:arena(data.id),focus:0,boost:0,perfects:0,stinger:0,enemyBearing:0,bolt:0,hitScore:0,press:0,streak:0,streakTime:0,bestStreak:0,crit:0,said:new Set(),met:!!opts.met,wants:false,talk:0,talkAfter:0,pvx:0,pvz:0,knockX:0,knockZ:0,hitstop:0,impact:0,thump:1,denied:0,time:0,cutIn:false,maxHP:t.maxHP,hp:t.maxHP,shield:0,protection:0,ouch:0,
    roll:0,shake:0,bob:0,walk:0,recoil:0,stuck:0,sticky:0,rush:0,dash:0,charge:t.shieldStart,parries:0,grazes:0,hitsTaken:0,whiff:0,
    style:0,points:0,idle:0,promoted:0,rankUp:0,jumps:0,
    gun:t.onlyPanini?1:0,cap:t.cap,ammo:t.cap,fire:0,reload:0,shotAt:-10,swapAt:-10,rounds:0,hit:0,
@@ -134,7 +136,7 @@ export class Run{
   this.pop(e.type.toUpperCase()+' IS OUT   •   '+next.type.toUpperCase()+' IS COVERING',1.5)
  }
  hurt(n,crit=false,e=this.boss){
-  if(this.result||e.ghost||e.downAt||this.arrival)return
+  if(this.result||e.ghost||e.downAt||this.arrival||covered(this,e))return
   n=round(n)
   const dealt=min(n,e.hp)
   e.hp=max(0,e.hp-n);e.hit=.089;this.hit=.105
@@ -245,7 +247,7 @@ export class Run{
   for(const e of this.living){
    const d=dist(p,e),h=p.y-e.y+Math.tan(p.pitch)*d
    if(d>near||obstacle&&obstacle.range<d)continue
-   if(abs(delta(angle(p,e)-p.a))<atan2((this.gun===1?.79:.49)*(e.small?.82:big),d)+.012&&h<(e.small?.24:.81+1.75*(big-1))&&h>-.85){best=e;near=d}
+   if(abs(delta(angle(p,e)-p.a))<atan2((this.gun===1?.79:.49)*(e.small?1.04:big),d)+.012&&h<(e.small?.66:.81+1.75*(big-1))&&h>-.85){best=e;near=d}
   }
   return best
  }
@@ -329,7 +331,7 @@ export class Run{
  windup(){
   let {p,boss:e}=this,data=e.data,t=this.tune,a=angle(e,p)
   const index=e.cycle++,hot=e.enraged
-  let id=data.moves[index%4]
+  let id=e.caped?encore[index%encore.length]:data.moves[index%4]
   if(!(this.voiced>this.time))this.talk=0
   e.delegate=null;e.route=null;e.preview=null;e.locked=false
   if(e.reserve)id=index%2?'sweep':'burst'
@@ -345,7 +347,7 @@ export class Run{
    if(id==='handover')id='replyAll'
    e.delegate=source.id;this.pop('TRAINED ON '+source.id.toUpperCase(),1.1)
   }
-  e.move=id;e.label=moveNames[id];e.wind=e.delay=((hot?.87:1.12)+(e.type==='gal'&&!e.reserve?.19:0))*t.foeTime
+  e.move=id;e.label=moveNames[id];e.wind=e.delay=((e.panic?.76:hot?.87:1.12)+(e.type==='gal'&&!e.reserve?.19:0))*t.foeTime
   if(e.reserve)e.wind=e.delay=(hot?.78:1.01)*t.foeTime
   e.aim=a;e.target={x:p.x,z:p.z,y:floorAt(this.room,p.x,p.z,.29,p.y+.02)};e.speed=0;e.echo=null;e.strike=0
   if(e.double){e.double=false;e.wind=e.delay*=.8;this.pop('DOUBLE-BOOKED!',.6)}
@@ -361,6 +363,8 @@ export class Run{
    case 'scan':case 'carpet':case 'clinch':case 'upgrade':case 'smash':
     lane(a,id==='carpet'?2.52:1.53);break
    case 'cross':lane(a,1.24);lane(a+1.57,1.24);break
+   // Three lines, two gaps. You are standing in the wrong one.
+   case 'context':for(const i of [-1,0,1])lane(a,1.32,i*2.5);if(e.panic)lane(a+1.57,1.1);break
    default:e.preview=lines[id]?.slice()||null
   }
   this.audio('rack',.43,hot?1.56:1.34)
@@ -607,6 +611,21 @@ export class Run{
      fan(3,'',.36,4.1,k=>({icon:'task'+(i*3+k)%6,size:.62,damage:12,task:true,ball:k===1}))
     });break
    }
+   case 'redteam':
+    // Inherited, along with the cape.
+    e.recover=1.05;this.audio('upgrade',.4,1.6);deploy(this,e,e.panic?9:7,1.35);break
+   case 'overload':
+    // The bill. It lands where you are standing, and then around it.
+    e.recover=e.panic?1.2:1.45;this.audio('orbit',.5,.7);this.shake=max(this.shake,.04)
+    repeat(3,.44,i=>{
+     e.strike=.24;const n=[1,5,8][i],r=[0,1.95,3.75][i]
+     for(let k=0;k<n;k++)this.lob(e,around(k+i*.5,n,r),'red4',{falls:1.16,damage:13,size:.82,r:.92})
+    });break
+   case 'context':
+    // Whatever is outside the window has been forgotten. Mind the edges.
+    e.recover=.95;this.audio('scan',.45,.7);this.later(.34,()=>this.ring(e,6.4))
+    if(e.panic)this.later(.62,()=>fan(5,'s14',.3,4.3,{damage:12,size:.6}))
+    break
    case 'hallucinate':{
     // Seven confident answers. Three of them are true.
     e.recover=hot?1.2:.7
@@ -619,9 +638,10 @@ export class Run{
     break
    }
   }
-  e.cd=max(e.cd*pace,e.recover+.32)
+  // Sharing the room with Sasson takes it a little longer to get a word in.
+  e.cd=max(e.cd*pace*(e.panic?.66:e.caped?.8:this.sasson&&e.type==='amir'?1.45:1),e.recover+(e.caped?.18:.32))
   // Angry, and late in the campaign: every third attack has a second half.
-  if(this.tune.combo&&hot&&e.cycle%3===0&&!rushing){e.cd=e.recover+.12;e.double=true}
+  if(this.tune.combo&&hot&&e.cycle%(e.panic?2:3)===0&&!rushing){e.cd=e.recover+.12;e.double=true}
   this.tag(e)
  }
  // The @all condition. Slow, clingy and worth shooting.
@@ -638,6 +658,7 @@ export class Run{
   const e=this.boss
   if(this.director){this.director.step(dt);return}
   if(e===this.sasson){stepSasson(this,dt);return}
+  if(dressing(this,e,dt))return
   if(resting(this,e,dt))return
   if(e.takeOff&&e.summon>0){
    e.summon=max(0,e.summon-dt)
@@ -667,10 +688,11 @@ export class Run{
    this.talk=0;this.audio('call');this.pop(e.reserve?'YARIV  •  CAN YOU COVER?':'INCOMING CALL  •  MILUIM',.72)
    return
   }
-  e.cd-=dt
+  e.cd-=dt*(e.hyped>0?1.9:1)
   if(e.cd<=0){
-   // In a double booking, they take turns talking. Barely.
-   if(this.living.some(o=>o!==e&&(o.wind>0||o.rush>0)))e.cd=.2
+   // In a double booking, they take turns talking. Barely. Without his shirt,
+   // Sasson no longer waits for anybody, and nobody waits for Sasson.
+   if(this.living.some(o=>o!==e&&o.look!=='hairy'&&(o.wind>0||o.rush>0)))e.cd=.2
    else{this.windup();return}
   }
   if(!e.perch)footwork(this,dt)
@@ -691,6 +713,7 @@ export class Run{
  }
  step(dt,input){
   let {p,boss:e}=this
+  this.wants=input.fire||input.doJump||input.doDash
   if(this.cutIn)return
   if(input.doJump){if(!this.result)this.jumpBuffer=.16;input.doJump=false}
   if(this.introTime){
@@ -715,6 +738,7 @@ export class Run{
   for(let k of ['protection','dash','fire','shield','stuck','sticky','whiff','ouch','popTime','hit','rush','impact','denied','talk','boost','crit','bolt','stinger','press'])this[k]=max(0,this[k]-dt)
   for(const e of this.foes){calmDown(e,dt);if(!e.downAt&&!e.ghost&&!this.arrival)mood(this,e,dt)}
   for(const e of this.foes)for(let k of ['anim','recover','hit','exposed','muzzle','release','pulse','strike','flinch','flinchLock','heel','heelLock'])e[k]=max(0,e[k]-dt)
+  for(const e of this.foes)if(e.type==='amir'){e.hyped=max(0,(e.hyped||0)-dt);e.guard=max(0,(e.guard||0)-dt)}
   this.recoil*=Math.exp(-dt*16);this.shake*=Math.exp(-dt*11)
   this.fx=this.fx.filter(b=>{
    if(b.wait>0){b.wait-=dt;return true}

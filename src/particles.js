@@ -32,8 +32,9 @@ export function atlas(image){
 function layer(map,order){
  const geo=new T.InstancedBufferGeometry(),plane=new T.PlaneGeometry(1,1)
  geo.index=plane.index;geo.setAttribute('position',plane.attributes.position);geo.setAttribute('uv',plane.attributes.uv)
- const add=(name,n)=>{const a=new T.InstancedBufferAttribute(new Float32Array(most*n),n);a.setUsage(T.DynamicDrawUsage);geo.setAttribute(name,a);return a}
- const at=add('at',3),how=add('how',4),what=add('what',3),tint=add('tint',3)
+ // All thirteen numbers of a particle side by side, so they travel in one trip.
+ const data=new Float32Array(most*13),all=new T.InstancedInterleavedBuffer(data,13);all.setUsage(T.DynamicDrawUsage)
+ for(const [name,n,from] of [['at',3,0],['how',4,3],['what',3,7],['tint',3,10]])geo.setAttribute(name,new T.InterleavedBufferAttribute(all,n,from))
  const mat=new T.ShaderMaterial({uniforms:{map:{value:map}},transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:`attribute vec3 at,what,tint;attribute vec4 how;varying vec2 u;varying vec4 c;varying float add;
   void main(){
@@ -51,15 +52,19 @@ function layer(map,order){
   if(!n)return
   l.sort((a,b)=>b.far-a.far)
   for(let i=0;i<n;i++){
-   const b=l[i];at.setXYZ(i,b.x,b.y,b.z);how.setXYZW(i,b.w,b.h,b.rot,b.alpha);what.setXYZ(i,b.col,b.row,b.add)
-   tint.setXYZ(i,(b.color>>16&255)/255*b.lit,(b.color>>8&255)/255*b.lit,(b.color&255)/255*b.lit)
+   const b=l[i],k=i*13
+   data[k]=b.x;data[k+1]=b.y;data[k+2]=b.z;data[k+3]=b.w;data[k+4]=b.h;data[k+5]=b.rot;data[k+6]=b.alpha;data[k+7]=b.col;data[k+8]=b.row;data[k+9]=b.add
+   data[k+10]=(b.color>>16&255)/255*b.lit;data[k+11]=(b.color>>8&255)/255*b.lit;data[k+12]=(b.color&255)/255*b.lit
   }
-  for(const a of [at,how,what,tint]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
+  all.clearUpdateRanges();all.addUpdateRange(0,n*13);all.needsUpdate=true
   l.length=0
  }}
 }
+// The same two layers move from room to room.
+let layers
 export function particles(scene,map){
- const back=layer(map,.5),front=layer(map,3.5);scene.add(back.mesh,front.mesh)
+ const [back,front]=layers??=[layer(map,.5),layer(map,3.5)]
+ for(const l of layers){l.list.length=0;l.mesh.visible=false;scene.add(l.mesh)}
  let eye={x:0,z:0,a:0},depth=99
  return {
   // Anything further away than the fighter goes behind the fighter.
@@ -86,7 +91,6 @@ export function particles(scene,map){
    to.list.push({x:b.x+(b.wave?.09*sin(b.ttl*b.wave*2.4):0),y:b.y,z:b.z,w:b.mirror?-w:w,h,rot,alpha:(b.alpha??1)*fade,col,row,add:b.add||0,color:b.color??0xffffff,lit:b.lit||1,far})
   },
   end(){back.write();front.write()},
-  // Shares its picture with every other room, so only the shapes go.
-  dispose(){for(const l of [back,front]){l.geo.dispose();l.mesh.material.dispose();scene.remove(l.mesh)}}
+  leave(){for(const l of layers)scene.remove(l.mesh)}
  }
 }

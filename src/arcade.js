@@ -1,7 +1,8 @@
 import {Score,screenTrack} from './score.js'
 import {MouseLook} from './mouse.js'
 import {inPounce,pounceProgress} from './jesse.js'
-import {tour,names,roster} from './lore.js'
+import {tour,names,roster,resume} from './lore.js'
+import {cue as bow} from './sasson.js'
 import {tune,difficulties,perks} from './tune.js'
 import {saga,isSaga,episodeTune,levelOf,pairs,shift,shiftTune,offers,pairTune,daily,tally,stars,shareDaily,shareInvite,readInvite} from './modes.js'
 import {ranks,rank,multiplier} from './style.js'
@@ -15,9 +16,9 @@ import {facing} from './arena.js'
 import {drawImpact} from './impact.js'
 import {Board,tabs,cleanName} from './board.js'
 import {opening as premiere,preload} from './opening.js'
-import {lines} from './voice.js'
+import {lines,tape} from './voice.js'
 import {workload} from './burnout.js'
-import {setup,render,ready,summon,drawReel,halfFov,speechPosition} from './scene.js'
+import {setup,render,ready,progress,prepare,summon,drawReel,halfFov,speechPosition} from './scene.js'
 const el=s=>document.getElementById(s),{min,max,sin,cos,round,floor,PI}=Math
 let menu=el('menu'),hud=el('hud'),content=el('content'),world=el('world')
 let screen='home',game,playing=false,level=0,quick=false,reel=null
@@ -165,10 +166,10 @@ function play(n,level=.65,rate=1,loop=false){
 // One robot, one mouth: a new line cuts the old one off.
 let speaking=null
 function speak(key,level){
- const [at,long]=lines[key],buffer=sounds['amir-voice']
+ const [at,long]=lines[key],buffer=sounds[tape(key)]
  try{speaking?.stop()}catch{}
  speaking=null
- if(!buffer){loadSound('amir-voice');return}
+ if(!buffer){loadSound(tape(key));return}
  const b=ctx.createBufferSource(),gain=ctx.createGain();b.buffer=buffer;gain.gain.value=level*1.15
  b.connect(gain).connect(fxBus);b.start(0,at,long+.08);speaking=b;score?.duck?.(long)
 }
@@ -233,6 +234,22 @@ function choose(){
    '<div><h3>'+(locked?'???':nameOf(d.id))+'</h3><p>'+(locked?'Finish the campaign':d.room)+'</p></div></button>'
  }).join('')+'</div></section>',touch?'Campaign progress stays saved':'1 – 9, 0  /  Pick an episode   •   Campaign progress stays saved',count()+' of 9 beaten')
 }
+// The menu opens at once. Only a reel or a fight has to wait for the pictures.
+let stocked=false
+const jam=()=>view('hold','<div><h2>Paper jam</h2><p class="summary">Some game files failed to load. Check your connection and reload.</p></div>')
+function hold(then){
+ if(stocked)return false
+ const from=screen;view('hold','<div class="loading"></div>')
+ const line=content.querySelector('.loading'),show=()=>{line.textContent='LOADING THE BOSSES… '+floor(progress()*100)+'%'}
+ show();const beat=setInterval(show,120)
+ ready.then(ok=>{
+  clearInterval(beat)
+  if(!line.isConnected)return
+  if(!ok)return jam()
+  stocked=true;screen=from;then()
+ })
+ return true
+}
 function film(){
  return '<div class="film"><canvas width="960" height="416" id="reel"></canvas><i id="progress"></i><p id="caption"></p></div>'
 }
@@ -270,6 +287,7 @@ function runReel(dt){
  el('progress').style.transform='scaleX('+t/(r.hit+3.13)+')'
 }
 function gallery(i){
+ if(hold(()=>gallery(i)))return
  const h=reels[(i+reels.length)%reels.length]
  view('gallery','<section class="cinema"><div class="hline"><h2>'+h+' <span>/ Office Cam</span></h2>'+nav('‹ Menu')+'</div>'+film()+
  '<div class="row">'+nav('‹ Prev','prev')+download(h)+(h==='jesse'?button('Pet Jesse','pet'):button('Fight '+h,'duel-'+names.indexOf(h)))+nav('Next ›','next')+'</div></section>',
@@ -292,6 +310,7 @@ const start=()=>{
 }
 const enter=n=>{chapter=n;intro(order[n])}
 function intro(i,one=false){
+ if(hold(()=>intro(i,one)))return
  summon([roster[i].id])
  level=i;quick=one;plan={mode:'story'};scoreOwner={}
  let d=roster[level]
@@ -515,9 +534,11 @@ function pause(){
  '<p class="tip">'+(g.director?'Green mail on a hook is phishing. Let it go past. Everything else, shoot.':g.boss.data.tip)+'</p>'+guide()+'<div class="row">'+button('Resume','resume')+nav('Sensitivity '+round(sensitivity*100)+'%','sensitivity')+nav(musicLabel(),'music')+
  (endless?nav('Clock out','quit'):nav('Retry','retry'))+(story?nav('Episodes','choose'):'')+nav('Menu')+'</div></div>','Blue pads launch you. Gold pickups double damage for 6 seconds.')
 }
+// Nobody should have to sit through that introduction twice.
+let introduced=false
 function recruit(again=false){
  const events={play,finish},m=plan.mode
- if(m==='story')return new Run(level,events,{tune:episodeTune(stageNo(),difficulty,roster[level].id),round:stageNo(),entrance:!again})
+ if(m==='story')return new Run(level,events,{tune:episodeTune(stageNo(),difficulty,roster[level].id),round:stageNo(),entrance:!again,met:introduced})
  if(m==='inbox')return new Run(levelOf('yariv'),events,{foes:['yariv'],mode:m,seed:plan.seed,tune:tune({difficulty})})
  if(m==='overtime'){
   const s=plan.shift=shift(plan.seed,plan.n)
@@ -531,6 +552,7 @@ const banner=()=>{
 }
 // Once is a grand entrance. After a loss it is a queue.
 function go(resume=false,again=false){
+ if(hold(()=>go(resume,again)))return
  warmed=true
  if(!resume)try{
   if(screen!=='intro'&&screen!=='briefing')scoreOwner={}
@@ -541,33 +563,36 @@ function go(resume=false,again=false){
  }catch(err){
   console.error(err);view('error','<div><h2>Renderer offline</h2><p class="tip">Enable WebGL 2 in your browser and reload the page.</p>'+button('Menu','home')+'</div>');return
  }
- if(ctx&&game.foes.some(e=>e.type==='amir'))loadSound('amir-voice')
+ if(ctx&&game.foes.some(e=>e.type==='amir'))for(const n of ['amir-voice','sasson-voice'])loadSound(n)
  resetInput()
  if(!touch)captureMouse()
  reel=null;menu.hidden=true;hud.hidden=false;screen='game';playing=true
  if(!resume){
   let d=game.data
   const portrait=d.id==='yariv'?'<span class="duo">'+art('yariv')+art('jesse')+'</span>':art(d.id)
-  el('reveal').innerHTML=portrait+'<div><b>'+nameOf(d.id)+' &nbsp; / &nbsp; PHASE 2</b><h3 id="joke">'+d.enrage+'</h3><p id="punchline">'+(d.phaseTip||d.line)+'</p></div>'
-  el('others').innerHTML=game.foes.length>1?game.foes.map(e=>'<div style="--color:'+e.data.color+'"><span>'+nameOf(e.type)+'</span><i></i></div>').join(''):''
+  const last=game.foes.length===1&&d.finale
+  el('reveal').innerHTML=portrait+'<div><b>'+nameOf(d.id)+' &nbsp; / &nbsp; '+(last?last.label:'PHASE 2')+'</b><h3 id="joke">'+(last?last.joke:d.enrage)+'</h3><p id="punchline">'+(last?last.tip:d.phaseTip||d.line)+'</p></div>'
+  attendance()
  }
  const [where,rules]=banner()
  el('stage').innerHTML=where+'<span>'+game.data.room+'</span>'
  el('rules').innerHTML=rules.map(chip).join('')+(plan.owned||[]).map(id=>'<span class="chip own" title="'+perks[id].name+'">'+icon(perks[id].icon)+'</span>').join('')
- hud.classList.toggle('mail',!!game.director);hud.classList.toggle('crowd',game.foes.length>1)
- if(!resume){el('lastHP').style.transition='none';scale(el('lastHP'),1);heat=false}
+ hud.classList.toggle('mail',!!game.director)
+ if(!resume){set(el('lastHP'),'transition','none');scale(el('lastHP'),1);heat=false}
  song();updateHUD();prev=performance.now()
 }
 let heat=false
-// The first frame of a room compiles its shaders. Do that behind the briefing
-// rather than in the first second of the fight.
+// Unpack the pictures of the next fight behind its briefing. The very first
+// room is also drawn there once, because that is when the shaders compile.
 let warmed=false
 function warm(){
- if(warmed)return
- setTimeout(()=>{
-  if(warmed||playing||!['intro','briefing'].includes(screen))return
-  warmed=true
-  try{const g=recruit();setup(g);render(g)}catch{}
+ const waiting=()=>!playing&&['intro','briefing'].includes(screen)
+ setTimeout(async()=>{
+  if(!stocked||!waiting())return
+  try{
+   const g=recruit();await prepare(g)
+   if(!warmed&&waiting()){warmed=true;setup(g);render(g)}
+  }catch{}
  },420)
 }
 function cmd(s){
@@ -734,7 +759,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();song()})
 window.addEventListener('blur',()=>pause())
-if('serviceWorker' in navigator&&!location.hostname.startsWith('127.0.0.1'))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})
+if('serviceWorker' in navigator&&!location.hostname.startsWith('127.0.0.1'))ready.then(()=>setTimeout(()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),1500))
 world.oncontextmenu=e=>e.preventDefault()
 document.addEventListener('pointerdown',wakeSound,true)
 world.onpointerdown=e=>{
@@ -789,12 +814,29 @@ el('swap').onpointerdown=()=>game.swap()
 
 function put(element,text){if(element.textContent!==text)element.textContent=text}
 const meter=key=>el(key).querySelector('.meter i'),life=meter('vitals'),health=meter('boss'),charge=meter('skill'),ammo=meter('gun')
-const scale=(node,k)=>node.style.transform='scaleX('+k+')'
+// Sixty times a second is a lot of mail for a page that mostly gets the same
+// answer. It only hears about what changed.
+function set(node,key,value){
+ const told=node.told??={}
+ if(told[key]!==value){told[key]=value;node.style[key]=value}
+}
+const flag=(node,name,on)=>{if(node.classList.contains(name)!==!!on)node.classList.toggle(name,!!on)}
+const hide=(node,on)=>{if(node.hidden!==!!on)node.hidden=!!on}
+const scale=(node,k)=>set(node,'transform','scaleX('+k+')')
+// Everybody in the meeting gets a bar. Somebody may join late.
+function attendance(){
+ const {foes}=game,crowd=foes.length>1,who=crowd?foes.map(e=>e.type).join():''
+ flag(hud,'crowd',crowd)
+ if(el('others').dataset.who===who)return
+ el('others').dataset.who=who
+ el('others').innerHTML=crowd?foes.map(e=>'<div style="--color:'+e.data.color+'"><span>'+nameOf(e.type)+'</span><i></i></div>').join(''):''
+}
 function updateHUD(){
  const g=game,e=g.boss,mail=g.director,crowd=g.foes.length>1
+ attendance()
  const intermission=g.cutIn
  if(el('rage').hidden===intermission){
-  el('rage').hidden=!intermission;hud.classList.toggle('intermission',intermission)
+  el('rage').hidden=!intermission;flag(hud,'intermission',intermission)
   if(intermission)showJoke()
  }
  // Nobody pauses for the punchline outside the campaign, so the music has to
@@ -810,41 +852,41 @@ function updateHUD(){
   e.ghost&&(g.arrival||e.mode==='entrance')?'? ? ?':nameOf(e.type)+(e.type==='gal'?'  •  '+(e.reserve?'MILUIM':'OFFICE'):'')+'   /   '+Math.ceil(100*share)+'%')
  if(crowd)[...el('others').children].forEach((node,i)=>{
   const f=g.foes[i]
-  scale(node.lastElementChild,f.hp/f.max);node.className=f.downAt?'out':f===e?'on':''
+  scale(node.lastElementChild,f.hp/f.max);{const now=f.downAt?'out':f===e?'on':'';if(node.className!==now)node.className=now}
  })
  drawImpact(g,el('cracks'),el('denied'))
  rushLines(g,el('sprint'))
  radar(g,el('radar'),halfFov());threats(g,el('threats'),halfFov())
- if(g.time>.025)el('lastHP').style.transition=''
- scale(el('burn').firstElementChild,workload(e));el('burn').classList.toggle('out',e.burnt>0);el('burn').hidden=!!mail||!!e.small
+ if(g.time>.025)set(el('lastHP'),'transition','')
+ scale(el('burn').firstElementChild,workload(e));flag(el('burn'),'out',e.burnt>0);hide(el('burn'),mail||e.small)
  scale(el('lastHP'),min(1,share))
  const burst=g.boost>0,bolt=g.tune.bolt,charged=g.streak%bolt===bolt-1
- hud.classList.toggle('approach',!!g.introTime)
- hud.classList.toggle('boosted',burst)
- hud.classList.toggle('knockout',g.result==='win')
- hud.classList.toggle('focus',g.focus>0)
- hud.classList.toggle('critical',!!g.crit)
- hud.classList.toggle('chargedShot',charged)
- el('runner').classList.toggle('empty',!!g.dash)
+ flag(hud,'approach',!!g.introTime)
+ flag(hud,'boosted',burst)
+ flag(hud,'knockout',g.result==='win')
+ flag(hud,'focus',g.focus>0)
+ flag(hud,'critical',!!g.crit)
+ flag(hud,'chargedShot',charged)
+ flag(el('runner'),'empty',!!g.dash)
  scale(el('runner').querySelector('i'),1-min(1,g.dash/g.tune.dash))
  put(el('dashStatus'),g.dash?'Dash '+seconds(g.dash):touch?'Dash ready':'Shift  /  Dash')
  put(el('altitude'),g.result?'':g.high?'2× DAMAGE   /   '+seconds(g.high):g.sticky?'STICKY FLOOR':!g.p.grounded?'AIRBORNE   /   +50%':g.p.y>1?'HIGH GROUND':'')
  put(el('chain'),!g.result&&g.streak>=3?charged?'POWER SHOT READY':g.streak+'×   HIT STREAK':'')
- el('chain').style.opacity=min(1,g.streakTime*4)
- el('chain').style.transform='skew(-8deg) scale('+(1+(e.hit||0)*.85)+')'
+ set(el('chain'),'opacity',min(1,g.streakTime*4))
+ set(el('chain'),'transform','skew(-8deg) scale('+(1+(e.hit||0)*.85)+')')
  const r=rank(g)
  put(el('rank'),ranks[r]);put(el('points'),nf(g.points+(plan.score||0)));put(el('times'),'x'+multiplier(g).toFixed(2).replace(/0$/,''))
  scale(el('flair').querySelector('i'),g.promoted?g.promoted/5:g.style-r)
- el('flair').dataset.rank=r
- el('flair').style.scale=1+g.rankUp*.4
+ if(el('flair').dataset.rank!==String(r))el('flair').dataset.rank=r
+ set(el('flair'),'scale',1+g.rankUp*.4)
  scale(health,min(1,share));scale(life,g.hp/g.maxHP);scale(charge,g.charge/10);scale(ammo,g.ammo/g.cap)
- el('boss').classList.toggle('mad',!mail&&e.enraged)
- el('hit').hidden=!g.hit;el('target').style.transform='translate(-50%,-50%) scale('+(1+g.recoil*(g.gun?.81:.31))+')'
+ flag(el('boss'),'mad',!mail&&e.enraged)
+ hide(el('hit'),!g.hit);set(el('target'),'transform','translate(-50%,-50%) scale('+(1+g.recoil*(g.gun?.81:.31))+')')
  const returning=alignedDisc(g)||trickShot(g)
- el('target').style.color=returning?'#70fff6':g.onTarget()?'#ffdf42':'#fff'
- el('target').classList.toggle('lob',g.gun===2)
+ set(el('target'),'color',returning?'#70fff6':g.onTarget()?'#ffdf42':'#fff')
+ flag(el('target'),'lob',g.gun===2)
  let warning=el('warning')
- warning.hidden=!telegraph
+ hide(warning,!telegraph)
  if(telegraph){
   const w=caller
   put(warning.firstChild,(crowd?nameOf(w.type)+'  •  ':'')+w.label)
@@ -866,16 +908,25 @@ function updateHUD(){
   if(w.move==='hallucinate')avoid='Dodge the solid ones'
   if(w.move==='chairs')avoid='Shoot the chairs!'
   if(w.move==='stomp')avoid='Jump!'
+  if(w.move==='redteam')avoid='Shoot the red robots!'
+  if(w.move==='demo')avoid='Leave the circles'
+  if(w.move==='hype')avoid='Shoot Sasson. Quickly!'
+  if(w.move==='deduce')avoid=insideZone?'Get out of the sunlight!':'Elementary. Keep moving.'
+  if(w.move==='awards')avoid='Shoot the middle one back!'
+  if(w.move==='pose')avoid='Wait for it…'
+  if(w.move==='flop')avoid=insideZone?'He’s aiming at you!':'Now jump the wave!'
+  if(w.move==='overload')avoid='Run. Keep running.'
+  if(w.move==='context'&&insideZone)avoid='Step between the lines'
   const language=w.move==='papers'?'he':'en'
   if(warning.firstChild.lang!==language)warning.firstChild.lang=language
   if(w.reserve||w.move==='riff'||w.move==='solo')avoid='Jump or strafe'
   if(w.move==='fill'||w.move==='encore')avoid=insideZone?'Keep moving':'Clear!'
-  put(warning.children[1],avoid);warning.classList.toggle('clear',avoid==='Clear!');warning.classList.toggle('now',!!w.locked)
+  put(warning.children[1],avoid);flag(warning,'clear',avoid==='Clear!');flag(warning,'now',!!w.locked)
   scale(warning.children[2],w.wind/w.delay)
  }
  const talker=g.talker||e,side=delta(angle(g.p,talker)-g.p.a)
  const bubble=el('bubble')
- bubble.hidden=!g.talk||!!talker.wind&&!(g.voiced>g.time)||!!talker.downAt||Math.abs(side)>halfFov()*.95
+ hide(bubble,!g.talk||!!talker.wind&&!(g.voiced>g.time)||!!talker.downAt||Math.abs(side)>halfFov()*.95)
  if(!bubble.hidden){
   put(bubble,g.banter)
   const anchor=speechPosition(talker)
@@ -883,45 +934,48 @@ function updateHUD(){
   const portrait=innerWidth<=innerHeight
   const dx=portrait?12:Math.min(23,14*innerHeight/innerWidth+5)
   const at=50+50*anchor.x+dx*dir
-  bubble.classList.toggle('right',dir>0)
-  bubble.style.left=max(20,min(80,at))+'%'
-  bubble.style.top=max(23,min(41,50-50*anchor.y-(portrait?6:1)))+'%'
+  flag(bubble,'right',dir>0)
+  set(bubble,'left',max(20,min(80,at))+'%')
+  set(bubble,'top',max(23,min(41,50-50*anchor.y-(portrait?6:1)))+'%')
  }
  // Point at whoever is about to attack from behind, or else at the target.
  const lost=caller||e,off=delta(angle(g.p,lost)-g.p.a),edge=el('behind')
- const whom=lost.ghost?'? ? ?':nameOf(lost.type)
+ const whom=lost.ghost&&!(lost.final>=0)?'? ? ?':nameOf(lost.type)
  put(edge,!mail&&Math.abs(off)>halfFov()&&!g.result?(off<0?'◀  '+whom:whom+'  ▶'):'')
- edge.classList.toggle('left',off<0)
- el('blood').style.color=g.ouch?'#ff2025':'#39faf0';el('blood').style.opacity=g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:g.high?.12:0
- if(insideZone&&!g.shield&&!g.rush)el('blood').style.color='#ff2840'
- else if(!g.ouch&&g.high)el('blood').style.color='#ffc21f'
+ flag(edge,'left',off<0)
+ // The glow around the edge: what is wrong with you, or what is right.
+ set(el('blood'),'color',insideZone&&!g.shield&&!g.rush?'#ff2840':g.ouch?'#ff2025':g.high?'#ffc21f':'#39faf0')
+ set(el('blood'),'opacity',g.ouch?g.ouch*2.4:g.shield?.33:g.rush?.25:insideZone?.18:g.high?.12:0)
  put(el('pop'),g.result?(g.result==='win'?'K.O.!':'DOWN!'):g.popTime>0?g.banner:'')
  const clock=g.time-g.began
  let tip=g.arrival?touch?'Press fire to skip':'Click to skip':g.introTime?'Blue pads launch   •   Gold tokens double damage':!g.rounds&&clock<5?(touch?'Drag Fire to aim and shoot':'Aim with mouse   •   Click to fire'):
   g.reload?'Reloading…':returning?'Fire to return!':!mail&&facing(g)&&!g.onTarget()?facing(g)?.block.solid?'Jump to climb   /   Dash to flank':'Break cover for supplies':
   clock<6&&!telegraph?(touch?'Jump over shots   /   Dash to counter':'Space   •   Jump      /      Shift   •   Dash'):''
  const pounce=el('pounce')
- pounce.hidden=!g.jesse?.mark
+ hide(pounce,!g.jesse?.mark)
  if(!pounce.hidden){
   const clear=!inPounce(g)
-  pounce.classList.toggle('clear',clear)
+  flag(pounce,'clear',clear)
   put(pounce.querySelector('span'),clear?'Clear!':'Pounce • Dodge!')
   scale(pounce.querySelector('i'),pounceProgress(g.jesse))
  }
  const opening=g.boss===g.sasson&&g.sasson.mode==='entrance'&&!g.result
+ if(opening&&g.sasson.t>bow.fight-1)introduced=true
  // Name, rank and excuse, on a slab that slides in from the side.
  const card=el('card'),named=!!g.arrival?.named
- if(named&&card.hidden){card.style.setProperty('--color',e.data.color);card.innerHTML='<small>'+g.data.title+'</small><b>'+nameOf(e.type)+'</b><span>'+g.arrival.title+'</span>'}
- if(card.hidden===named)card.hidden=!named
- hud.classList.toggle('opening',opening);hud.classList.toggle('arriving',!!g.arrival)
- el('pop').classList.toggle('title',opening&&g.banner[1]===' ')
+ if(named&&card.hidden){card.className='';card.style.setProperty('--color',e.data.color);card.innerHTML='<small>'+g.data.title+'</small><b>'+nameOf(e.type)+'</b><span>'+g.arrival.title+'</span>'}
+ const guru=opening&&g.sasson.t>bow.reveal+.2
+ if(guru&&card.hidden){card.className='guru';card.style.setProperty('--color','#ffd24a');card.innerHTML='<small>He would like to introduce himself</small><b>Sasson</b><span>Digital Sherlock Holmes</span><ol>'+resume.map((s,i)=>'<li style="animation-delay:'+(1.15+i*.62-i*i*.045).toFixed(2)+'s">'+s+'</li>').join('')+'</ol>'}
+ if(card.hidden===(named||guru))card.hidden=!(named||guru)
+ flag(hud,'opening',opening);flag(hud,'arriving',!!g.arrival)
+ flag(el('pop'),'title',opening&&g.banner[1]===' '||g.banner==='FINAL FORM')
  put(el('hint'),opening||g.result||telegraph||g.popTime||!pounce.hidden?'':tip)
  put(el('hp'),g.hp+' HP');put(el('gunname'),burst?'Rapid '+Math.ceil(g.boost)+'s':['CC-9000','Panini','PDF-614'][g.gun]);put(el('ammo'),g.ammo+' / '+g.cap)
  put(el('ability'),g.shield?'Shield active':g.charge===10?(touch?'Tap shield':'Q   •   Shield ready'):'Shield')
  put(el('skill').children[1],g.shield?seconds(g.shield):round(g.charge*10)+'%')
- el('skill').classList.toggle('charged',g.charge===10||g.shield>0)
- el('vitals').classList.toggle('low',g.hp<g.maxHP*.34)
- el('power').style.opacity=g.charge===10?1:.52;el('dash').style.opacity=g.dash?.48:1
+ flag(el('skill'),'charged',g.charge===10||g.shield>0)
+ flag(el('vitals'),'low',g.hp<g.maxHP*.34)
+ set(el('power'),'opacity',g.charge===10?1:.52);set(el('dash'),'opacity',g.dash?.48:1)
  if(g.perkDue&&!g.result&&playing){
   g.perkDue=false
   perkScreen('Wave '+mail.wave+' cleared','Pick a <span>perk</span>','<b>'+nf(g.points)+'</b> points so far')
@@ -941,8 +995,8 @@ function loop(now){
  while(playing&&dt>0){let slice=min(dt,.02);game.step(slice,input);dt-=slice}
  if(playing){if(!game.cutIn||el('rage').hidden)render(game);updateHUD()}
 }
-Promise.all([ready,document.fonts.load('32px Impactful'),document.fonts.load('24px Display'),document.fonts.load('48px Hebrew','כשרות')]).then(([ok])=>{
- if(!ok)throw new Error('Texture missing')
+ready.then(ok=>{stocked=ok})
+Promise.all([document.fonts.load('32px Impactful'),document.fonts.load('24px Display'),document.fonts.load('48px Hebrew','כשרות')]).then(()=>{
  const params=new URLSearchParams(location.search),spotlight=params.get('cam')
  if(reels.includes(spotlight))gallery(reels.indexOf(spotlight))
  else if((openInvite=readInvite(params)))invited()
@@ -954,4 +1008,4 @@ Promise.all([ready,document.fonts.load('32px Impactful'),document.fonts.load('24
  else if(params.get('boss')==='amir'&&open())intro(9,true)
  else home()
  requestAnimationFrame(loop)
-}).catch(err=>{console.error(err);content.innerHTML='<div><h2>Paper jam</h2><p class="summary">Some game files failed to load. Check your connection and reload.</p></div>'})
+}).catch(err=>{console.error(err);jam()})

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const {sin,cos,PI}=Math
 // Structural details are built at world scale, independently of the horizon.
 export function landmarks(g,kit){
@@ -87,6 +88,7 @@ export function landmarks(g,kit){
  group.position.set(0,badgeY,stageZ)
  const shine=material({color:gold,emissive:0x804617,flatShading:true})
  const neon=mat({color:ivory})
+ const moving=new Set()
  function part(geom,m,x=0,y=0,z=0){return mesh(m,geo(geom),x,y,z,group)}
  function ring(rad,cross,m){return part(new T.TorusGeometry(rad,cross,8,48),m)}
  if(n===0){
@@ -126,6 +128,7 @@ export function landmarks(g,kit){
   const hand=(size,width,m,z)=>part(new T.BoxGeometry(width,size,.04).translate(0,size*.5-.09,0),m,0,0,z)
   const hour=hand(.81,.14,neon,.18),minute=hand(1.16,.094,tick,.23)
   const second=hand(1.39,.037,mat({color:0xff4a44}),.28)
+  for(const o of [hour,minute,second])moving.add(o)
   part(new T.CylinderGeometry(.121,.121,.09,20).rotateX(PI/2),shine,0,0,.31)
   let elapsed=0,prev=0
   machines.push(t=>{
@@ -139,6 +142,13 @@ export function landmarks(g,kit){
   ring(1.39,.094,shine);ring(1.58,.028,neon)
   part(new T.CircleGeometry(1.38,48),mat({color:black}))
   part(new T.PlaneGeometry(2.24,2.24),icon,0,0,.05)
+ }
+ // Whatever does not move on its own is one piece per colour.
+ const sorted=new Map()
+ for(const o of group.children.filter(o=>o.isMesh&&!moving.has(o)))sorted.set(o.material,[...sorted.get(o.material)||[],o])
+ for(const [m,parts] of sorted)if(parts.length>1){
+  const one=mergeGeometries(parts.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix)}))
+  group.remove(...parts);mesh(m,geo(one),0,0,0,group)
  }
  glow(color,0,0,0,5.84,.38,group)
  machines.push(t=>{

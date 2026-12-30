@@ -97,7 +97,7 @@ export function tally(g){
  const won=g.result==='win'
  const parts=[['Fight',round(g.points)]]
  if(won){
-  parts.push(['Early finish',max(0,round((95-g.endTime)*32))])
+  parts.push(['Early finish',max(0,round(((g.sasson?175:95)-g.endTime)*32))])
   parts.push(['Health left',round(1500*g.hp/g.maxHP)])
   if(!g.hitsTaken)parts.push(['Not a scratch',2500])
  }

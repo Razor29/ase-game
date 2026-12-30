@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {film,shape} from './spare.js'
 // Everything that says "not there" before it happens, plus the shots that are
 // too big to be a sprite. Colour means the same thing everywhere:
 // red dodge, cyan shoot it back, violet shoot it down, gold jump over it.
@@ -57,8 +58,8 @@ export function telegraphMaps(canvas,maps){
   c.restore();c.beginPath();c.arc(64,64,57,0,2*PI);c.strokeStyle='#4b5a10';c.lineWidth=6;c.stroke()
  })
 }
-const basic=(o)=>new T.MeshBasicMaterial({transparent:true,depthWrite:false,...o})
-const lying=()=>new T.PlaneGeometry(1,1).rotateX(-PI/2)
+const basic=film
+const lying=()=>shape('lying',()=>new T.PlaneGeometry(1,1).rotateX(-PI/2))
 function plane(root,map,color,opacity=1,extra={}){
  const m=new T.Mesh(lying(),basic({map,color,opacity,...extra}));root.add(m);return m
 }
@@ -89,20 +90,24 @@ export function aimLines(maps){
 // ---- Where a lobbed can or loaf is going to come down.
 export function landing(maps){
  const root=new T.Group(),spot=plane(root,maps.spot,tones.dodge,.8),clock=plane(root,maps.ring,0xfff0b0,1)
+ // Whatever drops from the ceiling starts above your view. This part does not.
+ const thread=new T.Mesh(shape('thread',()=>new T.CylinderGeometry(.5,1,1,10,1,true).translate(0,.5,0)),basic({color:0xffd447,opacity:0,blending:T.AdditiveBlending}))
+ root.add(thread)
  root.sync=(s,time)=>{
   const t=min(1,s.age/s.travel)
   root.position.set(s.tx,s.ty+.055,s.tz)
   spot.scale.setScalar(s.r*2);spot.material.opacity=(s.doomed?.5:.22)+.4*t+.1*sin(time*24);spot.rotation.y=time*1.3
   spot.material.color.setHex(s.doomed?tones.dodge:tones.safe);clock.material.color.setHex(s.doomed?0xfff0b0:tones.safe)
   clock.position.y=.02;clock.scale.setScalar(s.r*2*(2.3-1.2*t));clock.material.opacity=.4+.6*t
+  if(thread.visible=!!s.falls&&t<1){const w=.05+.05*t;thread.scale.set(w,max(.05,s.y-s.ty),w);thread.material.opacity=.25+.45*t}
  }
  return root
 }
 // ---- Shockwave. The lip is as tall as the jump you need.
 export function shockRing(maps){
  const root=new T.Group()
- const wall=new T.Mesh(new T.CylinderGeometry(1,1,.42,72,1,true),basic({color:tones.jump,side:T.DoubleSide,opacity:.55,blending:T.AdditiveBlending}))
- const lip=new T.Mesh(new T.TorusGeometry(1,.02,6,80).rotateX(PI/2),basic({color:0xfff4c0}))
+ const wall=new T.Mesh(shape('wall',()=>new T.CylinderGeometry(1,1,.42,72,1,true)),basic({color:tones.jump,side:T.DoubleSide,opacity:.55,blending:T.AdditiveBlending}))
+ const lip=new T.Mesh(shape('lip',()=>new T.TorusGeometry(1,.02,6,80).rotateX(PI/2)),basic({color:0xfff4c0}))
  const floor=plane(root,maps.ring,tones.jump,.9)
  root.add(wall,lip)
  root.sync=(s,time)=>{

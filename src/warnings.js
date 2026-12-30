@@ -1,10 +1,9 @@
 import * as T from 'three'
+import {film,veil,shape} from './spare.js'
 
 const {sin,PI}=Math
 function beam(parent,w,h,d,color){
- const bar=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({
-  color,transparent:true,depthWrite:false,blending:T.AdditiveBlending
- }))
+ const bar=new T.Mesh(new T.BoxGeometry(w,h,d),film({color,blending:T.AdditiveBlending}))
  parent.add(bar)
  return bar
 }
@@ -24,7 +23,7 @@ export function detailZone(o,z,maps){
   }
  }else if(z.id==='hatch'||z.id==='sync'||z.id==='replyAll'||z.drum){
   const mark=z.drum?'note':z.id==='hatch'?2:z.id==='replyAll'?'envelope':'meeting'
-  o.holo=new T.Sprite(new T.SpriteMaterial({map:maps[mark],transparent:true,depthWrite:false}))
+  o.holo=new T.Sprite(veil({map:maps[mark]}))
   o.add(o.holo)
  }
 }
@@ -52,7 +51,7 @@ export function updateZone(g,o,z,amount,impact){
  }
  if(z.r){
   if(!o.clock){
-   o.clock=new T.Mesh(new T.RingGeometry(.941,1,44),new T.MeshBasicMaterial({color:0xffeea1,transparent:true,depthWrite:false,side:T.DoubleSide}))
+   o.clock=new T.Mesh(shape('clock',()=>new T.RingGeometry(.941,1,44)),film({color:0xffeea1,side:T.DoubleSide}))
    o.clock.rotation.x=-PI/2;o.add(o.clock)
   }
   o.clock.position.y=impact?.17+.18*(1-amount):.051
@@ -83,7 +82,7 @@ export function scanner(g,model,beat,maps){
  if(!active){if(model.ray)model.ray.visible=model.source.visible=false;return}
  if(!model.ray){
   model.ray=beam(model,.017,.017,1,0xff3022)
-  model.source=new T.Sprite(new T.SpriteMaterial({map:maps.fire,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+  model.source=new T.Sprite(veil({map:maps.fire,blending:T.AdditiveBlending}))
   model.add(model.source)
  }
  const x=.37*Math.cos(e.aim)+.18*Math.sin(e.aim),z=.37*Math.sin(e.aim)-.18*Math.cos(e.aim)

@@ -15,7 +15,7 @@ export function volleyPath(g,returnTarget,power){
    for(const e of g.living){
     const ex=e.x-p.x,ez=e.z-p.z,side=ex*cos(a)+ez*sin(a),front=ex*x+ez*z,y=p.y-e.y+front*slope
     // Sasson is half the size of a boss, but a level shot still finds him.
-    if(front>.02&&front<length&&abs(side)<.49*(e.small?.82:big)+front*.012&&y<(e.small?.24:.81+1.75*(big-1))&&y>-.85){foe=e;length=front;foe.aimed=y>(e.small?-.22:.28+1.4*(big-1))}
+    if(front>.02&&front<length&&abs(side)<.49*(e.small?1.04:big)+front*.012&&y<(e.small?.66:.81+1.75*(big-1))&&y>-.85){foe=e;length=front;foe.aimed=y>(e.small?-.22:.28+1.4*(big-1))}
    }
    // Tags, chicks and mail can be shot out of the air.
    for(const s of g.shots){

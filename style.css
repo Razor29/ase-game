@@ -101,7 +101,7 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
 .paused .tip{max-width:54vw}
 #hud{pointer-events:none;isolation:isolate;font:clamp(13px,2.1vmin,28px) Display}
 #hud>*{position:absolute}
-#blood{inset:0;box-shadow:inset 0 0 13vmin 4vmin currentColor;opacity:0}
+#blood{inset:0;box-shadow:inset 0 0 13vmin 4vmin currentColor;opacity:0;will-change:opacity}
 #pause{pointer-events:auto;right:var(--safe);top:3.6vh;font-weight:bold}
 #boss,#stage,#belt>section,#warning{background:#06081aed;box-shadow:0 .18em #0606179a;transform:skew(-7deg)}
 #boss{left:50%;transform:translateX(-50%) skew(-7deg);top:3.2vh;width:min(42vw,68vh);text-align:center;padding:.26em .56em .42em;border:1px solid #ffa0868c}
@@ -545,7 +545,8 @@ section.perks{text-align:center;width:min(88vw,132vh)}
 #card b{display:block;font:4.6em/.92 Impactful;color:var(--color);letter-spacing:-.01em;text-shadow:.045em .05em #000;animation:cardname .55s .07s cubic-bezier(.12,1.25,.3,1) both}
 #card small{display:block;font-size:.84em;opacity:.8;letter-spacing:.06em}
 #card span{display:block;margin-top:.25em;font-size:1.12em;animation:cardname .5s .2s cubic-bezier(.12,1.1,.3,1) both}
+#card ol{margin:.4em 0 0;padding:0;list-style:none;font-size:.95em;opacity:.92}#card li{line-height:1.3;animation:cardname .3s cubic-bezier(.12,1.1,.3,1) both}
 @keyframes card{from{transform:translateX(-102%)}}@keyframes cardname{from{transform:translateX(-1.1em);opacity:0}}
-@media(max-aspect-ratio:1/1){#card{bottom:33vh;font-size:3.1vw}#card b{font-size:4.2em}#hud.arriving #hint{bottom:3.4vh}#hud:before,#hud:after{height:7vh}}
+@media(max-aspect-ratio:1/1){#card{bottom:33vh;font-size:3.1vw}#card b{font-size:4.2em}#card.guru{bottom:auto;top:9vh}#hud.arriving #hint{bottom:3.4vh}#hud:before,#hud:after{height:7vh}}
 #hud.arriving #touch>*:not(#blast){visibility:hidden}
 @media(prefers-reduced-motion:reduce){#card,#card b,#card span{animation:none}}

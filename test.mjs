@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {curtain,collapse} from './src/heel.js'
 import {spill} from './src/cans.js'
-import {lines} from './src/voice.js'
+import {lines,tape} from './src/voice.js'
 import {workload} from './src/burnout.js'
 import {toneOf,tones} from './src/telegraph.js'
 import {lampsFor} from './src/light.js'
@@ -10,6 +10,11 @@ import {beats as film,warp,pan} from './src/opening.js'
 import {Board,cleanName,isPublic,address,publicKey} from './src/board.js'
 import {ladder,signup} from './src/pages.js'
 import {statSync,readFileSync,existsSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import vm from 'node:vm'
+import * as T from 'three'
+import {film as paint,veil,quad,scrap} from './src/spare.js'
+import {shelve,packing,twin} from './src/sheets.js'
 import {MouseLook} from './src/mouse.js'
 import {Score,trackFor,screenTrack} from './src/score.js'
 import {alignedDisc} from './src/frisbee.js'
@@ -18,7 +23,8 @@ import {tour,names,moveNames,roster} from './src/lore.js'
 import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
 import {trickShot,sendBack} from './src/volley.js'
-import {cue,stage} from './src/sasson.js'
+import {eclipses} from './src/footwork.js'
+import {cue,stage,acts as share,upgrade,deploy,agenda} from './src/sasson.js'
 import {foresee} from './src/foresight.js'
 import {arrivals,beats} from './src/arrivals.js'
 import {shadowSize,sassonPose} from './src/entrance.js'
@@ -911,24 +917,127 @@ test('scores stay in range and grades follow them',()=>{
 const wait=(g,seconds,input=idle())=>{for(let i=0;i<seconds*60;i++)g.step(1/60,input)}
 const lastStand=(opts)=>{
  const g=new Run(9,silent,opts);wait(g,.5)
- g.boss.enraged=true;g.boss.hp=Math.ceil(g.boss.max*.3);g.hurt(Math.ceil(g.boss.max*.1),false,g.boss)
+ const e=g.boss;e.hp=Math.ceil(e.max*share.call)+4;g.hurt(Math.ceil(e.max*.2),false,e)
  return g
 }
-test('A.M.I.R. calls Sasson once, near the end, and steps out until he is done',()=>{
+// Skip ahead: 1 the two of them, 2 without the shirt, 3 the cape.
+const actOf=(n,opts)=>{
+ const g=lastStand(opts),s=g.sasson,safe=t=>{g.protection=1e4;wait(g,t)}
+ safe(cue.fight+.1);if(n>1){g.hurt(s.max,true,s);safe(2)}
+ if(n>2){g.hurt(s.max,true,s);safe(upgrade.ready+.1)}
+ return {g,s,amir:s.host,safe}
+}
+test('act one: A.M.I.R. calls Sasson once, and nobody can skip the scene',()=>{
  const g=lastStand(),s=g.sasson,amir=s.host
  assert.ok(s&&s.type==='sasson');assert.equal(g.boss,s);assert.deepEqual(g.foes,[s])
- assert.equal(amir.hp,Math.ceil(amir.max*.28),'the last hit cannot skip the scene')
+ assert.equal(amir.hp,Math.ceil(amir.max*share.call),'the last hit cannot skip the scene')
  assert.equal(g.living.length,0,'nobody can be shot during the entrance')
  const hp=g.hp;g.shots.push({x:g.p.x,z:g.p.z,y:.8,vx:0,vz:0,age:1,bounce:0,damage:50,owner:amir,closest:9})
  wait(g,cue.fight+.1);assert.equal(g.hp,hp,'the entrance is safe to watch')
- assert.deepEqual(g.living,[s]);assert.equal(s.look,'sweater')
+ assert.deepEqual(g.living,[amir,s],'and then there are two');assert.equal(s.look,'sweater')
+ assert.ok(dist(amir,s)>3&&dist(amir,g.p)>3,'with room between everybody')
+})
+test('act two: Sasson covers for A.M.I.R., and the shirt does not survive it',()=>{
+ const {g,s,amir,safe}=actOf(1),floor=Math.ceil(amir.max*share.cover)
+ g.hurt(1e5,true,amir);assert.equal(amir.hp,floor);assert.ok(!g.result&&s.mode==='fight')
+ g.hurt(50,true,amir);assert.equal(amir.hp,floor);assert.ok(amir.guard>0,'and it says so')
  g.hurt(s.max*.9,true,s);assert.equal(s.hp,Math.ceil(s.max*.5));assert.equal(s.mode,'strip')
  g.hurt(500,true,s);assert.equal(s.hp,Math.ceil(s.max*.5),'he cannot be hit while changing')
- g.protection=99;wait(g,2);assert.equal(s.look,'gold');assert.equal(s.mode,'fight')
+ safe(.5);assert.ok(!g.shots.length&&!amir.wind,'everybody stops to look')
+ safe(.6);assert.ok(g.fx.some(f=>f.sweater),'the shirt flies off')
+ safe(1);assert.equal(s.look,'hairy');assert.equal(s.mode,'fight')
+ g.hurt(1e5,true,amir);assert.ok(!g.result)
  g.hurt(s.max,true,s);assert.equal(s.mode,'out');assert.ok(!g.result)
- assert.equal(g.boss,amir);assert.deepEqual(g.living,[amir]);assert.ok(amir.exposed>2)
- g.hurt(5,false,amir);assert.equal(g.sasson,s);assert.equal(g.boss,amir,'he is only called once')
+})
+test('act three: the cape flies over, A.M.I.R. heals, and this time it ends',()=>{
+ const {g,s,amir,safe}=actOf(2),began=g.began;g.hp=40
+ g.hurt(s.max,true,s);assert.equal(g.boss,amir);assert.deepEqual(g.foes,[amir]);assert.ok(g.hp>40)
+ assert.equal(g.living.length,0,'it cannot be shot while dressing');g.hurt(1e5,true,amir);assert.ok(!g.result)
+ safe(upgrade.cape+.1);assert.ok(g.fx.some(f=>f.cape));assert.ok(!amir.caped)
+ safe(upgrade.ready-upgrade.cape);assert.ok(amir.caped&&amir.enraged&&!amir.ghost)
+ assert.equal(amir.hp,Math.round(amir.max*share.last));assert.ok(g.began-began>3,'off the clock')
+ g.hurt(amir.hp-Math.floor(amir.max*share.panic)+1,true,amir);assert.ok(amir.panic)
+ assert.equal(g.sasson,s);assert.equal(g.boss,amir,'he is only called once')
  g.hurt(amir.hp,true,amir);assert.equal(g.result,'win')
+})
+test('in the story, the last form gets its own card, and the fight waits for it',()=>{
+ const {g,amir}=actOf(3,{story:true});assert.ok(g.cutIn)
+ const at=g.time;wait(g,1);assert.ok(g.time-at<.1);g.continueFight();wait(g,.5);assert.ok(!g.cutIn&&amir.data.finale.tip)
+})
+test('the last form knows eight moves, and every one of them works',()=>{
+ const {g,amir}=actOf(3),seen=new Set(),icons=new Set();g.continueFight()
+ for(let i=0;i<60*70;i++){g.protection=9;amir.hp=amir.max*(i>2400?.2:.6);g.step(1/60,idle());if(amir.wind)seen.add(amir.delegate?'copy':amir.move);for(const s of g.shots)icons.add(s.agent?'agent':s.icon)}
+ for(const m of ['redteam','tasks','context','hallucinate','overload','paperJam','copy'])assert.ok(seen.has(m),'never did '+m)
+ assert.ok(icons.has('agent')&&icons.has('red4'))
+ for(const m of seen)assert.ok(moveNames[m],m+' has no name')
+})
+test('a compliment makes A.M.I.R. faster, unless somebody interrupts it',()=>{
+ for(const rude of [false,true]){
+  const {g,s,amir}=actOf(2);s.cycle=agenda.hairy.indexOf('hype');s.cd=0;s.recover=0;let i=0
+  while(s.move!=='hype'&&i++<600){g.protection=9;g.step(1/60,idle())}
+  assert.equal(s.move,'hype');if(rude)g.hurt(Math.ceil(s.max*.07),false,s)
+  for(i=0;i<130;i++){g.protection=9;g.step(1/60,idle())}
+  assert.equal(amir.hyped>0,!rude)
+ }
+})
+test('the executive flop hits the circle, not the person who left it, and he pays for it',()=>{
+ for(const stay of [true,false]){
+  const {g,s}=actOf(2);s.host.cd=99;g.shots=[];s.cycle=agenda.hairy.indexOf('flop');s.cd=0;s.recover=0;let i=0
+  Object.assign(g.p,{x:0,z:3});Object.assign(s,{x:0,z:-2.5,y:0})
+  while(!(s.move==='flop'&&s.wind)&&i++<400){g.protection=9;s.host.cd=99;g.step(1/60,idle())}
+  const z=s.zones[0];assert.ok(z&&dist(z,g.p)<.1);if(!stay)g.p.x+=z.r+.7
+  g.protection=0;g.shield=0;const hp=g.hp;for(i=0;i<300&&!s.exposed;i++){s.host.cd=99;g.step(1/60,idle())}
+  assert.ok(s.exposed>1,'he lies there for a moment');assert.equal(g.hp<hp,stay);assert.ok(g.shots.some(x=>x.ring))
+  assert.equal(sassonPose(s,g.time),15)
+ }
+})
+test('A.M.I.R. does not stand in front of Sasson for long',()=>{
+ let hidden=0,longest=0,run=0,n=0
+ for(let k=0;k<6;k++){
+  const {g,s,amir}=actOf(1+k%2);Object.assign(g.p,{x:k-2.5,z:4-k*.6})
+  for(let i=0;i<60*22;i++){g.protection=9;g.step(1/60,idle());n++;if(eclipses(g.p,amir,s,.16)&&!amir.flight){hidden++;longest=Math.max(longest,run+=1/60)}else run=0}
+ }
+ assert.ok(hidden/n<.12,(100*hidden/n).toFixed()+'% of the time');assert.ok(longest<3.5,longest.toFixed(1)+' s in a row')
+})
+// Have Sasson do one thing, with A.M.I.R. held back.
+const only=(move,act=2)=>{
+ const {g,s,amir}=actOf(act),run=(t,o={})=>{for(let i=0;i<t*60;i++){amir.cd=99;amir.wind=0;if(!o.hurt)g.protection=9;g.step(1/60,{...idle(),...o.input});o.each?.()}}
+ g.shots=[];g.queued=[];s.cycle=agenda[s.look].indexOf(move);s.cd=s.recover=0
+ for(let i=0;i<300&&!(s.move===move&&s.wind);i++)run(1/60)
+ assert.equal(s.move,move);return {g,s,amir,run}
+}
+test('the magnifying glass burns where it settled, and the verdict is always wrong',()=>{
+ for(const stay of [true,false]){
+  const {g,s,run}=only('deduce',1),first={...s.zones[0]};g.p.x+=1.5;run(.3);assert.ok(Math.abs(s.zones[0].a-first.a)>.01,'it follows you')
+  while(s.wind>.35)run(1/60)
+  const z=s.zones[0];if(!stay){g.p.x+=Math.cos(z.a)*2.2;g.p.z+=Math.sin(z.a)*2.2}
+  assert.equal(inside(z,g.p),stay);g.protection=g.shield=0;const hp=g.hp;run(.45,{hurt:true})
+  assert.equal(g.hp<hp,stay);assert.match(g.banner,/^DEDUCTION: /)
+ }
+ const {s,run}=only('deduce',2);let looks=0,was=0;run(3.2,{each(){if(s.move==='deduce'&&s.wind>was)looks++;was=s.wind}});assert.ok(looks>=1,'and a second opinion')
+})
+test('three-time award winner: three volleys, and the middle medal can be returned',()=>{
+ const {g,s,run}=only('awards'),seen=new Set();run(3,{each(){for(const x of g.shots)if(x.award)seen.add(x)}})
+ assert.equal(seen.size,9);assert.equal([...seen].filter(x=>x.ball).length,3)
+ const {g:h,s:t,run:go}=only('awards');go(1.35);const m=h.shots.find(x=>x.ball);assert.ok(m)
+ const hp=t.hp;sendBack(h,m);assert.equal(h.banner,'AWARD RETURNED!');go(1.2);assert.ok(t.hp<hp);assert.match(h.banner,/AWARD REVOKED/)
+})
+test('the superhero pose costs him his breath',()=>{
+ const {g,s,run}=only('pose');while(s.wind)run(1/60);run(.05)
+ assert.ok(s.exposed>1.9&&s.recover>1.9);assert.equal(sassonPose(s,g.time),27);const {x,z}=s;run(1.5);assert.ok(dist(s,{x,z})<.01)
+})
+test('you only have to meet Sasson once',()=>{
+ for(const met of [false,true]){
+  const g=lastStand({met}),s=g.sasson,fire={...idle(),fire:true};wait(g,.6);wait(g,.1,fire)
+  assert.equal(s.mode,met?'fight':'entrance')
+  if(met)assert.deepEqual(g.foes,[s.host,s])
+ }
+ const g=lastStand({met:true});for(let i=0;i<60;i++)g.step(1/60,{...idle(),fire:true});assert.equal(g.sasson.mode,'entrance','holding the trigger is not a skip')
+})
+test('red team agents chase you, and one shot is enough',()=>{
+ const {g,s}=actOf(2);s.host.cd=99;s.cd=99;g.shots=[];deploy(g,s,6)
+ for(let i=0;i<70;i++){g.protection=9;s.host.cd=s.cd=99;g.step(1/60,idle())}
+ const mob=g.shots.filter(x=>x.agent);assert.ok(mob.length>3);for(const x of mob)assert.ok(x.hp===1&&x.homing>0)
 })
 test('Sasson only works for A.M.I.R., and only one on one',()=>{
  for(const [level,foes] of [[9,['amir','gal']],[0,['gal']]]){
@@ -936,16 +1045,20 @@ test('Sasson only works for A.M.I.R., and only one on one',()=>{
   g.boss.enraged=true;g.boss.hp=20;g.hurt(5,false,g.boss);assert.ok(!g.sasson)
  }
 })
-test('Sasson walks up, throws chairs and stomps, and losing to him counts as losing to A.M.I.R.',()=>{
- const g=lastStand(),s=g.sasson,seen=new Set();g.protection=1e3
- wait(g,cue.fight+.1);const far=dist(s,g.p)
- for(let i=0;i<1500;i++){
-  g.step(1/60,idle());for(const x of g.shots)seen.add(x.ring?'ring':x.icon)
-  if(i===500){g.hurt(s.max,true,s)}
+test('Sasson walks up and does all of it, and losing to him counts as losing to A.M.I.R.',()=>{
+ const {g,s}=actOf(1),seen=new Set(),far=dist(s,g.p);let near=far
+ for(let i=0;i<60*75;i++){
+  g.protection=9;g.step(1/60,idle());if(s.wind)seen.add(s.move);near=Math.min(near,dist(s,g.p))
+  if(i===1200)g.hurt(s.max,true,s)
   assert.ok(Math.abs(s.x)<=g.room.x+.01&&Math.abs(s.z)<=g.room.z+.01&&Number.isFinite(s.y))
  }
- assert.ok(seen.has('s12')&&seen.has('ring'));assert.ok(dist(s,g.p)<far)
+ for(const m of ['chairs','demo','hype','stomp','flop','redteam','deduce','awards','pose'])assert.ok(seen.has(m),'never did '+m)
+ assert.ok(near<far)
  g.protection=0;g.shield=0;g.rush=0;g.damage(9999,false,s);assert.equal(g.result,'lose');assert.equal(g.boss.type,'amir')
+})
+test('the finale has the biggest room in the building, and you can get everywhere in it',()=>{
+ const g=new Run(9,silent)
+ for(let i=0;i<9;i++)assert.ok(g.room.w*g.room.h>1.5*new Run(i,silent).room.w*new Run(i,silent).room.h)
 })
 test('Sasson never gets stuck on the furniture',()=>{
  for(const [x,z] of [[0,3.4],[3.5,2],[-4,-2],[0,-4],[6,6]]){
@@ -1041,7 +1154,7 @@ test('jumping turns a shockwave green, and stepping aside turns a shot green',()
  g.time+=.001;assert.ok(foresee(g,ring).hit)
  g.p.grounded=false;g.p.y=.7;g.p.vy=6;g.time+=.001;assert.ok(!foresee(g,ring).hit)
 })
-test('new art exists',()=>{for(const f of ['doors','rides','bike','sasson'])assert.ok(statSync('assets/'+f+'.webp').size>1e5)})
+test('new art exists',()=>{for(const f of ['doors','rides','bike','sasson','red','cape'])assert.ok(statSync('assets/'+f+'.webp').size>1e5)})
 test('the opening crawl: the logo waits for the blue line, and the end is the end of the text',()=>{
  const css=readFileSync('style.css','utf8'),logo=css.match(/animation:logo ([^;}]+)/)[1]
  // Filling backwards would park a giant logo on top of the first line.
@@ -1094,9 +1207,11 @@ test('Tal brings cans: they fall on marks, and the ones for show are harmless',(
  for(let i=0;i<30;i++)h.fx.filter(b=>b.can).forEach(b=>assert.ok(Number.isFinite(b.x+b.y+b.z)));assert.equal(h.hp,hp)
 })
 test('A.M.I.R. has one mouth: lines never overlap and match the recording',()=>{
- let end=0
- for(const [at,long,words] of Object.values(lines)){assert.ok(at>=end&&long>.8&&words.length>3);end=at+long}
- assert.ok(end<60)
+ for(const [file,limit] of [['amir-voice',72],['sasson-voice',87]]){
+  let end=0,n=0
+  for(const [key,[at,long,words]] of Object.entries(lines))if(tape(key)===file){n++;assert.ok(at>=end&&long>.8&&words.length>3);end=at+long}
+  assert.ok(end<limit&&n>15);assert.ok(statSync('assets/'+file+'.mp3').size>end*6e3)
+ }
  const spoken=[],g=new Run(9,{...silent,play(n){if(n.startsWith('voice-'))spoken.push([g.time,n.slice(6)])}})
  g.protection=1e9;g.hp=g.maxHP
  for(let i=0;i<60*45;i++){g.protection=9;g.step(1/60,idle())}
@@ -1245,4 +1360,67 @@ test('The quickest tap skips an entrance, and costs no ammo',()=>{
  for(let i=0;i<60;i++)g.step(1/60,{...idle})
  assert.ok(g.arrival);g.trigger({...idle});assert.equal(g.rounds,0)
  g.step(1/60,{...idle});assert.equal(g.arrival,null);assert.equal(g.ammo,g.cap)
+})
+// ---- Speed. None of this may change what you see.
+test('used effects come back from the shelf as good as new',()=>{
+ const maps=[new T.Texture(),new T.Texture()],scene=new T.Group()
+ const first=paint({map:maps[0],color:0xff0000,opacity:.3,blending:T.AdditiveBlending}),o=new T.Mesh(quad(),first)
+ scene.add(o);scrap(o);scrap(o)
+ const again=paint({map:maps[1]}),other=paint({map:maps[1]})
+ assert.equal(again,first,'it is reused');assert.notEqual(other,first,'but only once')
+ assert.equal(again.map,maps[1]);assert.equal(again.color.getHex(),0xffffff);assert.equal(again.opacity,1);assert.equal(again.blending,T.NormalBlending)
+ assert.notEqual(paint({}),paint({}));assert.ok(paint({side:T.DoubleSide}).forceSinglePass)
+ const s=veil({map:maps[0],alphaTest:.045});s.rotation=2;scrap(new T.Sprite(s))
+ const fresh=veil({map:maps[0],alphaTest:.045});assert.equal(fresh,s);assert.equal(fresh.rotation,0)
+ let gone=0;quad().addEventListener('dispose',()=>gone++);scrap(new T.Mesh(quad(),paint()));assert.equal(gone,0,'shared shapes stay')
+})
+test('another cut of a sheet does not send the sheet to the graphics card again',()=>{
+ const t=new T.Texture({width:4,height:4});t.needsUpdate=true
+ const {version}=t.source,cut=twin(t)
+ assert.equal(t.source.version,version);assert.equal(cut.source,t.source);assert.ok(cut.version>0)
+})
+test('every fight packs its own pictures and nobody else\'s',()=>{
+ const every=['arena0','arena1','arena2','arena3','side0','side1','side2','case9','cases','room09','amp','loot','gags','shots','tlv','sasson','sets','doors','bike','rides','ev','cans','cola','cooler','heel','jesse','run-jesse','reserve','callgal','stampgal','miluim','fling','planet','band',...'ABCDEF'.split('').map(c=>'recoil'+c),...roster.flatMap(d=>[d.id,'act-'+d.id,'run-'+d.id])]
+ for(const name of every)shelve(name,new T.Texture())
+ for(const d of roster){
+  const list=packing({wall:d.wall,foes:[d.id],arrival:true})
+  assert.equal(new Set(list).size,list.length)
+  for(const must of ['loot','shots','tlv','gags',d.id])assert.ok(list.includes(must),d.id+' needs '+must)
+  for(const other of roster)if(other!==d)assert.ok(!list.includes('act-'+other.id),d.id+' brought '+other.id)
+  assert.ok(list.length<30,d.id+' packed '+list.length)
+ }
+})
+const workerRoom=(files,{old={},stale={},broken=()=>false}={})=>{
+ // Just enough of a browser to run sw.js.
+ const asked=[],stores=new Map(),on={},res=body=>({ok:true,body,clone(){return res(body)},arrayBuffer:async()=>new TextEncoder().encode(body)})
+ const open=id=>{if(!stores.has(id))stores.set(id,new Map());const m=stores.get(id);return {match:async k=>m.get(k),put:async(k,v)=>{m.set(k,v)}}}
+ for(const [k,v] of Object.entries(old))open('ase-office-old').put(k,res(v))
+ const box={crypto,TextEncoder,Uint8Array,URL,setTimeout:f=>setTimeout(f),Request:class{constructor(path,o){this.path=path;this.cache=o.cache}},
+  fetch:async r=>{asked.push(r.path+' '+r.cache);if(broken(r.path))throw new Error('offline');return res(r.cache==='default'&&stale[r.path]||files[r.path])},
+  caches:{open:async id=>open(id),keys:async()=>[...stores.keys()],delete:async id=>stores.delete(id)},
+  self:{addEventListener:(k,f)=>{on[k]=f},skipWaiting:async()=>{},clients:{claim:async()=>{}},registration:{scope:'https://x/'}}}
+ const print=s=>createHash('sha256').update(s).digest('hex').slice(0,16)
+ const code=readFileSync('sw.js','utf8').replace(/const id=.*\nconst files=.*\n/,()=>'const id="ase-office-new";const files='+JSON.stringify(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,print(v)])))+';\n')
+ vm.runInNewContext(code,box)
+ const fire=async k=>{let done;on[k]({waitUntil:p=>{done=p}});await done}
+ return {asked,stores,fire}
+}
+test('an update only downloads what changed, and never files a stale copy',async()=>{
+ const files={'a.webp':'picture','arcade.js':'new game','song.mp3':'music'}
+ const w=workerRoom(files,{old:{'a.webp':'picture','arcade.js':'old game'},stale:{'arcade.js':'old game'}})
+ await w.fire('install')
+ assert.ok(!w.asked.some(a=>a.startsWith('a.webp')),'the picture did not change')
+ assert.deepEqual(w.asked.filter(a=>a.startsWith('arcade.js')),['arcade.js default','arcade.js reload'])
+ assert.deepEqual(w.asked.filter(a=>a.startsWith('song')),['song.mp3 default'])
+ const kept=w.stores.get('ase-office-new');for(const [k,v] of Object.entries(files))assert.equal(kept.get(k).body,v)
+ await w.fire('activate');assert.deepEqual([...w.stores.keys()],['ase-office-new'])
+})
+test('a broken delivery does not replace the game that works',async()=>{
+ const w=workerRoom({'a.webp':'x','b.webp':'y'},{old:{'a.webp':'x'},broken:p=>p==='b.webp'})
+ await assert.rejects(w.fire('install'));assert.ok(w.stores.has('ase-office-old'))
+})
+test('the offline list has a fingerprint for every file',()=>{
+ const files=JSON.parse(readFileSync('sw.js','utf8').match(/const files=(.*);/)[1])
+ assert.ok(files['index.html']&&files['arcade.js']&&files['style.css'])
+ for(const [name,print] of Object.entries(files))assert.equal(createHash('sha256').update(readFileSync(name)).digest('hex').slice(0,16),print,name)
 })

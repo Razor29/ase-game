@@ -241,6 +241,10 @@ function init(){
   let s=group(view);pipe(s,gold,0,0,0,.006,.026,0,7);pipe(s,carbon,0,0,.005,.0063,.006);pipe(s,silver,0,0,-.012,.0067,.004);finish(s);s.visible=false;return s
  })
 }
+export function prepareWeapon(renderer){
+ if(view)return
+ init();renderer.compile(view,eye)
+}
 export function viewWeapon(renderer,g,aspect){
  if(g.result)return
  if(!view)init()

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const {sin,cos,PI,min,max}=Math
 export const newActions=['michael','sean','yehuda','tal','yaron','yariv','amir']
@@ -6,12 +7,28 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
  // Soft contact shadows, shaded side walls and a bright break seam. Vertex
  // colors keep each case to a single draw, including its damage tint.
  const tile=maps['case'+g.level]
- const floorShadow=mat({map:shadows,transparent:true,depthWrite:false,opacity:.9})
- const halo=mat({map:shadows,transparent:true,depthWrite:false,opacity:.45})
+ const contact=mat({map:shadows,transparent:true,depthWrite:false,vertexColors:true})
  const geometry=geo=>{surface.push(geo);return geo}
  const floor=geometry(new T.PlaneGeometry(1,1).rotateX(-PI/2))
  const lines=geometry(new T.BoxGeometry(1,.028,1))
  const strips=[0xff8042,0x52fff9].map(color=>mat({color}))
+ // The bright seams of all crates are drawn together. A broken one shrinks
+ // to nothing; a crate that has just been hit still shakes with its seam.
+ const shared=[],spare=new T.Object3D()
+ function every(geo,m,blocks,y,scale){
+  if(!blocks.length)return
+  const o=new T.InstancedMesh(geo,m,blocks.length);o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(o);surface.push(o);shared.push({o,blocks,y,scale})
+ }
+ function settle(b,root){
+  for(const {o,blocks,y,scale} of shared){
+   const i=blocks.indexOf(b)
+   if(i<0)continue
+   const s=scale(b.r*2);spare.position.set(0,y,0);spare.scale.set(s,1,s)
+   if(b.hp<=0)spare.scale.setScalar(0)
+   spare.updateMatrix();root.updateMatrix();o.setMatrixAt(i,spare.matrix.premultiply(root.matrix));o.instanceMatrix.needsUpdate=true
+  }
+ }
  function mesh(root,geo,m,x,y,z){
   const o=new T.Mesh(geo,m);root.add(o);o.position.set(x,y,z);return o
  }
@@ -30,24 +47,31 @@ export function setupProps(g,{scene,mat,maps,surface,canvas,machines,shadows}){
    c.stroke()
   }
  })
- for(const b of g.room.blocks){
+ const {blocks}=g.room
+ // A dark shadow and a wide faint one, as one shape with two strengths.
+ const pair=geometry(mergeGeometries([[2.18,0,.9],[2.54,.003,.45]].map(([k,y,a])=>{
+  const p=new T.PlaneGeometry(k,k).rotateX(-PI/2).translate(0,y,0);p.setAttribute('color',new T.Float32BufferAttribute([1,1,1,a,1,1,1,a,1,1,1,a,1,1,1,a],4));return p
+ })))
+ strips.forEach((m,i)=>every(lines,m,blocks.filter(b=>+b.loot===i),.054,s=>s+.03))
+ for(const b of blocks){
   const root=new T.Group(),size=b.r*2
   scene.add(root);root.position.set(b.x,0,b.z)
   const face=mat({map:g.data.id==='tal'&&b.loot?maps.cooler:tile,vertexColors:true})
   mesh(root,cube,face,0,b.height*.5,0).scale.set(size,b.height,size)
+  mesh(root,pair,contact,0,.009,0).scale.set(size,1,size)
   const cracks=mesh(root,cube,mat({map:damage,transparent:true,depthWrite:false}),0,b.height*.5,0)
   cracks.scale.set(size+.005,b.height+.006,size+.005)
-  mesh(root,lines,strips[b.loot],0,.054,0).scale.set(size+.03,1,size+.03)
-  mesh(root,floor,floorShadow,0,.009,0).scale.setScalar(size*2.18)
-  mesh(root,floor,halo,0,.012,0).scale.setScalar(size*2.54)
   const pool=mesh(root,floor,mat({map:maps.fire,color:strips[b.loot].color,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.45}),0,.019,0)
   pool.scale.set(size*1.75,1,size*2.2)
+  let was=''
   machines.push(t=>{
    root.visible=b.hp>0
+   root.rotation.z=b.flash*.14*sin(t*85)
+   const now=root.visible?root.rotation.z:'gone'
+   if(now!==was){was=now;settle(b,root)}
    if(!root.visible)return
    face.color.setRGB(1+b.flash*24,1+b.flash*17,1+b.flash*13)
    pool.material.opacity=.28+.1*sin(t*4+b.x)+b.flash
-   root.rotation.z=b.flash*.14*sin(t*85)
    cracks.visible=b.hp===1
   })
  }

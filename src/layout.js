@@ -102,13 +102,15 @@ export function layout(id){
   }
   break
  case 'amir': // A reactor ring: four bridges, a raised core and pads in every gap.
-  w=14.2;h=14.2
-  deck(0,-9.6,7.6,5,1.45);ramp(0,-5.75,4,2.7,1.45,'z');deck(0,-10.6,4,2.7,2.7);prize(0,-10.5)
+  w=18.8;h=18.8
+  deck(0,-13.6,9.6,6.4,1.45);ramp(0,-8.85,4.8,3.1,1.45,'z');deck(0,-15.2,4.8,3.2,2.7);prize(0,-15.1)
   for(const s of [-1,1]){
-   deck(s*10.1,0,4.4,9.4,1.4);ramp(s*10.1,6.35,4.4,3.3,1.4,'z');deck(s*11.3,-1.6,2.1,3.2,2.6);prize(s*11.3,-1.6)
-   post(s*5.6,-6.7,1.3,5.85);post(s*5.6,6.7,1.3,5.85)
-   pad(s*5.7,0);pad(s*8.4,-9)
-   deck(s*5.4,11,5,3.6,1.3)
+   deck(s*14.1,0,5.2,12.4,1.4);ramp(s*14.1,8.2,5.2,4,1.4,'z');deck(s*15.6,-2.2,2.2,4.4,2.6);prize(s*15.6,-2.2)
+   post(s*6.4,-7.6,1.4,5.85);post(s*6.4,7.6,1.4,5.85);post(s*10.3,12.2,1.2,4.4)
+   pad(s*6.6,0);pad(s*10.4,-11.4);pad(s*9.6,8.8)
+   // Two towers at the back, for whoever likes the view.
+   deck(s*14.9,-14.6,4.6,4.6,2.1);prize(s*14.9,-14.6)
+   deck(s*6.6,15,6.2,4.4,1.3);ramp(s*6.6,11.4,3.2,2.8,1.3,'-z')
   }
   break
  case 'yariv': // Four workstations, each with its own approach.

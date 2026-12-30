@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {film,veil,shape} from './spare.js'
 const {sin,cos,PI,min}=Math
 
 // The text is drawn once at full resolution so every copy of the certificate
@@ -44,7 +45,7 @@ export function fanPapers(model,e,beat,maps){
  if(!on&&!model.copies)return
  if(!model.copies){
   model.copies=[-1,1,0].map(()=>{
-   const paper=new T.Sprite(new T.SpriteMaterial({map:maps.certificate,depthWrite:false,transparent:true}))
+   const paper=new T.Sprite(veil({map:maps.certificate}))
    model.add(paper);paper.renderOrder=3;return paper
   })
  }
@@ -65,8 +66,8 @@ export function fanPapers(model,e,beat,maps){
 export function flyingPaper(maps,shadow){
  const root=new T.Group(),sheet=new T.Mesh(new T.PlaneGeometry(.92,.69,10,6),
   new T.MeshBasicMaterial({map:maps.certificate,side:T.DoubleSide}))
- const halo=new T.Sprite(new T.SpriteMaterial({map:maps.fire,color:0x3defff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
- const shade=new T.Mesh(new T.PlaneGeometry(1.32,.83),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}))
+ const halo=new T.Sprite(veil({map:maps.fire,color:0x3defff,blending:T.AdditiveBlending}))
+ const shade=new T.Mesh(shape('shade',()=>new T.PlaneGeometry(1.32,.83)),film({map:shadow}))
  shade.rotation.x=-PI/2
  root.add(sheet,halo,shade)
  const edge=sheet.geometry.attributes.position
