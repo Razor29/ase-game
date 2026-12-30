@@ -14,7 +14,7 @@ import {pathMaps,shotPath} from './paths.js'
 import {foresee} from './foresight.js'
 import {entranceMaps,bigEntrance,sassonPose} from './entrance.js'
 import {paw} from './paw.js'
-import {collapse,hopping} from './heel.js'
+import {collapse,hopping,limping} from './heel.js'
 import {sceneFrame,board} from './skits.js'
 import {viewWeapon,prepareWeapon} from './weapon.js'
 import {jamPose,soundWave} from './jam.js'
@@ -48,7 +48,7 @@ async function texture(name){
 // How much of the picture box is in, from 0 to 1.
 let arrived=0,expected=1
 export const progress=()=>arrived/expected
-const sheetNames=['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','fx','sets','ev','bike','heel','cola','cans','cooler','side0','side1','side2','room09','loot','red','cape']
+const sheetNames=['cases','stampgal','callgal',...['A','B','C','D','E','F'].map(f=>'recoil'+f),...newActions.map(id=>'act-'+id),...names,'jesse',...[...names,'jesse','amir'].map(n=>'run-'+n),'tlv','gags','show-elad','show-gal','reserve','planet','fling','miluim','band','amp','arena0','arena1','arena2','arena3','case9','shots','sasson','doors','rides','fx','sets','ev','bike','heel','crutch','cola','cans','cooler','side0','side1','side2','room09','loot','red','cape']
 expected=sheetNames.length
 export const ready=Promise.all(sheetNames.map(async n=>{
  const t=normal(await texture(n));shelve(n,t);arrived++
@@ -67,7 +67,7 @@ export const ready=Promise.all(sheetNames.map(async n=>{
  else if(n==='bike')for(let i=0;i<8;i++)maps['bike'+i]=sub(t,i%4*.25+.001,floor(i/4)*.5+.001,.248,.498)
  else if(n==='arena3'){maps.vista9=sub(t,.002,.004,.996,.49);maps.wing9=sub(t,.002,.506,.996,.488)}
  else if(n==='cases')for(let i=0;i<9;i++)maps['case'+i]=sub(t,i%3/3+.001,floor(i/3)/3+.001,1/3-.002,1/3-.002)
- else if(n.startsWith('recoil')||n==='heel'||n==='cola'||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
+ else if(n.startsWith('recoil')||n==='heel'||n==='crutch'||n==='cola'||n==='stampgal'||n==='callgal'||n.startsWith('act-')||n==='fling'||n==='band'||n.startsWith('run-'))for(let i=0;i<8;i++){
   const x=i%4*.25+.001,y=floor(i/4)*.5+.001
   maps[n+i]=sub(t,x,y,.248,.498)
   maps[n+i+'L']=sub(t,x+.248,y,-.248,.498)
@@ -813,7 +813,7 @@ export function render(g){
  // Yariv hops on one foot instead, and takes his time going down.
  let limp=null
  if(e.type==='yariv'&&(win||recoil||spent||!busy&&e.heel>0)){
-  limp=win?collapse(t-e.downAt):spent?[7,0,.035*sin(t*5)]:hopping(e);k='heel'+limp[0];size=2.04
+  limp=win?collapse(t-e.downAt,!!g.result):spent?[7,0,.035*sin(t*5)]:hopping(e);k=limping(limp[0]);size=2.04
  }
  if(e.type==='tal'&&(spent||win&&end>=.545)){k='cola7';size=2.04}
  // Still walking on: the scene decides.

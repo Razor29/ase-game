@@ -2,7 +2,7 @@ import {build} from 'esbuild'
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 await build({entryPoints:['src/arcade.js'],bundle:true,format:'esm',minify:true,outfile:'arcade.js'})
-const unused=new Set(['cover.webp','copier.webp','invite.webp','toastbot.webp','monitor.webp','walls.webp','gun.webp','launcher.webp'])
+const unused=new Set(['cover.webp','rumble.webp','copier.webp','invite.webp','toastbot.webp','monitor.webp','walls.webp','gun.webp','launcher.webp'])
 const assets=['index.html','manifest.webmanifest','style.css','arcade.js',...['assets','gifs'].flatMap(dir=>readdirSync(dir).filter(f=>!f.startsWith('.')&&!unused.has(f)).map(f=>dir+'/'+f))]
 const print=data=>createHash('sha256').update(data).digest('hex').slice(0,16)
 const files=Object.fromEntries(assets.map(f=>[f,print(readFileSync(f))]))

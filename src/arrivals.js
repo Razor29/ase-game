@@ -1,6 +1,6 @@
 import {floorAt} from './layout.js'
-import {acts,beats,back,director,speak} from './acts.js'
-export {beats}
+import {acts,beats,back,director,speak,tempo,runtime} from './acts.js'
+export {beats,runtime}
 // Nobody just stands there when the doors open. Everyone arrives from
 // wherever they really were, says one thing about it, and then it starts.
 const {hypot,min,max}=Math
@@ -35,17 +35,18 @@ export function stepArrival(g,dt,wants){
  // The click that started the fight does not also skip the entrance.
  if(!wants)a.armed=true
  else if(a.armed&&a.t>.25){done(g);return}
- a.t+=dt
+ const beat=dt*tempo(a.t)
+ a.t+=beat
  if(was<beats.here&&a.t>=beats.here){
-  a.named=true;g.talker=e;g.banter=a.line;g.talk=beats.end-beats.here;g.audio('rack',.7,1);speak(g)
+  a.named=true;g.talker=e;g.banter=a.line;g.talk=runtime(beats.here);g.audio('rack',.7,1);speak(g)
  }
- const x=e.x,z=e.z,s=director(g,dt,was)
+ const x=e.x,z=e.z,s=director(g,beat,was)
  if(a.t<beats.out+.4){e.x=a.x;e.z=a.z-back}
  acts[a.id](s);a.split=s.split||0
  const step=hypot(e.x-x,e.z-z)
  e.speed=min(9,step/dt);e.stride+=min(.2,step)*.85;e.dir=e.x<x-.001?-1:1
  // Pushed in slowly, then let go.
  a.zoom=max(0,min(1,(a.t-beats.out)/1.6))*max(0,min(1,(beats.end-a.t)/.5))
- if(e.change>0)g.uniform(e,dt)
+ if(e.change>0)g.uniform(e,beat)
  if(a.t>=beats.end)done(g)
 }

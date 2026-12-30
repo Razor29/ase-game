@@ -6,7 +6,7 @@ import {arrive,stepArrival} from './arrivals.js'
 import {drift} from './sparks.js'
 import {pop,wound,fury,downfall,thump,save,mood} from './flourish.js'
 import {spill,tumble} from './cans.js'
-import {ouch,curtain} from './heel.js'
+import {ouch,curtain,treat} from './heel.js'
 import {say,comment} from './voice.js'
 import {strain,resting,calmDown,finisher} from './burnout.js'
 import {volleyPath} from './ballistics.js'
@@ -748,6 +748,7 @@ export class Run{
    else if(b.vy!==undefined){b.y+=b.vy*dt;b.x+=(b.vx||0)*dt;b.z+=(b.vz||0)*dt;if(!b.word)b.vy-=dt*5}
    return b.ttl>0
   })
+  for(const e of this.foes)if(e.downAt)treat(this,e,dt)
   if(this.result){
    if(this.jesse)stepJesse(this,dt)
    this.drop(dt)

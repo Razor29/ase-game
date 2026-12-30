@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {curtain,collapse} from './src/heel.js'
+import {curtain,collapse,limping} from './src/heel.js'
 import {spill} from './src/cans.js'
 import {lines,tape} from './src/voice.js'
 import {workload} from './src/burnout.js'
@@ -24,9 +24,9 @@ import {floorAt} from './src/layout.js'
 import {blocked,supplies} from './src/arena.js'
 import {trickShot,sendBack} from './src/volley.js'
 import {eclipses} from './src/footwork.js'
-import {cue,stage,acts as share,upgrade,deploy,agenda} from './src/sasson.js'
+import {cue,stately,stage,acts as share,upgrade,deploy,agenda} from './src/sasson.js'
 import {foresee} from './src/foresight.js'
-import {arrivals,beats} from './src/arrivals.js'
+import {arrivals,beats,runtime} from './src/arrivals.js'
 import {shadowSize,sassonPose} from './src/entrance.js'
 import {acts} from './src/skits.js'
 import {tune,perks,conditions,difficulties} from './src/tune.js'
@@ -338,7 +338,7 @@ test('each character can be knocked out and the landing event fires exactly once
   let done=0
   const g=new Run(level,{...silent,finish(won){assert.ok(won);done++}})
   g.hurt(g.boss.max,true)
-  for(let j=0;j<260;j++)g.step(.016,idle())
+  for(let j=0;j<Math.ceil((curtain[g.data.id]||curtain.anyone).ends/.016)+60;j++)g.step(.016,idle())
   assert.equal(done,1);assert.ok(g.landed)
  }
 })
@@ -923,7 +923,7 @@ const lastStand=(opts)=>{
 // Skip ahead: 1 the two of them, 2 without the shirt, 3 the cape.
 const actOf=(n,opts)=>{
  const g=lastStand(opts),s=g.sasson,safe=t=>{g.protection=1e4;wait(g,t)}
- safe(cue.fight+.1);if(n>1){g.hurt(s.max,true,s);safe(2)}
+ safe(cue.fight/stately+.1);if(n>1){g.hurt(s.max,true,s);safe(2)}
  if(n>2){g.hurt(s.max,true,s);safe(upgrade.ready+.1)}
  return {g,s,amir:s.host,safe}
 }
@@ -933,7 +933,7 @@ test('act one: A.M.I.R. calls Sasson once, and nobody can skip the scene',()=>{
  assert.equal(amir.hp,Math.ceil(amir.max*share.call),'the last hit cannot skip the scene')
  assert.equal(g.living.length,0,'nobody can be shot during the entrance')
  const hp=g.hp;g.shots.push({x:g.p.x,z:g.p.z,y:.8,vx:0,vz:0,age:1,bounce:0,damage:50,owner:amir,closest:9})
- wait(g,cue.fight+.1);assert.equal(g.hp,hp,'the entrance is safe to watch')
+ wait(g,cue.fight/stately+.1);assert.equal(g.hp,hp,'the entrance is safe to watch')
  assert.deepEqual(g.living,[amir,s],'and then there are two');assert.equal(s.look,'sweater')
  assert.ok(dist(amir,s)>3&&dist(amir,g.p)>3,'with room between everybody')
 })
@@ -1062,7 +1062,7 @@ test('the finale has the biggest room in the building, and you can get everywher
 })
 test('Sasson never gets stuck on the furniture',()=>{
  for(const [x,z] of [[0,3.4],[3.5,2],[-4,-2],[0,-4],[6,6]]){
-  const g=lastStand(),s=g.sasson;Object.assign(g.p,{x,z});g.protection=1e4;wait(g,cue.fight+.1)
+  const g=lastStand(),s=g.sasson;Object.assign(g.p,{x,z});g.protection=1e4;wait(g,cue.fight/stately+.1)
   let still=0,longest=0,at={x:s.x,z:s.z}
   for(let i=0;i<1500;i++){
    g.step(1/60,idle())
@@ -1112,7 +1112,7 @@ test('everyone has an entrance, cannot be shot during it, and ends up on the mar
   assert.ok(arrivals[e.type],e.type+' just stands there')
   assert.equal(g.living.length,0)
   let spoke='';const hp=g.hp
-  for(let i=0;i<60*beats.end+5&&g.arrival;i++){g.step(1/60,idle());if(g.arrival)g.hurt(50,false,e);if(g.talk&&g.banter)spoke=g.banter;assert.ok(Number.isFinite(e.x+e.y+e.z))}
+  for(let i=0;i<60*runtime()+9&&g.arrival;i++){g.step(1/60,idle());if(g.arrival)g.hurt(50,false,e);if(g.talk&&g.banter)spoke=g.banter;assert.ok(Number.isFinite(e.x+e.y+e.z))}
   assert.ok(!g.arrival);assert.equal(spoke,arrivals[e.type].line)
   assert.equal(e.hp,e.max);assert.equal(g.hp,hp);assert.ok(!e.reserve&&!e.ghost)
   assert.ok(dist(e,plain)<.02)
@@ -1127,7 +1127,7 @@ test('a fresh click skips the entrance. The click that started the fight does no
 })
 test('Sasson’s entrance is not on the clock either',()=>{
  const g=lastStand();g.protection=99;const at=g.time
- wait(g,cue.fight+.1);assert.ok(g.time-g.began<at+.3)
+ wait(g,cue.fight/stately+.1);assert.ok(g.time-g.began<at+.3)
 })
 // ---- Red means it hits you. Green means it does not.
 test('a shot does exactly what its path says',()=>{
@@ -1195,7 +1195,12 @@ test('Yariv grabs his heel when he is hit, and takes his time going down',()=>{
  const e=g.boss;e.wind=0;g.protection=99;g.hurt(20,true,e);assert.ok(e.heel>0&&e.heelLock>0)
  const first=e.heel;g.hurt(2,false,e);assert.ok(e.heel<=first,'one limp at a time')
  const frames=[];for(let t=0;t<curtain.yariv.ends;t+=1/60)frames.push(collapse(t)[0])
- assert.ok(frames.every(f=>f>=0&&f<8)&&new Set(frames).size>=5)
+ assert.ok(frames.every(f=>f>=0&&f<16)&&new Set(frames).size>=11)
+ // Down on the heel first, then bandaged, and on crutches for good.
+ const wrapped=frames.findIndex(f=>f>7);assert.ok(wrapped>120&&frames.slice(wrapped).every(f=>f>7))
+ for(let t=curtain.yariv.ends;t<30;t+=.1)assert.ok(collapse(t)[0]>10,'still on crutches after '+t)
+ for(let t=3;t<30;t+=.1)assert.equal(collapse(t,false)[0],9,'he sits out the rest of somebody else\'s fight')
+ assert.equal(limping(7),'heel7');assert.equal(limping(8),'crutch0')
  assert.ok(curtain.yariv.ends>curtain.anyone.ends)
 })
 test('Tal brings cans: they fall on marks, and the ones for show are harmless',()=>{
@@ -1314,21 +1319,21 @@ test('Every boss has a scene of its own, a sheet of poses and a beaten portrait'
  }
  for(const f of ['fx','sets','ev'])assert.ok(existsSync('assets/'+f+'.webp'))
 })
-test('Entrances run about five seconds, stay finite and tidy, and hand the boss back on the mark',()=>{
+test('Entrances leave time to look, stay finite and tidy, and hand the boss back on the mark',()=>{
  for(const [l,{id}] of roster.entries()){
   const g=new Run(l,{play(){},song(){},finish(){}},{entrance:true});let t=0,most=0,named=0
   assert.ok(g.arrival,id)
   const home=[g.arrival.x,g.arrival.z]
-  for(;g.arrival&&t<9;t+=1/60){
+  for(;g.arrival&&t<12;t+=1/60){
    g.step(1/60,{x:0,y:0,mx:0,my:0,turn:0});most=Math.max(most,g.fx.length);named=g.arrival?.named||named
    for(const b of g.fx)assert.ok(Number.isFinite(b.x+b.y+b.z+(b.size||0)),id+' '+(b.mote||''))
    for(const v of [g.boss.x,g.boss.y,g.boss.z])assert.ok(Number.isFinite(v),id)
   }
-  assert.ok(t>4.8&&t<5.6,id+' '+t);assert.ok(named,id);assert.ok(most<=560,id+' '+most)
+  assert.ok(t>6.4&&t<7.4,id+' '+t);assert.ok(named,id);assert.ok(most<=560,id+' '+most)
   if(home.every(Number.isFinite))assert.ok(Math.hypot(g.boss.x-home[0],g.boss.z-home[1])<.7,id)
   assert.equal(g.hp,g.maxHP)
  }
- assert.ok(beats.end>4.5&&beats.end<6)
+ assert.ok(Math.abs(runtime()-(runtime(0,beats.here)+runtime(beats.here)))<.05);assert.ok(runtime(beats.here,beats.leave)>1.9,'time to read the name')
 })
 test('Skipping at any moment leaves a clean fight behind',()=>{
  for(const [l,{id}] of roster.entries())for(const at of [.4,1.6,2.8,4.3]){
@@ -1380,7 +1385,7 @@ test('another cut of a sheet does not send the sheet to the graphics card again'
  assert.equal(t.source.version,version);assert.equal(cut.source,t.source);assert.ok(cut.version>0)
 })
 test('every fight packs its own pictures and nobody else\'s',()=>{
- const every=['arena0','arena1','arena2','arena3','side0','side1','side2','case9','cases','room09','amp','loot','gags','shots','tlv','sasson','sets','doors','bike','rides','ev','cans','cola','cooler','heel','jesse','run-jesse','reserve','callgal','stampgal','miluim','fling','planet','band',...'ABCDEF'.split('').map(c=>'recoil'+c),...roster.flatMap(d=>[d.id,'act-'+d.id,'run-'+d.id])]
+ const every=['arena0','arena1','arena2','arena3','side0','side1','side2','case9','cases','room09','amp','loot','gags','shots','tlv','sasson','sets','doors','bike','rides','ev','cans','cola','cooler','heel','crutch','jesse','run-jesse','reserve','callgal','stampgal','miluim','fling','planet','band',...'ABCDEF'.split('').map(c=>'recoil'+c),...roster.flatMap(d=>[d.id,'act-'+d.id,'run-'+d.id])]
  for(const name of every)shelve(name,new T.Texture())
  for(const d of roster){
   const list=packing({wall:d.wall,foes:[d.id],arrival:true})

@@ -17,7 +17,7 @@ export function twin(texture){
  source.version=version;copy.twin=true
  return copy
 }
-const extras={gal:['callgal','reserve','stampgal','miluim'],elad:['fling','planet'],daniel:['band'],yehuda:[],tal:['cola','cans','cooler'],yariv:['heel','jesse','run-jesse','planet'],amir:['cans','planet','red','cape']}
+const extras={gal:['callgal','reserve','stampgal','miluim'],elad:['fling','planet'],daniel:['band'],yehuda:[],tal:['cola','cans','cooler'],yariv:['heel','crutch','jesse','run-jesse','planet'],amir:['cans','planet','red','cape']}
 const entrances={sean:['ev','rides'],tal:['rides','cans'],daniel:['bike'],gal:['rides','callgal','reserve']}
 const pairs=['gal','reserve','elad','daniel','michael','sean','yehuda','tal','yaron','yariv','amir']
 const hurt=id=>'recoil'+'ABCDEF'[Math.floor(pairs.indexOf(id)/2)]

@@ -12,6 +12,8 @@ const range=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 // The finale, in three acts. A.M.I.R. on its own. A.M.I.R. and its secret
 // weapon: lights out, smoke, a silhouette the size of the room, and then the
 // smoke clears. And whatever A.M.I.R. does with what he leaves behind.
+// He takes his time. Everything below is on his watch, which runs slow.
+export const stately=.85
 export const cue={smoke:1.15,booms:[2,2.7,3.4],shrink:4.75,reveal:5.35,hello:6,fight:9.6}
 // Shares of A.M.I.R.'s health: when it calls, how far it can be hurt while he
 // is around, how much he brings, what the upgrade is worth, when it panics.
@@ -88,7 +90,7 @@ export function stage({room,p},avoid){
 }
 export function stepSasson(g,dt){
  const s=g.sasson,was=s.t
- s.t+=dt
+ s.t+=s.mode==='entrance'?dt*stately:dt
  const at=t=>was<t&&s.t>=t
  if(s.leap)leap(g,s,dt)
  else s.y=max(floorAt(g.room,s.x,s.z,0,s.y+.3),s.y-6*dt)

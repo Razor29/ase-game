@@ -9,7 +9,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
 #world,#hud,#menu,#cover,.shadow,#grain,#sparks{position:absolute;inset:0;height:100%;width:100%;overflow:hidden}
 #world{image-rendering:pixelated}#menu{isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(3.6vh,env(safe-area-inset-top)) 5.4vw max(3vh,env(safe-area-inset-bottom));background:#030612}
 #cover,.shadow,#sparks{z-index:-2}
-#cover{background:url(assets/rumble.webp) 66% 45% /cover no-repeat;transition:filter .3s,opacity .3s;animation:sway 17s ease-in-out infinite alternate}
+#cover{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='360' fill='%23dfe6ff'%3E%3Cpath opacity='.8' d='M24 40h2v2h-2z'/%3E%3Cpath opacity='.5' d='M88 130h2v2h-2z'/%3E%3Cpath opacity='.9' d='M150 26h3v3h-3z'/%3E%3Cpath opacity='.6' d='M210 90h2v2h-2z'/%3E%3Cpath opacity='.4' d='M262 180h2v2h-2z'/%3E%3Cpath opacity='.7' d='M318 52h2v2h-2z'/%3E%3Cpath opacity='.8' d='M380 140h3v3h-3z'/%3E%3Cpath opacity='.7' d='M40 230h3v3h-3z'/%3E%3Cpath opacity='.5' d='M120 300h2v2h-2z'/%3E%3Cpath opacity='.8' d='M190 220h2v2h-2z'/%3E%3Cpath opacity='.6' d='M300 270h2v2h-2z'/%3E%3Cpath opacity='.9' d='M352 330h3v3h-3z'/%3E%3Cpath opacity='.5' d='M400 232h2v2h-2z'/%3E%3Cpath opacity='.6' d='M70 340h2v2h-2z'/%3E%3Cpath opacity='.7' d='M240 336h2v2h-2z'/%3E%3C/svg%3E"),radial-gradient(70vw 80vh at 68% 64%,#33125a,#0b0724 62%,#040512);transition:filter .3s,opacity .3s;animation:sway 17s ease-in-out infinite alternate}
 .shadow{background:linear-gradient(90deg,#020718aa,transparent 62%),linear-gradient(0deg,#040816bd,transparent 15%);z-index:-1}
 #menu:not(.home) #cover{filter:blur(6px) saturate(.8);opacity:.17}
 #menu:not(.home) .shadow{background:linear-gradient(120deg,#020715cd 20%,#07091670 90%)}
@@ -48,7 +48,13 @@ h2{font:clamp(38px,8vmin,124px)/1.06 Impactful;letter-spacing:.01em;transform:sk
 h2 span,h3 span,.gold{color:var(--yellow)}
 h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
 
-#cover{background-position:84% 48%}
+/* The whole team, next to the title and never under it. */
+#poster{position:absolute;right:0;bottom:0;width:min(75vw,156vh);aspect-ratio:3/2;background:url(assets/poster.webp) center/100% 100%;-webkit-mask:linear-gradient(90deg,transparent,#000 8%),linear-gradient(transparent 1%,#000 17%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 8%),linear-gradient(transparent 1%,#000 17%);mask-composite:intersect}
+#poster i,#poster b{position:absolute;aspect-ratio:1;border-radius:50%;mix-blend-mode:screen;opacity:.2;animation:stare 2.6s ease-in-out infinite alternate}
+#poster i{width:17%;left:45.4%;top:13.4%;background:radial-gradient(closest-side,#19e8ffb0,#19e8ff00)}
+#poster b{width:18%;left:19.5%;top:13.8%;background:radial-gradient(closest-side,#ff6a1ed0,#ff5a1400);animation-duration:1.7s}
+@keyframes stare{to{opacity:.95}}
+@media(min-aspect-ratio:1/1) and (min-height:541px){.hero p{max-width:min(21vw,14em);text-wrap:balance}}
 .home #cover{transition:opacity .3s}
 .shadow{background:linear-gradient(90deg,#0305186b 8%,transparent 50%),linear-gradient(0deg,#030617e6,transparent 21%)}
 .hero{position:relative;margin-left:1vw}
@@ -166,10 +172,10 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
 }
 @media(max-aspect-ratio:1/1){
  #menu{padding:3vh 5vw}
- .home #cover{background-position:99% 50%;height:48vh}
- .home .shadow{background:linear-gradient(0deg,#05081a 52%,transparent 64%)}
+ #poster{width:min(114vw,56vh);right:50%;transform:translateX(50%);top:5.4vh;bottom:auto;-webkit-mask:linear-gradient(transparent 1%,#000 15%,#000 80%,transparent);mask:linear-gradient(transparent 1%,#000 15%,#000 80%,transparent)}
+ .home .shadow{background:linear-gradient(0deg,#05081a 50%,transparent 66%)}
  .hero{align-self:center;margin:auto 0 4vh;text-align:center}
- .hero h1{font-size:min(17.1vw,10vh);margin:0 auto .11em}
+ .hero h1{font-size:min(17.1vw,8vh);margin:0 auto .11em}
  .hero .ribbon{font-size:min(5vw,3vh)}
  .hero p{margin:2.7vh auto;font-size:min(5vw,3vh)}
  .hero .btn{margin:auto;font-size:min(6vw,3.7vh)}
@@ -205,7 +211,7 @@ h3{font:clamp(25px,4.35vmin,70px)/1.1 Impactful;text-transform:uppercase}
  #pop,#hint{bottom:30vh;width:max-content;max-width:88vw;font-size:4.45vw}
  #pop{bottom:63vh}
 }
-@media(prefers-reduced-motion:reduce){#sparks,#grain{display:none}#cover,#content{animation:none}}
+@media(prefers-reduced-motion:reduce){#sparks,#grain{display:none}#cover,#content,#poster i,#poster b{animation:none}}
 
 .hero .btn{white-space:nowrap;gap:.88em}
 #rage{inset:0;z-index:3;background:#05041791;display:grid;align-items:center;text-transform:none}

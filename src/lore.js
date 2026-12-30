@@ -51,7 +51,7 @@ export const tour = [
  {id:'yariv',title:'The Five-Minute Sync',room:'Conference room 09',wall:7,color:'#61ffe2',base:'#173149',icon:'meeting',emblem:'meeting',
   line:'“I booked an hour in case the five minutes run over.”',
   tip:'Dodge the invites and reply-all volleys. Yariv also delegates attacks to his team.',
-  ko:'Yariv left the meeting on one foot. Jesse made you the host.',
+  ko:'Yariv left the meeting on crutches. It was a five-minute meeting. Jesse made you the host.',
   loss:'Meeting extended by 15 minutes. This event repeats forever.',
   moves:['sync','handover','replyAll','fetch'],enrage:'“You declined the invite. I’ve sent Jesse in person.”',
   phaseTip:'Dodge Jesse’s pounce. Your shots pass right through her. Keep firing at Yariv!'}

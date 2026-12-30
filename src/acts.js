@@ -7,6 +7,10 @@ const {sin,cos,PI,min,max,abs,floor,exp,random,atan2,hypot}=Math
 // Seconds. in: the scenery is up. out: something happens. here: they are on
 // their mark, and the name goes up. leave: the scenery goes. end: fight.
 export const beats={in:.55,out:1.55,here:2.9,leave:4.15,end:5.2}
+// The scenes are drawn against that clock, and the clock runs a little slow:
+// slower still while the name is up, so there is time to take it all in.
+export const tempo=t=>t>=beats.here&&t<beats.leave?.62:.8
+export const runtime=(from=0,to=beats.end)=>{let s=0;for(let t=from;t<to;t+=.01)s+=.01/tempo(t);return s}
 export const back=1.45
 const part=(a,b,t)=>min(1,max(0,(t-a)/(b-a)))
 export const ease=(a,b,t)=>{const k=part(a,b,t);return k*k*(3-2*k)}
